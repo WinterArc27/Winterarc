@@ -1,0 +1,289 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '../supabase';
+import Exercises from './Exercises';
+import { parseNum } from '../lib';
+
+const pad = (n) => String(n).padStart(2, '0');
+const mmss = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+const REST_SECONDS = 90;
+
+const CheckIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+
+export default function Workout({ me, draft, setDraft, onDone }) {
+  const [picking, setPicking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
+  const [now, setNow] = useState(Date.now());
+  // przerwa nie trafia do szkicu: to chwilowy stan, nie dane treningu
+  const [rest, setRest] = useState(null); // { end, len }
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const items = draft.items;
+  const update = (next) => setDraft({ ...draft, items: next });
+  const elapsed = Math.max(0, Math.floor((now - draft.startedAt) / 1000));
+  const restLeft = rest ? Math.ceil((rest.end - now) / 1000) : 0;
+
+  // dodaje ćwiczenie i podpowiada serie z ostatniego razu
+  async function addExercise(ex) {
+    setPicking(false);
+    let sets = [{ weight: '', reps: '', warm: false, done: false }];
+    const { data } = await supabase
+      .from('workouts')
+      .select('started_at,workout_exercises!inner(exercise_id,sets(set_number,weight_kg,reps,is_warmup))')
+      .eq('user_id', me.id)
+      .eq('workout_exercises.exercise_id', ex.id)
+      .order('started_at', { ascending: false })
+      .limit(1);
+    const last = data?.[0]?.workout_exercises?.[0]?.sets;
+    if (last?.length) {
+      sets = [...last]
+        .sort((a, b) => a.set_number - b.set_number)
+        .map((s) => ({
+          weight: String(s.weight_kg).replace('.', ','),
+          reps: String(s.reps),
+          warm: s.is_warmup,
+          done: false,
+        }));
+    }
+    update([...items, { exercise: ex, sets }]);
+  }
+
+  const setField = (i, j, field, value) =>
+    update(
+      items.map((it, a) =>
+        a !== i ? it : { ...it, sets: it.sets.map((s, b) => (b !== j ? s : { ...s, [field]: value })) }
+      )
+    );
+
+  // odhaczenie serii uruchamia przerwę (dla serii rozgrzewkowych krótszą)
+  function toggleDone(i, j) {
+    const s = items[i].sets[j];
+    const next = !s.done;
+    setField(i, j, 'done', next);
+    if (next) {
+      const len = s.warm ? 45 : REST_SECONDS;
+      setRest({ end: Date.now() + len * 1000, len });
+      setNow(Date.now());
+    }
+  }
+
+  const addSet = (i) =>
+    update(
+      items.map((it, a) => {
+        if (a !== i) return it;
+        const prev = it.sets[it.sets.length - 1] || { weight: '', reps: '' };
+        return { ...it, sets: [...it.sets, { weight: prev.weight, reps: prev.reps, warm: false, done: false }] };
+      })
+    );
+
+  const removeSet = (i, j) =>
+    update(items.map((it, a) => (a !== i ? it : { ...it, sets: it.sets.filter((_, b) => b !== j) })));
+
+  const removeExercise = (i) => update(items.filter((_, a) => a !== i));
+
+  async function finish() {
+    const valid = items
+      .map((it) => ({ ...it, sets: it.sets.filter((s) => parseNum(s.reps) > 0) }))
+      .filter((it) => it.sets.length > 0);
+    if (!valid.length) {
+      setErr('Wpisz przynajmniej jedną serię z powtórzeniami.');
+      return;
+    }
+
+    // serie wypełnione, ale bez ptaszka, mogą być tylko podpowiedzią z ostatniego treningu
+    const filled = valid.flatMap((it) => it.sets);
+    const unticked = filled.filter((s) => !s.done).length;
+    if (unticked > 0) {
+      const text =
+        unticked === filled.length
+          ? 'Żadna seria nie jest odhaczona. Zapisać wszystkie wypełnione serie?'
+          : `${unticked} wypełnionych serii nie ma ptaszka. Zapisać je też?`;
+      if (!window.confirm(text)) return;
+    }
+
+    setSaving(true);
+    setErr('');
+
+    const { data: w, error: e1 } = await supabase
+      .from('workouts')
+      .insert({
+        user_id: me.id,
+        started_at: new Date(draft.startedAt).toISOString(),
+        duration_min: Math.max(1, Math.round((Date.now() - draft.startedAt) / 60000)),
+      })
+      .select()
+      .single();
+    if (e1) return fail(e1);
+
+    const { data: wes, error: e2 } = await supabase
+      .from('workout_exercises')
+      .insert(valid.map((it, pos) => ({ workout_id: w.id, exercise_id: it.exercise.id, position: pos })))
+      .select();
+    if (e2) return fail(e2, w.id);
+
+    const rows = valid.flatMap((it, pos) => {
+      const we = wes.find((x) => x.position === pos);
+      return it.sets.map((s, n) => ({
+        workout_exercise_id: we.id,
+        set_number: n + 1,
+        weight_kg: parseNum(s.weight),
+        reps: Math.round(parseNum(s.reps)),
+        is_warmup: s.warm,
+      }));
+    });
+    const { error: e3 } = await supabase.from('sets').insert(rows);
+    if (e3) return fail(e3, w.id);
+
+    setSaving(false);
+    onDone();
+  }
+
+  async function fail(error, workoutId) {
+    // sprzątamy niedokończony zapis (serie i ćwiczenia usuną się kaskadowo)
+    if (workoutId) await supabase.from('workouts').delete().eq('id', workoutId);
+    setSaving(false);
+    setErr('Nie udało się zapisać: ' + error.message);
+  }
+
+  function cancel() {
+    if (window.confirm('Porzucić ten trening? Wpisane serie przepadną.')) onDone();
+  }
+
+  return (
+    <>
+      <div className="clock">
+        <span className="mute">Czas treningu</span>
+        <span className="timer">{mmss(elapsed)}</span>
+      </div>
+
+      {items.length === 0 && (
+        <div className="card center-text">
+          <p className="mute" style={{ margin: 0 }}>
+            Dodaj pierwsze ćwiczenie.
+          </p>
+        </div>
+      )}
+
+      {items.map((it, i) => (
+        <div className="card" key={i}>
+          <div className="ex-head">
+            <h3>{it.exercise.name}</h3>
+            <button className="x" onClick={() => removeExercise(i)} aria-label="Usuń ćwiczenie">
+              ×
+            </button>
+          </div>
+
+          <div className="set-head">
+            <span>Seria</span>
+            <span>kg</span>
+            <span>Powt.</span>
+            <span />
+            <span />
+          </div>
+
+          {it.sets.map((s, j) => (
+            <div className={`set-row ${s.done ? 'done' : ''}`} key={j}>
+              <button
+                className={`setnum ${s.warm ? 'warm' : ''}`}
+                onClick={() => setField(i, j, 'warm', !s.warm)}
+                aria-label={s.warm ? 'Seria rozgrzewkowa, kliknij by zmienić na zwykłą' : 'Zwykła seria, kliknij by oznaczyć jako rozgrzewkową'}
+              >
+                {s.warm ? 'R' : j + 1}
+              </button>
+              <input
+                inputMode="decimal"
+                value={s.weight}
+                onChange={(e) => setField(i, j, 'weight', e.target.value)}
+                placeholder="0"
+              />
+              <input
+                inputMode="numeric"
+                value={s.reps}
+                onChange={(e) => setField(i, j, 'reps', e.target.value)}
+                placeholder="0"
+              />
+              <button
+                className={`check ${s.done ? 'on' : ''}`}
+                onClick={() => toggleDone(i, j)}
+                aria-label={s.done ? 'Cofnij odhaczenie serii' : 'Odhacz serię'}
+              >
+                <CheckIcon />
+              </button>
+              <button className="x" onClick={() => removeSet(i, j)} aria-label="Usuń serię">
+                ×
+              </button>
+            </div>
+          ))}
+
+          <button className="btn small" onClick={() => addSet(i)} style={{ marginTop: 4 }}>
+            + Dodaj serię
+          </button>
+        </div>
+      ))}
+
+      <button className="btn block" onClick={() => setPicking(true)} style={{ marginBottom: 10 }}>
+        + Dodaj ćwiczenie
+      </button>
+
+      {err && <p className="err">{err}</p>}
+
+      <button className="btn primary block" onClick={finish} disabled={saving || items.length === 0}>
+        {saving ? 'Zapisuję…' : 'Zakończ trening'}
+      </button>
+      <button className="btn danger block" onClick={cancel} style={{ marginTop: 8 }}>
+        Porzuć trening
+      </button>
+
+      {rest && (
+        <div className={`rest ${restLeft <= 0 ? 'over' : ''}`}>
+          <div className="row between">
+            <div>
+              <div className="mute small">{restLeft <= 0 ? 'Przerwa minęła' : 'Przerwa'}</div>
+              <div className="time">{restLeft <= 0 ? 'Kolejna seria' : mmss(restLeft)}</div>
+            </div>
+            <div className="row">
+              {restLeft > 0 && (
+                <>
+                  <button className="btn small" onClick={() => setRest({ ...rest, end: rest.end - 15000 })}>
+                    −15 s
+                  </button>
+                  <button className="btn small" onClick={() => setRest({ ...rest, end: rest.end + 15000 })}>
+                    +15 s
+                  </button>
+                </>
+              )}
+              <button className="btn small primary" onClick={() => setRest(null)}>
+                {restLeft > 0 ? 'Pomiń' : 'OK'}
+              </button>
+            </div>
+          </div>
+          <div className="bar">
+            <i style={{ width: `${Math.max(0, Math.min(100, (restLeft / rest.len) * 100))}%` }} />
+          </div>
+        </div>
+      )}
+
+      {picking && (
+        <div className="modal">
+          <div className="modal-head">
+            <span>Wybierz ćwiczenie</span>
+            <button className="btn small" onClick={() => setPicking(false)}>
+              Zamknij
+            </button>
+          </div>
+          <div className="modal-body">
+            <Exercises me={me} pick onPick={addExercise} />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

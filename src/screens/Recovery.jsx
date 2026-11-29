@@ -1,0 +1,153 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '../supabase';
+import { MUSCLES } from '../lib';
+
+// Orientacyjny czas regeneracji partii (godziny) przy typowym treningu.
+// To szacunek z czasu i objętości, nie nauka: sen, stres i jedzenie też mają wpływ.
+const BASE = {
+  Klatka: 48,
+  Plecy: 48,
+  Barki: 48,
+  Biceps: 36,
+  Triceps: 36,
+  Przedramiona: 36,
+  Brzuch: 36,
+  Czworogłowe: 60,
+  'Dwugłowe uda': 60,
+  Pośladki: 48,
+  Łydki: 36,
+};
+
+// Ćwiczenia złożone obciążają też partie pomocnicze (liczone jako 0,4 serii).
+const SECONDARY = {
+  Klatka: ['Triceps', 'Barki'],
+  Plecy: ['Biceps', 'Przedramiona'],
+  Barki: ['Triceps'],
+  Czworogłowe: ['Pośladki'],
+  'Dwugłowe uda': ['Pośladki'],
+};
+const SECONDARY_WEIGHT = 0.4;
+
+const DAYS = 14;
+
+const plSets = (n) => (n === 1 ? 'seria' : n >= 2 && n <= 4 ? 'serie' : 'serii');
+
+function ago(hours) {
+  if (hours < 20) return 'dziś';
+  if (hours < 44) return 'wczoraj';
+  return `${Math.round(hours / 24)} dni temu`;
+}
+
+function compute(workouts, now) {
+  const last = {}; // partia -> { at, sets }
+  for (const w of workouts) {
+    const eff = {};
+    for (const we of w.workout_exercises || []) {
+      const ex = we.exercises;
+      if (!ex) continue;
+      const n = (we.sets || []).filter((s) => !s.is_warmup).length;
+      if (!n) continue;
+      eff[ex.muscle_group] = (eff[ex.muscle_group] || 0) + n;
+      if (ex.kind === 'zlozone') {
+        for (const g of SECONDARY[ex.muscle_group] || []) {
+          eff[g] = (eff[g] || 0) + n * SECONDARY_WEIGHT;
+        }
+      }
+    }
+    const at = new Date(w.started_at).getTime();
+    for (const [g, sets] of Object.entries(eff)) {
+      if (sets >= 1 && (!last[g] || at > last[g].at)) last[g] = { at, sets };
+    }
+  }
+
+  return MUSCLES.map((g) => {
+    const l = last[g];
+    if (!l) return { g, ratio: Infinity, never: true };
+    const factor = Math.min(1.5, Math.max(0.9, 0.75 + 0.05 * l.sets));
+    const need = BASE[g] * factor;
+    const hours = (now - l.at) / 36e5;
+    return { g, ratio: hours / need, hours, need, sets: Math.round(l.sets) };
+  });
+}
+
+export default function Recovery({ me, refreshKey }) {
+  const [rows, setRows] = useState(null);
+
+  useEffect(() => {
+    const since = new Date(Date.now() - DAYS * 24 * 3600 * 1000).toISOString();
+    supabase
+      .from('workouts')
+      .select('started_at,workout_exercises(exercises(muscle_group,kind),sets(is_warmup))')
+      .eq('user_id', me.id)
+      .gte('started_at', since)
+      .then(({ data, error }) => setRows(error ? null : compute(data || [], Date.now())));
+  }, [me.id, refreshKey]);
+
+  if (!rows) return null;
+
+  const trainedAny = rows.some((r) => !r.never);
+  const status = (r) => (r.ratio >= 1 ? 'ok' : r.ratio >= 0.6 ? 'mid' : 'low');
+  const label = { ok: 'Gotowe', mid: 'Prawie', low: 'Regeneruje' };
+
+  const ready = rows
+    .filter((r) => r.ratio >= 1)
+    .sort((a, b) => b.ratio - a.ratio)
+    .slice(0, 3)
+    .map((r) => r.g);
+
+  const sorted = [...rows].sort((a, b) => (b.ratio === Infinity ? 1e9 : b.ratio) - (a.ratio === Infinity ? 1e9 : a.ratio));
+
+  return (
+    <div className="card">
+      <div className="row between" style={{ marginBottom: 8 }}>
+        <h3>Gotowość do treningu</h3>
+      </div>
+
+      {!trainedAny ? (
+        <p className="mute small" style={{ margin: 0 }}>
+          Zapisz pierwszy trening, a pokażę, które partie są już wypoczęte.
+        </p>
+      ) : (
+        <p className="small" style={{ margin: '0 0 10px' }}>
+          {ready.length ? (
+            <>
+              Dziś najlepiej: <b style={{ color: 'var(--lime)' }}>{ready.join(', ')}</b>
+            </>
+          ) : (
+            'Wszystkie partie jeszcze regenerują, dziś lżejszy dzień albo odpoczynek.'
+          )}
+        </p>
+      )}
+
+      {trainedAny &&
+        sorted.map((r) => {
+          const s = r.never ? 'ok' : status(r);
+          const pct = r.never ? 100 : Math.min(100, Math.round(r.ratio * 100));
+          return (
+            <div className="recov" key={r.g}>
+              <div className="recov-top">
+                <span>{r.g}</span>
+                <span className={`recov-tag ${s}`}>{label[s]}</span>
+              </div>
+              <div className="recov-bar">
+                <i className={s} style={{ width: `${pct}%` }} />
+              </div>
+              <div className="mute recov-note">
+                {r.never
+                  ? `bez treningu od ${DAYS} dni`
+                  : r.ratio >= 1
+                  ? `ostatnio ${ago(r.hours)}, ${r.sets} ${plSets(r.sets)}`
+                  : `ostatnio ${ago(r.hours)}, ${r.sets} ${plSets(r.sets)}, jeszcze ok. ${Math.ceil(r.need - r.hours)} h`}
+              </div>
+            </div>
+          );
+        })}
+
+      {trainedAny && (
+        <p className="mute small" style={{ margin: '10px 0 0' }}>
+          Szacunek z czasu i liczby serii, bez uwzględnienia snu i stresu. Traktuj jako podpowiedź.
+        </p>
+      )}
+    </div>
+  );
+}

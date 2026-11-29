@@ -1,0 +1,173 @@
+import { useEffect, useState } from 'react';
+import { supabase } from './supabase';
+import Auth from './screens/Auth';
+import Home from './screens/Home';
+import Workout from './screens/Workout';
+import Exercises from './screens/Exercises';
+import Results from './screens/Results';
+import Crew from './screens/Crew';
+import Profile from './screens/Profile';
+
+const DRAFT_KEY = 'silownia_draft_v1';
+
+const ICONS = {
+  start: <path d="M4 11l8-7 8 7M6 10v10h4v-6h4v6h4V10" />,
+  wyniki: <path d="M5 20V11M12 20V4M19 20v-6" />,
+  cwiczenia: <path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12" />,
+  ekipa: (
+    <>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+      <path d="M16 5.2a3.2 3.2 0 010 5.6M18 14.4c1.8.8 3 2.6 3 5.6" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+};
+
+const Icon = ({ name }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    {ICONS[name]}
+  </svg>
+);
+
+const loadDraft = () => {
+  try {
+    return JSON.parse(localStorage.getItem(DRAFT_KEY));
+  } catch {
+    return null;
+  }
+};
+
+const TITLES = {
+  start: 'Start',
+  wyniki: 'Wyniki',
+  trening: 'Trening',
+  cwiczenia: 'Ćwiczenia',
+  ekipa: 'Ekipa',
+  profil: 'Profil',
+};
+
+// Zdjęcia tła: wrzuć pliki do public/bg/ (start.jpg, wyniki.jpg, trening.jpg)
+const BG = {
+  start: 'start',
+  wyniki: 'wyniki',
+  trening: 'trening',
+  cwiczenia: 'trening',
+  ekipa: 'wyniki',
+  profil: 'start',
+};
+
+export default function App() {
+  const [session, setSession] = useState(undefined);
+  const [profile, setProfile] = useState(null);
+  const [tab, setTab] = useState('start');
+  const [draft, setDraftState] = useState(loadDraft);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  const loadProfile = async (uid) => {
+    const { data } = await supabase.from('profiles').select('*').eq('id', uid).single();
+    setProfile(data);
+  };
+
+  useEffect(() => {
+    if (session?.user) loadProfile(session.user.id);
+    else setProfile(null);
+  }, [session?.user?.id]);
+
+  const setDraft = (d) => {
+    setDraftState(d);
+    try {
+      if (d) localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+      else localStorage.removeItem(DRAFT_KEY);
+    } catch {
+      /* brak localStorage nie psuje działania */
+    }
+  };
+
+  const startWorkout = (items = []) => {
+    if (draft && items.length && !window.confirm('Masz trwający trening. Zastąpić go?')) return;
+    setDraft({ startedAt: Date.now(), items });
+    setTab('trening');
+  };
+
+  if (session === undefined) return <div className="app center"><p className="mute">Ładuję…</p></div>;
+  if (!session) return <div className="app"><Auth /></div>;
+
+  const me = { id: session.user.id, name: profile?.name || '' };
+
+  return (
+    <div className="app" style={{ '--photo': `url(/bg/${BG[tab]}.jpg)` }}>
+      <header className="header">
+        <h1>{TITLES[tab]}</h1>
+        <button className="avatar" onClick={() => setTab('profil')} aria-label="Profil">
+          {(me.name || '?').slice(0, 1).toUpperCase()}
+        </button>
+      </header>
+
+      <main className="content">
+        {tab === 'start' && (
+          <Home
+            me={me}
+            draft={draft}
+            onResume={() => setTab('trening')}
+            onRepeat={(items) => startWorkout(items)}
+          />
+        )}
+        {tab === 'wyniki' && <Results me={me} />}
+        {tab === 'trening' &&
+          (draft ? (
+            <Workout
+              me={me}
+              draft={draft}
+              setDraft={setDraft}
+              onDone={() => {
+                setDraft(null);
+                setTab('start');
+              }}
+            />
+          ) : (
+            <div className="card center-text">
+              <p>Nie masz trwającego treningu.</p>
+              <button className="btn primary" onClick={() => startWorkout([])}>
+                Zacznij trening
+              </button>
+            </div>
+          ))}
+        {tab === 'cwiczenia' && <Exercises me={me} />}
+        {tab === 'ekipa' && <Crew me={me} />}
+        {tab === 'profil' && <Profile me={me} profile={profile} onSaved={() => loadProfile(me.id)} />}
+      </main>
+
+      <nav className="nav">
+        <button className={tab === 'start' ? 'on' : ''} onClick={() => setTab('start')}>
+          <Icon name="start" />
+          Start
+        </button>
+        <button className={tab === 'wyniki' ? 'on' : ''} onClick={() => setTab('wyniki')}>
+          <Icon name="wyniki" />
+          Wyniki
+        </button>
+        <button
+          className="fab"
+          aria-label="Trening"
+          onClick={() => (draft ? setTab('trening') : startWorkout([]))}
+        >
+          <Icon name="plus" />
+        </button>
+        <button className={tab === 'cwiczenia' ? 'on' : ''} onClick={() => setTab('cwiczenia')}>
+          <Icon name="cwiczenia" />
+          Ćwiczenia
+        </button>
+        <button className={tab === 'ekipa' ? 'on' : ''} onClick={() => setTab('ekipa')}>
+          <Icon name="ekipa" />
+          Ekipa
+        </button>
+      </nav>
+    </div>
+  );
+}

@@ -1,0 +1,9 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # Klucz publiczny (publishable): z założenia widoczny w aplikacji, dostępu do danych pilnują reguły RLS w bazie.
+  VITE_SUPABASE_URL = "https://ylyuojjvqcfwrvawosvz.supabase.co"
+  VITE_SUPABASE_ANON_KEY = "sb_publishable_DqlpMxLr7QYRLXANRR2p5g_Et4q-TYu"

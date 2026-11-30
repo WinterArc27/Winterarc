@@ -1,4 +1,4 @@
-# Wersje HD sylwetek do wyświetlania (3× większe): obrazek powiększony gładko (Lanczos + lekkie
+# Wersje HD sylwetek do wyświetlania (+ cieniowanie mięśni w kanale G mapy) (3× większe): obrazek powiększony gładko (Lanczos + lekkie
 # wyostrzenie), mapa partii powiększona i wygładzona na granicach (bez schodków). Kształt bez zmian.
 # Uruchom z katalogu repozytorium po każdej zmianie map: python3 tools/mapy/hd.py
 import glob, os
@@ -30,6 +30,21 @@ for f in sorted(glob.glob('public/body/*_map.png')):
     on = best >= 0
     out[..., 0][on] = (10 + 20 * best[on]).astype(np.uint8)
     out[..., 3][on] = 255
+    # kanał G = cieniowanie bryły mięśnia (0–255 ↔ 0–1,5): środek jaśniejszy, brzegi ciemniejsze,
+    # światło z góry (górne brzegi jaśniejsze, dolne w cieniu) i mały połysk; liczone na kawałkach
+    # oddzielonych liniami obrazka, więc każdy mięsień ma własną „wypukłość”
+    L = ndi.gaussian_filter(np.array(hd.convert('L')).astype(float), 1.2)
+    inside = on & (L > (40 if key.startswith('w') else 30))
+    comp, n = ndi.label(inside)
+    d = ndi.distance_transform_edt(inside)
+    mx = ndi.maximum(d, comp, index=np.arange(n + 1)); mx[0] = 1
+    dn = ndi.gaussian_filter(np.clip(d / np.maximum(mx[comp], 1), 0, 1), 2)
+    gy, gx = np.gradient(ndi.gaussian_filter(d, 3))
+    light = (gx * 0.25 + gy * 0.97) / (np.hypot(gx, gy) + 1e-6)
+    rim = (1 - dn) ** 1.5
+    spec = np.exp(-((dn - 0.72) ** 2) / 0.03) * np.clip(light * 0.5 + 0.5, 0, 1) * 0.18
+    shade = np.clip(0.78 + 0.42 * np.sqrt(dn) + 0.22 * light * rim + spec, 0.2, 1.45)
+    out[..., 1] = np.where(on, np.round(shade / 1.5 * 255), 0).astype(np.uint8)
     Image.fromarray(out).save(f'public/body/hd/{key}_map.png', optimize=True)
     print(key, end=' ')
 print()

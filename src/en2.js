@@ -119,4 +119,7 @@ export const EN2 = {
     'Average 0–100 score across all muscle groups, calculated like the body figure: best estimated max in each group relative to body weight, with the sex adjustment; cables count as 50% and machines as 70% of the weight (after the pulley ratio). The arrow compares with the score from 30 days ago.',
   'Szacowany max z tego boju podzielony przez masę ciała, z zapasem powtórzeń (RIR) i wyrównaniem płci jak w trójboju. Strzałka porównuje z wynikiem sprzed 30 dni.':
     'Estimated max for this lift divided by body weight, with reps in reserve (RIR) and the sex adjustment as in the total. The arrow compares with the result from 30 days ago.',
+  'Najstarsza ({d})': 'Oldest ({d})',
+  'Brak treningów sprzed {m}, więc pokazuję najstarszą sylwetkę: po pierwszym treningu.':
+    'No workouts from before {m} ago, so this shows the oldest figure: after the first workout.',
 };

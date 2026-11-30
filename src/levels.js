@@ -18,8 +18,8 @@ export const LEVELS = [
 export const BASE = [1, 1.35, 1.7, 2];
 
 // progi danego ćwiczenia (null = ćwiczenie nie liczy się do ludzika)
-export function exThresholds(name, group) {
-  const f = exFactor(name, group);
+export function exThresholds(name, group, equipment) {
+  const f = exFactor(name, group, equipment);
   return f ? BASE.map((v) => v * f) : null;
 }
 
@@ -40,7 +40,7 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
     for (const we of w.workout_exercises || []) {
       const g = we.exercises?.muscle_group;
       if (!out[g]) continue;
-      const f = exFactor(we.exercises?.name, g);
+      const f = exFactor(we.exercises?.name, g, we.exercises?.equipment);
       if (!f) continue;
       for (const s of we.sets || []) {
         if (s.is_warmup) continue;
@@ -106,8 +106,8 @@ export function overallLevel(levels) {
 
 // wynik 0-100 dla jednej serii/ćwiczenia, w tej samej skali co ludzik
 // e1rmKg: szacowany max ćwiczenia (przy wyciągach/maszynach już po układzie bloczków)
-export function exerciseScore(e1rmKg, name, group, bodyWeight, sex) {
-  const f = exFactor(name, group);
+export function exerciseScore(e1rmKg, name, group, bodyWeight, sex, equipment) {
+  const f = exFactor(name, group, equipment);
   const t = BASE;
   if (!f || !bodyWeight || !e1rmKg) return null;
   const ratio = (e1rmKg * sexFactor(sex, name, group)) / bodyWeight / f;

@@ -1,4 +1,5 @@
 // Normy siły dla ludzika i wyniku 0–100 (wybór właściciela: normy zamiast stałych 50%/70%).
+// Normy dotyczą wolnych ciężarów i masy ciała; wyciąg i maszyna – patrz EQUIP_FACTOR niżej.
 // Źródło: strengthlevel.com, mężczyzna 80 kg, poziom Advanced (1RM). Liczba = norma ćwiczenia
 // ÷ norma wyciskania sztangi leżąc (124 kg). Progi ćwiczenia = progi klatki [1; 1,35; 1,7; 2] × ta liczba.
 // Hantle: ciężar jednej hantli (tak liczy strengthlevel). Wyciąg i maszyna: ciężar po układzie bloczków.
@@ -193,8 +194,15 @@ export const GROUP_FACTOR = {
   Brzuch: 0.4, Czworogłowe: 1.44, 'Dwugłowe uda': 1.36, Pośladki: 1.6, Łydki: 1.28,
 };
 
+// Wyciąg i maszyna (decyzja właściciela, „stara zasada”): siła liczy się jako 50% (wyciąg) / 70% (maszyna)
+// ciężaru po układzie bloczków i porównuje się z głównym wolnym ciężarem partii (GROUP_FACTOR),
+// a nie z normami maszyn (w normach wyciągi wychodziły mocniej niż sztanga).
+export const EQUIP_FACTOR = { wyciąg: 0.5, maszyna: 0.7 };
+
 // mnożnik ćwiczenia; null = nie liczy się do ludzika
-export function exFactor(name, group) {
+export function exFactor(name, group, equipment) {
+  const eq = EQUIP_FACTOR[equipment];
+  if (eq) return GROUP_FACTOR[group] ? GROUP_FACTOR[group] / eq : null;
   if (name in EX_FACTOR) return EX_FACTOR[name];
   return GROUP_FACTOR[group] ?? null;
 }

@@ -69,10 +69,12 @@ export default function Figure({ level = 1, side = 'front', sex, levels, onPick,
         const g = groupAt(mp[i]);
         const c = g && cols[g];
         if (!c) continue;
-        // jasność z obrazka (linie i cienie zostają), kolor z poziomu
-        // ciemne kolory (zieleń, bordo, fiolet) nie mogą zlać się z szarym ciałem: węższy zakres jasności
-        let k = 0.7 + Math.min(1, o[i] / 90) * 0.55;
-        if (picked && g === picked) k = Math.min(1.6, k * 1.3);
+        // Kolor poziomu na mięśniu, a ciemne linie między mięśniami z obrazka zostają prawie czarne,
+        // żeby było widać separację (jak na wzorze właściciela). Jasne miejsca dostają lekki połysk.
+        const L = o[i];
+        const tt = Math.max(0, Math.min(1, (L - 18) / 40));
+        let k = 0.06 + 0.94 * tt * tt * (3 - 2 * tt) + Math.max(0, L - 58) / 150;
+        if (picked && g === picked) k = Math.min(1.6, k * 1.25);
         o[i] = c[0] * k;
         o[i + 1] = c[1] * k;
         o[i + 2] = c[2] * k;

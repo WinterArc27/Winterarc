@@ -216,10 +216,6 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
             {t(l.name)}
           </span>
         ))}
-        <span>
-          <i style={{ background: 'var(--body-fill)' }} />
-          {t('brak danych')}
-        </span>
       </div>
       <Info short={t('Kolor = siła partii względem wagi')} style={{ marginTop: 8 }}>
         {t('Kolor partii to najlepszy szacowany max względem masy ciała (z RPE/RIR i płcią). Sylwetka pokazuje średni poziom wszystkich partii, a wynik 0–100 to ten sam średni poziom w skali punktowej. Progi są orientacyjne.')}

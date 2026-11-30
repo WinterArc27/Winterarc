@@ -64,6 +64,16 @@ body,
   margin: 0;
 }
 
+/* iPhone (skrót na ekranie głównym): 100% bywa niższe o pasek statusu, więc pasek
+   zakładek wisiał nad dołem ekranu. Wysokość liczona od całego ekranu. */
+html,
+body,
+#root,
+.app {
+  height: 100vh;
+  height: 100dvh;
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -74,7 +84,6 @@ body {
 }
 
 .app {
-  height: 100%;
   display: flex;
   flex-direction: column;
   max-width: 520px;

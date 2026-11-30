@@ -1724,7 +1724,7 @@ textarea.note:focus {
 }
 
 .recov-tag.ok {
-  color: #039487;
+  color: #008000;
 }
 
 .recov-tag.mid {
@@ -1750,7 +1750,7 @@ textarea.note:focus {
 }
 
 .recov-bar i.ok {
-  background: #039487;
+  background: #008000;
 }
 
 .recov-bar i.mid {
@@ -2114,4 +2114,84 @@ body:has(.modal) .content {
 .ex-head h3 {
   flex: 1;
   min-width: 0;
+}
+
+/* koło barw + suwak jasności */
+.wheel-wrap {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  justify-content: center;
+}
+
+.vbar {
+  position: relative;
+  width: 26px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  touch-action: none;
+  cursor: pointer;
+}
+
+.vbar-knob {
+  position: absolute;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.hex-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hex-input {
+  width: 110px;
+  padding: 6px 10px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* zwinięte ćwiczenie (wszystkie serie odhaczone) */
+.ex-toggle {
+  cursor: pointer;
+}
+
+.ex-collapsed {
+  all: unset;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  cursor: pointer;
+  font-size: 15px;
+  padding: 2px 0;
+}
+
+.ex-collapsed .ok {
+  color: var(--accent-text);
+  font-weight: 700;
+  margin-right: 8px;
+}
+
+.ex-collapsed:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.wheel-dim {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #000;
+  pointer-events: none;
 }

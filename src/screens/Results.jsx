@@ -8,6 +8,7 @@ import Select from '../Select';
 import { confirmDialog } from '../Confirm';
 import Info from '../Info';
 import Chart from '../Chart';
+import { Calendar } from '../SocialUI';
 
 export default function Results({ me, onProfileSaved }) {
   const [data, setData] = useState(null);
@@ -251,6 +252,8 @@ function exerciseRows(workouts, uid) {
 // Lista ćwiczeń z ostatnich 3 miesięcy, od największego progresu do regresu.
 function ExerciseProgress({ workouts, uid, me, person, weights }) {
   const [open, setOpen] = useState(null);
+  const [more, setMore] = useState(false); // pokazane wszystkie ćwiczenia, a nie tylko 3 pierwsze
+  const [day, setDay] = useState(null); // dzień kliknięty w kalendarzu
   const rowsAll = useMemo(() => exerciseRows(workouts, uid), [workouts, uid]);
 
   const list = useMemo(() => {
@@ -281,7 +284,7 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
         Zmiana szacowanego maksa od pierwszego do ostatniego treningu z ostatnich 3 miesięcy. Kliknij ćwiczenie, żeby zobaczyć wykres.
       </Info>
       {list.length === 0 && <p className="mute">Brak treningów z ciężarem w ostatnich 3 miesiącach.</p>}
-      {list.map((x) => (
+      {(more ? list : list.slice(0, 3)).map((x) => (
         <button className="list-item" key={x.name} onClick={() => setOpen(x.name)}>
           <span>
             {x.name}
@@ -292,6 +295,31 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
           </span>
         </button>
       ))}
+      {list.length > 3 && (
+        <button className="btn small block" onClick={() => setMore(!more)} style={{ marginTop: 4 }}>
+          {more ? 'Pokaż mniej' : `Pokaż więcej (${list.length - 3})`}
+        </button>
+      )}
+
+      <div className="section-title">Kalendarz treningów</div>
+      <Calendar
+        workouts={workouts}
+        profiles={person ? [person] : []}
+        me={me}
+        onlyUser={uid}
+        onDay={(d, l) => setDay(day && day.d.getTime() === d.getTime() ? null : { d, l })}
+      />
+      {day && (
+        <div className="card">
+          <b style={{ textTransform: 'capitalize' }}>{day.d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}</b>
+          {day.l.map((w) => (
+            <div key={w.id} className="mute small" style={{ marginTop: 4 }}>
+              {w.name || [...new Set((w.workout_exercises || []).map((e) => e.exercises?.muscle_group).filter(Boolean))].join(', ') || 'Trening'}
+              {w.duration_min ? ` · ${w.duration_min} min` : ''}
+            </div>
+          ))}
+        </div>
+      )}
     </>
   );
 }

@@ -34,9 +34,36 @@ const Icon = ({ name }) => (
   </svg>
 );
 
+// Stan treningu, który da się porównać (bez podpowiedzi, zwinięć itp.)
+const snap = (d) =>
+  JSON.stringify({
+    name: (d.name || '').trim(),
+    items: (d.items || []).map((it) => ({
+      ex: it.exercise?.id,
+      note: it.note || '',
+      shared: Boolean(it.shared),
+      uni: it.unilateral ?? null,
+      photo: it.photo_path || '',
+      sets: (it.sets || []).map((x) => [String(x.weight || ''), String(x.reps || ''), String(x.rpe ?? ''), Boolean(x.warm)]),
+    })),
+  });
+
+// Trening „nietknięty”: nowy bez ćwiczeń i nazwy albo edycja bez żadnej zmiany.
+// Taki znika sam po przejściu do innej zakładki albo po zamknięciu aplikacji.
+const isPristine = (d) => {
+  if (!d) return false;
+  if (d.editingId) return d.orig !== undefined && snap(d) === d.orig;
+  return !(d.items || []).length && !(d.name || '').trim();
+};
+
 const loadDraft = () => {
   try {
-    return JSON.parse(localStorage.getItem(DRAFT_KEY));
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY));
+    if (isPristine(d)) {
+      localStorage.removeItem(DRAFT_KEY);
+      return null;
+    }
+    return d;
   } catch {
     return null;
   }
@@ -64,7 +91,7 @@ const BG = {
 export default function App() {
   const [session, setSession] = useState(undefined);
   const [profile, setProfile] = useState(null);
-  const [tab, setTab] = useState('start');
+  const [tab, setTabState] = useState('start');
   const [draft, setDraftState] = useState(loadDraft);
   const [summary, setSummary] = useState(null); // id zapisanego treningu do podsumowania
 
@@ -99,6 +126,12 @@ export default function App() {
     }
   };
 
+  // wyjście z ekranu treningu: nietknięty trening znika
+  const setTab = (t) => {
+    if (t !== 'trening' && draft && isPristine(draft)) setDraft(null);
+    setTabState(t);
+  };
+
   const startWorkout = async (items = []) => {
     if (draft && items.length && !(await confirmDialog('Masz trwający trening. Zastąpić go?', { ok: 'Zastąp' }))) return;
     setDraft({ startedAt: Date.now(), items });
@@ -107,7 +140,7 @@ export default function App() {
 
   const editWorkout = async (d) => {
     if (draft && !(await confirmDialog('Masz trwający trening. Zastąpić go edycją zapisanego treningu?', { ok: 'Zastąp' }))) return;
-    setDraft(d);
+    setDraft({ ...d, orig: snap(d) });
     setTab('trening');
   };
 
@@ -119,6 +152,7 @@ export default function App() {
     name: profile?.name || '',
     effortMode: profile?.effort_mode || 'rpe',
     effortInput: profile?.effort_input || 'select',
+    showRest: profile?.show_rest !== false,
   };
 
   return (

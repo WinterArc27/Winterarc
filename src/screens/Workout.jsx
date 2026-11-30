@@ -30,6 +30,9 @@ const rpeValue = (v) => {
 
 // unilateralnie: ustawienie z tego treningu, a jak go nie ma, domyślne ćwiczenia
 const isUni = (it) => Boolean(it.unilateral ?? it.exercise?.unilateral ?? false);
+// ćwiczenie ze wszystkimi seriami odhaczonymi jest zwinięte, dopóki ktoś go nie rozwinie
+const allDone = (it) => it.sets.length > 0 && it.sets.every((s) => s.done);
+const isCollapsed = (it) => allDone(it) && !it.open;
 
 const CheckIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -167,14 +170,18 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const s = items[i].sets[j];
     const next = !s.done;
     const h = s.hint || {};
-    setSetFields(
-      i,
-      j,
-      next
-        ? { done: true, weight: s.weight || h.weight || '', reps: s.reps || h.reps || '', rpe: s.rpe === '' || s.rpe == null ? h.rpe || '' : s.rpe }
-        : { done: false }
+    const patch = next
+      ? { done: true, weight: s.weight || h.weight || '', reps: s.reps || h.reps || '', rpe: s.rpe === '' || s.rpe == null ? h.rpe || '' : s.rpe }
+      : { done: false };
+    update(
+      items.map((it, a) => {
+        if (a !== i) return it;
+        const sets = it.sets.map((x, b) => (b !== j ? x : { ...x, ...patch }));
+        // ostatnia odhaczona seria zwija ćwiczenie
+        return { ...it, sets, open: next && sets.every((x) => x.done) ? false : it.open };
+      })
     );
-    if (next) {
+    if (next && me.showRest !== false) {
       const len = s.warm ? 45 : REST_SECONDS;
       setRest({ end: Date.now() + len * 1000, len });
       setNow(Date.now());
@@ -425,7 +432,10 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 </svg>
               </button>
             )}
-            <h3>
+            <h3
+              className={allDone(it) ? 'ex-toggle' : ''}
+              onClick={allDone(it) ? () => setItem(i, { open: isCollapsed(it) }) : undefined}
+            >
               {it.exercise.name}
               {isUni(it) && <span className="uni-tag">unilateralnie</span>}
               {it.shared && (
@@ -495,6 +505,19 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             </div>
           </div>
 
+          {isCollapsed(it) ? (
+            <button className="ex-collapsed" onClick={() => setItem(i, { open: true })} aria-label={`Rozwiń ${it.exercise.name}`}>
+              <span className="ok">✓</span>
+              {it.sets.filter((s) => !s.warm).length} {it.sets.filter((s) => !s.warm).length === 1 ? 'seria' : it.sets.filter((s) => !s.warm).length < 5 ? 'serie' : 'serii'}
+              {' · '}
+              {it.sets
+                .filter((s) => !s.warm)
+                .map((s) => `${s.weight || 0}×${s.reps || 0}`)
+                .join(', ')}
+              <span className="mute"> · pokaż</span>
+            </button>
+          ) : (
+          <>
           <textarea
             className="note"
             rows={1}
@@ -587,6 +610,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           <button className="btn small" onClick={() => addSet(i)} style={{ marginTop: 4 }}>
             + Dodaj serię
           </button>
+          </>
+          )}
         </div>
       ))}
 

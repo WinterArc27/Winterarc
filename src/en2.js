@@ -108,4 +108,7 @@ export const EN2 = {
   'Kalendarz treningów': 'Workout calendar',
   'A–Z': 'A–Z',
   nowe: 'new',
+  'Domyślnie 1:1 (jedna linka).': 'Default 1:1 (single cable).',
+  'Układ N:1 mówi, ile razy linka przechodzi przez bloczki. W polu kg zawsze wpisujesz ciężar ze stosu, a na uchwycie jest idealnie N razy mniej: przy 20 kg na stosie 1:1 = 20 kgf, 2:1 = 10 kgf, 3:1 = 6,67 kgf, 4:1 = 5 kgf (bez strat na tarciu). Aplikacja dzieli przez ten układ tylko ciężar tego ćwiczenia, do rekordów, wykresów, objętości i ludzika.':
+    'An N:1 setup tells how many times the cable runs through the pulleys. In the kg field always enter the stack weight; the handle gets ideally N times less: with 20 kg on the stack 1:1 = 20 kgf, 2:1 = 10 kgf, 3:1 = 6.67 kgf, 4:1 = 5 kgf (no friction losses). The app divides only this exercise’s weight by the setup, for records, charts, volume and the body figure.',
 };

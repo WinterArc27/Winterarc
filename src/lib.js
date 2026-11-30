@@ -123,6 +123,10 @@ export const isBodyweight = (ex) => ex?.equipment === 'masa ciała';
 // przeliczników między maszynami, wyciągiem i wolnym ciężarem: ciężar ze stosu nie jest równy ciężarowi sztangi.
 export const RATIOS = [1, 2, 3, 4];
 export const effKg = (stackKg, ratio) => Number(stackKg) / (Number(ratio) || 1);
+// układ bloczków ma sens tylko przy wyciągach i maszynach (nie przy sztandze, hantlach, masie ciała)
+export const hasPulley = (ex) => ex?.equipment === 'wyciąg' || ex?.equipment === 'maszyna';
+// rzeczywisty ciężar serii do objętości: ze stosu ÷ układ bloczków ćwiczenia
+export const setKg = (s, we) => effKg(Number(s.weight_kg) || 0, we?.pulley_ratio ?? s._r);
 
 // Do każdej serii dopisuje układ bloczków jej ćwiczenia (s._r), żeby setLoad wiedział, ile dzielić.
 export function tagRatio(workouts) {

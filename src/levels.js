@@ -1,4 +1,5 @@
 import { e1rm, sexFactor, setLoad, MUSCLES } from './lib';
+import { strengthFactor } from './strength';
 
 // Poziomy siły partii mięśni: od zielonego do czerwonego.
 // Kolory ustalone przez właściciela; ink = kolor napisu na tle danego poziomu.
@@ -45,11 +46,15 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
     for (const we of w.workout_exercises || []) {
       const g = we.exercises?.muscle_group;
       if (!out[g]) continue;
+      // przelicznik tego konkretnego ćwiczenia na główne ćwiczenie partii (src/strength.js);
+      // ćwiczenia bez przelicznika nie liczą się do ludzika
+      const f = strengthFactor(we.exercises?.name);
+      if (!f) continue;
       for (const s of we.sets || []) {
         if (s.is_warmup) continue;
-        const raw = e1rm(setLoad(s, we.exercises, bw), s.reps, s.rpe);
+        const raw = e1rm(setLoad(s, we.exercises, bw), s.reps, s.rpe); // prawdziwe kg (po bloczkach)
         if (!raw) continue;
-        const ratio = (raw * sexFactor(sex, we.exercises?.name, g)) / bw;
+        const ratio = (raw * f * sexFactor(sex, we.exercises?.name, g)) / bw;
         if (ratio > out[g].ratio) out[g] = { ...out[g], ratio, best: { name: we.exercises?.name, name_en: we.exercises?.name_en, e1rm: raw, date: w.started_at } };
       }
     }
@@ -104,10 +109,12 @@ export function overallLevel(levels) {
 }
 
 // wynik 0-100 dla jednej serii/ćwiczenia, w tej samej skali co ludzik
+// e1rmKg: prawdziwy szacowany max ćwiczenia (po bloczkach); tu przeliczamy go przelicznikiem ćwiczenia
 export function exerciseScore(e1rmKg, name, group, bodyWeight, sex) {
   const t = THRESHOLDS[group];
-  if (!t || !bodyWeight || !e1rmKg) return null;
-  const ratio = (e1rmKg * sexFactor(sex, name, group)) / bodyWeight;
+  const f = strengthFactor(name);
+  if (!t || !bodyWeight || !e1rmKg || !f) return null;
+  const ratio = (e1rmKg * f * sexFactor(sex, name, group)) / bodyWeight;
   let lvl = 0;
   while (lvl < t.length && ratio >= t[lvl]) lvl += 1;
   return Math.min(100, Math.floor(groupScore(lvl, levelProgress(ratio, t, lvl))));

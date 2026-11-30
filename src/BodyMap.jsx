@@ -26,7 +26,10 @@ export function weightAt(weights, t, fallback) {
 }
 
 const Badge = ({ level }) => (
-  <span className="lvl-tag" style={{ background: level >= 0 ? LEVELS[level].color : 'var(--fill-4)' }}>
+  <span
+    className="lvl-tag"
+    style={{ background: level >= 0 ? LEVELS[level].color : 'var(--fill-4)', color: level >= 0 ? LEVELS[level].ink : 'var(--text)' }}
+  >
     {level >= 0 ? LEVELS[level].name : 'brak danych'}
   </span>
 );
@@ -95,8 +98,10 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
             <Figure sex={person?.sex} level={Math.max(0, lvNow)} side="back" levels={now} />
           </div>
         </button>
-        <div className="lvl-name" style={{ color: lvNow >= 0 ? LEVELS[lvNow].color : 'var(--mute)' }}>
-          {lvNow >= 0 ? LEVELS[lvNow].name : 'Brak danych'}
+        <div className="lvl-name">
+          <span style={lvNow >= 0 ? { background: LEVELS[lvNow].color, color: LEVELS[lvNow].ink } : { color: 'var(--mute)' }}>
+            {lvNow >= 0 ? LEVELS[lvNow].name : 'Brak danych'}
+          </span>
         </div>
         <Scale score={scoreNow} />
         <p className="mute small center-text" style={{ margin: '8px 0 0' }}>

@@ -131,7 +131,10 @@ export default function Summary({ me, workoutId, onClose }) {
         {view.scoreAfter !== null && (
           <div className="sum-body">
             <span className="mute small">Sylwetka</span>
-            <b style={{ color: view.lvAfter >= 0 ? LEVELS[view.lvAfter].color : 'var(--text)' }}>
+            <b
+              className="lvl-tag"
+              style={view.lvAfter >= 0 ? { background: LEVELS[view.lvAfter].color, color: LEVELS[view.lvAfter].ink } : {}}
+            >
               {view.lvAfter >= 0 ? LEVELS[view.lvAfter].name : ''} · {view.scoreAfter}/100
             </b>
             {dBody !== null && <Delta d={dBody} />}

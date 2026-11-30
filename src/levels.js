@@ -1,12 +1,13 @@
 import { e1rm, sexFactor, MUSCLES } from './lib';
 
 // Poziomy siły partii mięśni: od zielonego do czerwonego.
+// Kolory ustalone przez właściciela; ink = kolor napisu na tle danego poziomu.
 export const LEVELS = [
-  { name: 'Nowicjusz', color: '#3ddc84' },
-  { name: 'Średniozaawansowany', color: '#b8e62e' },
-  { name: 'Zaawansowany', color: '#ffd23f' },
-  { name: 'Pro', color: '#ff8a2a' },
-  { name: 'Bóg', color: '#ff3b3b' },
+  { name: 'Nowicjusz', color: '#004225', ink: '#ffffff' },
+  { name: 'Średniozaawansowany', color: '#FFF200', ink: '#111111' },
+  { name: 'Zaawansowany', color: '#FF7E30', ink: '#111111' },
+  { name: 'Pro', color: '#7B1B38', ink: '#ffffff' },
+  { name: 'Bóg', color: '#332440', ink: '#ffffff' },
 ];
 
 // Progi: najlepszy szacowany max w partii ÷ masa ciała, od którego zaczyna się

@@ -764,7 +764,7 @@ label.field select {
 .lvl-tag {
   padding: 2px 9px;
   border-radius: 999px;
-  color: #0b0b0b;
+  color: var(--text);
   font-family: var(--display);
   font-weight: 800;
   font-size: 15px;
@@ -832,6 +832,12 @@ label.field select {
   margin-top: 2px;
 }
 
+.lvl-name span {
+  display: inline-block;
+  padding: 4px 14px 3px;
+  border-radius: 10px;
+}
+
 .lvl-name {
   margin: 8px 0 6px;
   text-align: center;
@@ -858,7 +864,7 @@ label.field select {
 .scale-bar i {
   flex: 1;
   border-radius: 4px;
-  opacity: 0.85;
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .scale-dot {

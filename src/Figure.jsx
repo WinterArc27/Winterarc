@@ -69,8 +69,9 @@ export default function Figure({ level = 1, side = 'front', sex, levels, onPick,
         const c = g && cols[g];
         if (!c) continue;
         // jasność z obrazka (linie i cienie zostają), kolor z poziomu
-        let k = Math.min(1.3, Math.max(0.28, o[i] / 62));
-        if (picked && g === picked) k = Math.min(1.5, k * 1.25);
+        // ciemne kolory (zieleń, bordo, fiolet) nie mogą zlać się z szarym ciałem: węższy zakres jasności
+        let k = 0.7 + Math.min(1, o[i] / 90) * 0.55;
+        if (picked && g === picked) k = Math.min(1.6, k * 1.3);
         o[i] = c[0] * k;
         o[i + 1] = c[1] * k;
         o[i + 2] = c[2] * k;

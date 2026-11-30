@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { e1rm, setLoad, tagRatio, setKg } from './lib';
+import { e1rm, setLoad, tagRatio } from './lib';
 
 // Pobiera treningi całej ekipy i profile. Dla ~12 osób to małe dane,
 // więc całą resztę (rekordy, ranking, wykresy) liczymy w przeglądarce.
@@ -56,12 +56,3 @@ export function sessions(workouts) {
   return out;
 }
 
-export const volumeOf = (workout) => {
-  let v = 0;
-  for (const we of workout.workout_exercises || []) {
-    for (const s of we.sets || []) {
-      if (!s.is_warmup) v += setKg(s, we) * s.reps;
-    }
-  }
-  return v;
-};

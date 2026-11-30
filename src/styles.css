@@ -735,37 +735,6 @@ label.field select {
   display: block;
 }
 
-/* ---------- ludzik z poziomami partii ---------- */
-.bm-wrap {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 8px 0 4px;
-}
-
-.bm-svg {
-  width: 100%;
-  height: auto;
-  display: block;
-  max-height: 300px;
-}
-
-.bm-base {
-  fill: var(--fill-3);
-}
-
-.bm-part {
-  cursor: pointer;
-  stroke: var(--bg);
-  stroke-width: 1;
-  transition: opacity 0.15s;
-}
-
-.bm-part.on {
-  stroke: var(--text);
-  stroke-width: 1.6;
-}
-
 .bm-info {
   margin-top: 8px;
   padding: 10px 12px;
@@ -2257,39 +2226,6 @@ body:has(.modal) .content {
   border-radius: 18px 18px 0 0;
   padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
   animation: rise 0.18s ease-out;
-}
-.sheet-title {
-  margin: 4px 0 6px;
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 20px;
-  color: var(--accent-text);
-}
-table.pulley {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 15px;
-}
-table.pulley th {
-  text-align: right;
-  padding: 6px 4px;
-  color: var(--mute);
-  font-weight: 600;
-  font-size: 13px;
-  border-bottom: 1px solid var(--line);
-}
-table.pulley td {
-  text-align: right;
-  padding: 8px 4px;
-  border-bottom: 1px solid var(--line);
-}
-table.pulley th:first-child,
-table.pulley td:first-child {
-  text-align: left;
-}
-table.pulley tr.on td {
-  color: var(--accent-text);
-  font-weight: 700;
 }
 .pick-row {
   display: flex;

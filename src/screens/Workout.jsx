@@ -7,7 +7,7 @@ import Info from '../Info';
 import { confirmDialog } from '../Confirm';
 import { saveSharing, uploadPhoto } from '../socialData';
 import { fitJpeg } from '../Avatar';
-import { parseNum, fmt, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName , isBodyweight } from '../lib';
+import { parseNum, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight } from '../lib';
 import { useI18n } from '../i18n';
 
 const pad = (n) => String(n).padStart(2, '0');

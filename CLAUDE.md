@@ -1,79 +1,84 @@
 # BEYOND: aplikacja treningowa dla ekipy
 
-Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu znajomych (max ok. 12 osób, wszyscy na iPhone'ach). Nie jest do wydania publicznie. Wzorem jest wygląd i działanie aplikacji Stronger, ale **nic stamtąd nie kopiujemy** (ani bazy ćwiczeń, ani grafik).
+Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu znajomych (ok. 12 osób, wszyscy na iPhone'ach). Nie jest do wydania publicznie. Wzorem jest wygląd i działanie aplikacji Stronger, ale **nic stamtąd nie kopiujemy** (ani bazy ćwiczeń, ani grafik).
 
 ## Jak pracować z właścicielem
 
-- Odpowiadaj po polsku, krótko i konkretnie.
-- Właściciel nie jest programistą i pracuje na Windowsie. Instrukcje dawaj po jednym kroku naraz, bez żargonu.
-- Zmiany o wyglądzie ustalaj z nim, bo ma konkretne preferencje (patrz niżej).
-
-## Stos
-
-- **Aplikacja:** React 18 + Vite, bez routera i bez bibliotek UI. Zakładki są w `src/App.jsx`, ekrany w `src/screens/`.
-- **Baza i logowanie:** Supabase (Postgres + Auth), projekt `silownia`. Dostęp do danych pilnują reguły RLS.
-- **Hosting:** Netlify, budowanie z gałęzi `main` (plik `netlify.toml`). Klucz `sb_publishable_...` w `netlify.toml` jest publiczny z założenia.
-- **Instalacja na telefonie:** aplikacja webowa dodawana do ekranu głównego w Safari (manifest w `public/`).
+- Odpowiadaj po polsku, krótko i konkretnie. Właściciel nie jest programistą, pracuje na Windowsie: instrukcje po jednym kroku, bez żargonu.
+- Zmiany wyglądu ustalaj z nim (konkretne preferencje niżej). Jak czegoś nie rozumiesz, pytaj.
+- Publikacja dla ekipy tylko po jego „zatwierdzam” / „wrzuć” / „zuploaduj”.
 
 ## Zasady, których nie wolno łamić
 
-1. `main` publikuje się od razu dla całej ekipy. Pracuj na gałęziach (`feature/nazwa`) i łącz do `main` po sprawdzeniu. Netlify robi podgląd gałęzi.
-2. Nigdy nie commituj plików `.env` ani kluczy `secret` / `service_role`. W aplikacji jest tylko klucz publishable.
-3. Zmiany bazy robimy jako **nowe pliki SQL** w repozytorium (jak `schema_v2_cwiczenia.sql`), bezpieczne do ponownego uruchomienia. Każda nowa tabela musi mieć włączone RLS i polityki.
+1. `main` publikuje się od razu dla całej ekipy (każda publikacja = 15 kredytów Netlify). Pracuj na gałęzi `feature/…`, łącz do `main` po akceptacji.
+2. Nigdy nie commituj `.env` ani kluczy `secret` / `service_role`. W aplikacji jest tylko klucz publishable (w `netlify.toml`, publiczny z założenia).
+3. Zmiany bazy = **nowy plik w `sql/`** (`vNN_opis.sql`, kolejny numer), bezpieczny do ponownego uruchomienia. Każda nowa tabela ma RLS i polityki.
 4. Nie usuwaj ani nie przepisuj danych użytkowników bez wyraźnej zgody właściciela.
-5. Sandbox, w którym pracuje Claude, zwykle nie ma sieci, więc `npm install` i `npm run build` mogą nie działać. Sprawdzaj składnię (np. esbuild) i patrz na wynik budowania w Netlify.
+5. Sandbox zwykle nie ma sieci (`npm install`/`npm run build` nie działają). Sprawdzaj `bash tools/check.sh` i wynik budowania w Netlify.
+
+## Jak robić zmiany (najkrótsza droga)
+
+1. `git fetch && git checkout feature/rpe-rir-edycja && git merge origin/main` (na `main` mogą być zmiany z innych sesji).
+2. Zmiany w kodzie → `bash tools/check.sh` → aktualizacja tego pliku → commit (autor „Claude”, nie właściciel) → `git push`.
+3. Jeśli nie ma otwartego PR z tej gałęzi: `gh api repos/WinterArc27/Winterarc/pulls -f head=feature/rpe-rir-edycja -f base=main -f title=… -f body=…`. Podgląd: `https://deploy-preview-<nr PR>--winterarc-96yb.netlify.app` (darmowy). Stan: `gh api repos/WinterArc27/Winterarc/commits/<sha>/statuses`.
+4. Zmiana bazy: plik w `sql/` + `apply_migration` w Supabase (projekt `ylyuojjvqcfwrvawosvz`). Może wymagać zgody właściciela w okienku; po przekroczeniu czasu nie ponawiaj w tej samej turze.
+5. Publikacja po akceptacji: `gh api -X PUT repos/WinterArc27/Winterarc/pulls/<nr>/merge -f merge_method=merge`, potem sprawdź deploy w Netlify (site `178c95f6-35c8-4f0c-bd18-40900d191132`).
+
+## Stos
+
+- React 18 + Vite, bez routera i bez bibliotek UI. Zakładki w `src/App.jsx`, ekrany w `src/screens/`, obliczenia w `src/lib.js`, ludzik w `src/levels.js`.
+- Supabase (Postgres + Auth + Storage), projekt `silownia`. Dostęp pilnują reguły RLS.
+- Netlify buduje z `main` (`netlify.toml`). Repo `WinterArc27/Winterarc` (publiczne).
+- Aplikacja webowa dodawana do ekranu głównego w Safari (manifest w `public/`).
 
 ## Co jest zrobione
 
-- Logowanie e-mail + hasło, rejestracja wymaga **kodu zaproszenia** (tabela `app_settings`, klucz `invite_code`), opcja Zapamiętaj mnie.
-- Zakładki: Start (wskaźnik regeneracji: 3 najbardziej zmęczone partie + „Zobacz więcej”; kolory: gotowe #008000, do gotowości < doby #FFFF00, > doby #8B0000; ostatnie treningi z przyciskiem Powtórz), Wyniki (rekordy po partiach mięśni, ranking siły; Progres: aktualna sylwetka przód+tył (kształt wg średniego poziomu), pod nią nazwa poziomu i skala 0–100 z kropką; klik = porównanie „Wcześniej → Teraz” z suwakiem 1–12 mies., przód/tył, legenda; niżej lista ćwiczeń posortowana po progresie z 3 mies. w % (3 pierwsze, reszta pod „Pokaż więcej”), pod nią kalendarz treningów osoby, klik = wykres 1/3/12 mies. w kg albo ×masa ciała z notatkami z dni; dziennik masy ciała z notatkami, suwakiem okresu 1–12 mies., tempem zmian kg/tydz. i wykresem), Ćwiczenia, Ekipa (podzakładki: Aktywność z reakcjami, Tydzień, Kalendarz, Ja vs, Wyzwanie), Profil (kategorie Konto / Trening / Wygląd: zdjęcie profilowe, imię, masa ciała, płeć, wybór RPE/RIR, odliczanie przerwy `profiles.show_rest`, motyw i kolor akcentu z kołem barw, suwakiem jasności i polem HEX; niżej lista osób; kalendarz jest tylko w Ekipie i w Wynikach pod progresem ćwiczeń). Na środku paska zielony przycisk treningu.
-- Ekran treningu: opcjonalna nazwa treningu u góry (`workouts.name`, bez nazwy jak dotąd = partie mięśni), notatka pod nazwą ćwiczenia (`workout_exercises.note`), menu ⋯ przy ćwiczeniu (udostępnij ćwiczenie ekipie, unilateralnie, usuń; unilateralnie = ciężar z dwóch osobnych źródeł albo jedna ręka/noga: `exercises.unilateral` domyślnie, `workout_exercises.unilateral` w treningu, null = domyślne; `schema_v13_unilateralnie.sql`), przeciąganie ćwiczeń uchwytem ≡ przy nazwie (też w edycji), serie z ptaszkiem, seria rozgrzewkowa (kliknięcie numeru), RPE albo RIR z listy albo wpisywane ręcznie (ustawienie `profiles.effort_input`), nowe ćwiczenie dodaje się z jedną serią, a każda kolejna seria bierze podpowiedź z serii o tym samym numerze z ostatniego razu, a gdy jej tam nie było, z ostatniego miesiąca; bez historii seria jest pusta (`lastSets`); podpowiedzi z ostatniego razu (ciężar, powtórzenia, RPE jako przygaszony tekst w pustym polu z przerywanym obrysem; wpisanie zastępuje podpowiedź, ptaszek przepisuje ją do pustych pól; `hint` w serii), zdjęcie do ćwiczenia (ikona aparatu obok „udostępnione”, po udostępnieniu ćwiczenia przez ⋯), timer przerwy (można wyłączyć w Profilu); ćwiczenie ze wszystkimi seriami odhaczonymi zwija się do jednej linijki, klik rozwija (`open`); nietknięty trening (nowy bez ćwiczeń i nazwy albo edycja bez zmian) znika po przejściu do innej zakładki i po ponownym otwarciu aplikacji (`isPristine` w `src/App.jsx`). Po zapisie ekran „Trening zakończony” (`src/screens/Summary.jsx`), sekcja „Wynik”: przy każdym ćwiczeniu duża zmiana (+/−) i mały wynik 0–100 jak ludzik, względem najlepszego wyniku z poprzedniego tygodnia (albo ostatniego razu). Nad „Zakończ trening” pole „Udostępnij trening” (z opcją zdjęcia do treningu).
-- Klik w trening na Start otwiera szczegóły (`src/screens/WorkoutView.jsx`): objętość, powtórzenia, serie, liczba rekordów; ludzik z siłą z tego jednego treningu (kolor tylko zaangażowane partie); rekordy (szac. max lepszy niż we wszystkich wcześniejszych treningach); ćwiczenia z seriami; „Zmień datę” zmienia dzień treningu (godzina zostaje).
-- Zapisane treningi można edytować i usuwać (Start → Edytuj / Usuń). Edycja idzie przez funkcję `replace_workout_sets` w bazie (jedna transakcja).
-- Udostępnianie: domyślnie trening jest nieudostępniony (`visibility = 'private'`). Odhaczenie „Udostępnij trening” daje wybór „Cała ekipa” albo „Wybrane osoby” z wyszukiwarką (`visibility` `crew`/`selected`, tabela `workout_shares`). Pojedyncze ćwiczenie można udostępnić ekipie przez ⋯ (`workout_exercises.shared_to_crew`): wtedy inni widzą w feedzie tylko te ćwiczenia. Udostępnione treningi są w feedzie Ekipy, można je otworzyć (ćwiczenia, serie, ciężary, czas) i dać reakcję 🔥/💪 pod treningiem lub ćwiczeniem (tabela `reactions`). Dostęp pilnuje funkcja `can_see_workout` w RLS.
-- Feed: udostępnione pojedyncze ćwiczenia są pokazane od razu w całości (serie, notatka), z reakcjami i komentarzami. Pełne treningi: podsumowanie, klik = szczegóły. Komentarze (tabela `comments`, te same zasady co reakcje; usuwa autor albo właściciel treningu).
-- Zdjęcia: prywatny koszyk Storage `photos` (`w/<trening>/…` właściciel, `c/<trening>/<autor>/…` komentarze), dostęp przez `can_see_workout`, linki podpisane na godzinę (`photoUrls`). Kolumny `photo_path` w `workouts`, `workout_exercises`, `comments` (komentarz może być samym zdjęciem). Feed pokazuje datę z godziną.
-- Potwierdzenia: okno w aplikacji (`confirmDialog` z `src/Confirm.jsx`), nie `window.confirm`.
-- Listy wyboru: własny komponent `src/Select.jsx` (nie używać systemowego `<select>`, bo na Windowsie daje białe litery na białym).
-- Na razie „ekipa” = wszyscy w aplikacji. W przyszłości mają być różne ekipy: wtedy `visibility = 'crew'` trzeba zamienić na konkretną ekipę.
-- Liczby (rankingi, kalendarz, ranking tygodnia, serie tygodni, wyzwanie) liczą wszystkie treningi, także nieudostępnione.
-- Profil osoby (klik w imię): seria tygodni, kalendarz, jej udostępnione treningi.
-- Dziennik masy ciała: tabela `body_weights` (dzień, waga, notatka), widoczna tylko dla właściciela. Najnowszy wpis aplikacja zapisuje do `profiles.body_weight_kg`, a zmiana wagi w Profilu dodaje wpis z dzisiejszym dniem (działa w obie strony). Tempo zmian = nachylenie prostej trendu (najmniejsze kwadraty) w kg/tydz.
-- Zdjęcia profilowe: Supabase Storage, koszyk `avatars` (publiczny odczyt, zapis tylko do własnego folderu `<id>/`), link w `profiles.avatar_url`, komponent `src/Avatar.jsx` (zmniejsza do 320×320).
-- Baza ćwiczeń: 139 wspólnych ćwiczeń w 11 partiach (nazwy poprawione w `schema_v12_nazwy_cwiczen.sql`, m.in. abduktor i adduktor na maszynie; `schema_v14_nowe_cwiczenia.sql`: wiosłowanie hantlami na ławce skośnej, uginanie bayesian, rotacja wewnętrzna/zewnętrzna na wyciągu; `schema_v15_przerwa_kelso.sql`: szrugsy Kelso); w filtrze sprzętu wyciąg jest pod „maszyna”, „Wszystkie sprzęty”, własne ćwiczenia każdego.
-- Ustawienia w Profilu zapisują się automatycznie (bez przycisku Zapisz).
-- **Superserie:** w treningu przycisk „Połącz w superserię” (albo ⋯ → „Superseria…”): wybierasz co najmniej 2 ćwiczenia w kolejności wykonywania. Ćwiczenia z tym samym `workout_exercises.superset_group` są połączone (znaczniki A1, A2…, lime pasek z lewej), kolejność w grupie zmieniasz w ⋯ („Wykonaj wcześniej/później”) albo przeciąganiem, „Rozłącz superserię”. Grupa z jednym ćwiczeniem przestaje być superserią (`cleanGroups`, `gatherGroups` w `src/screens/Workout.jsx`).
-- **Układ bloczków:** ⋯ → „Układ bloczków” (tylko wyciągi i maszyny; małe okienko z wyborem 1:1, 2:1, 3:1, 4:1 i „?” z wyjaśnieniem), zawsze startuje od 1:1 (jedna linka), zapis w `workout_exercises.pulley_ratio`. W polu kg zawsze wpisuje się ciężar ze stosu. `schema_v16_superserie_bloczki_jezyk.sql`.
-- **Język PL/EN:** wybór tylko w Profilu (Wygląd), nie na logowaniu; zapis w `profiles.language` i w localStorage (`silownia_lang`). Teksty: klucz = polski tekst z kodu, `t('…')` z `src/i18n.jsx`, angielskie wpisy w `src/en.js` i `src/en2.js` (brak wpisu = pokazuje się polski). Nazwy ćwiczeń: `exercises.name_en` (poprawne angielskie nazwy z siłowni), w kodzie `exName(ex)` albo `exLabel(ex)`. Nowy tekst w aplikacji ma od razu dostać `t()` i wpis w `src/en2.js`.
-- **Lista progresu ćwiczeń** (Wyniki → Progres): wiersz = nazwa, „Start: ciężar × powt.”, aktualny szac. max, zmiana w kg i mini-wykres (`src/Spark.jsx`), sortowanie Progres / Ostatnie / Najsilniejsze / A–Z.
-- Długie wyjaśnienia: krótki opis + „?” rozwijający pełny tekst (`src/Info.jsx`).
-- Okna (`.modal`) mają wysokość widocznej części ekranu (`--vv-h`, `--vv-top` z `src/main.jsx`), a przewijanie nie przechodzi na tło (`overscroll-behavior: contain`).
+- **Logowanie:** e-mail + hasło, rejestracja wymaga kodu zaproszenia (`app_settings.invite_code`), „Zapamiętaj mnie”.
+- **Start:** regeneracja (3 najbardziej zmęczone partie + „Zobacz więcej”; gotowe #008000, < doby #FFFF00, > doby #8B0000; `src/screens/Recovery.jsx`), ostatnie treningi (Powtórz / Edytuj / Usuń). Klik w trening = szczegóły (`src/screens/WorkoutView.jsx`): objętość, powtórzenia, serie, rekordy (szac. max lepszy niż we wszystkich wcześniejszych), ludzik z siłą z tego treningu (kolor tylko zaangażowane partie), ćwiczenia z seriami, „Zmień datę” (godzina zostaje).
+- **Wyniki:** rekordy po partiach, ranking siły; Progres: sylwetka przód+tył, nazwa poziomu i skala 0–100 z kropką; klik = porównanie „Wcześniej → Teraz” (suwak 1–12 mies., przód/tył, legenda); lista progresu ćwiczeń (3 pierwsze + „Pokaż więcej”; wiersz: nazwa, „Start: ciężar × powt.”, szac. max, zmiana kg, mini-wykres `src/Spark.jsx`; sortowanie Progres / Ostatnie / Najsilniejsze / A–Z; klik = wykres 1/3/12 mies. w kg albo ×masa ciała z notatkami); pod nią kalendarz treningów osoby; dziennik masy ciała (notatki, suwak okresu, tempo kg/tydz., wykres).
+- **Ćwiczenia:** 167 wspólnych w 11 partiach + własne każdego; filtr sprzętu (wyciąg pod „maszyna”, „Wszystkie sprzęty”). Nazwy EN w `exercises.name_en`.
+- **Ekipa:** Aktywność (reakcje, komentarze), Tydzień, Kalendarz, Ja vs, Wyzwanie. Profil osoby (klik w imię): seria tygodni, kalendarz, jej udostępnione treningi.
+- **Profil:** kategorie Konto / Trening / Wygląd (zdjęcie, imię, masa ciała, płeć, RPE/RIR i sposób wpisywania, odliczanie przerwy `profiles.show_rest`, motyw, akcent z kołem barw + suwak jasności + pole HEX, język PL/EN), lista osób. Zapis automatyczny (bez przycisku).
+- **Ekran treningu** (`src/screens/Workout.jsx`):
+  - opcjonalna nazwa u góry (`workouts.name`; bez nazwy = partie mięśni), notatka pod ćwiczeniem, przeciąganie ćwiczeń uchwytem ≡;
+  - menu ⋯: udostępnij ćwiczenie ekipie (potem ikona aparatu obok „udostępnione” = zdjęcie), unilateralnie (`exercises.unilateral` domyślnie, `workout_exercises.unilateral`, null = domyślne), układ bloczków (tylko wyciągi i maszyny), superseria, usuń;
+  - **superserie:** ten sam `workout_exercises.superset_group` (znaczniki A1, A2…, pasek z lewej; `cleanGroups`, `gatherGroups`);
+  - **układ bloczków:** małe okienko 1:1–4:1 z „?”, zawsze startuje od 1:1, zapis `workout_exercises.pulley_ratio`; w polu kg ciężar ze stosu;
+  - serie z ptaszkiem, rozgrzewka (klik w numer), RPE/RIR z listy albo ręcznie (`profiles.effort_input`);
+  - nowe ćwiczenie = jedna seria; każda kolejna bierze podpowiedź z serii o tym samym numerze z ostatniego razu, a gdy jej nie było, z ostatniego miesiąca; bez historii pusta (`lastSets`). Podpowiedź = przygaszony tekst w pustym polu z przerywanym obrysem; wpisanie ją zastępuje, ptaszek przepisuje do pustych pól (`hint`);
+  - timer przerwy (można wyłączyć); ćwiczenie ze wszystkimi seriami odhaczonymi zwija się (klik rozwija, `open`);
+  - nietknięty trening (nowy bez ćwiczeń i nazwy albo edycja bez zmian) znika po zmianie zakładki i po ponownym otwarciu (`isPristine` w `src/App.jsx`);
+  - po zapisie „Trening zakończony” (`src/screens/Summary.jsx`), sekcja „Wynik”: duża zmiana (+/−) i mały wynik 0–100 względem najlepszego z poprzedniego tygodnia (albo ostatniego razu); nad „Zakończ trening” „Udostępnij trening” (ze zdjęciem).
+- **Edycja zapisanego treningu:** funkcja `replace_workout_sets` w bazie (jedna transakcja; przenosi notatki, udostępnienie, zdjęcie, unilateralnie, superserie, bloczki).
+- **Udostępnianie:** domyślnie `visibility = 'private'`; „Cała ekipa” / „Wybrane osoby” (`crew`/`selected`, tabela `workout_shares`); pojedyncze ćwiczenie przez ⋯ (`shared_to_crew`, wtedy inni widzą tylko te ćwiczenia). Feed: pojedyncze ćwiczenia od razu w całości, pełne treningi jako podsumowanie (klik = szczegóły), reakcje 🔥/💪 (`reactions`), komentarze (`comments`; usuwa autor albo właściciel treningu). Dostęp: funkcja `can_see_workout` w RLS. Na razie „ekipa” = wszyscy; w przyszłości różne ekipy (wtedy `crew` → konkretna ekipa).
+- **Zdjęcia:** prywatny koszyk `photos` (`w/<trening>/…`, `c/<trening>/<autor>/…`), linki podpisane na godzinę (`photoUrls`), kolumny `photo_path`. Avatary: publiczny koszyk `avatars` (zapis do `<id>/`), `src/Avatar.jsx` (320×320).
+- **Dziennik masy ciała:** `body_weights` (dzień, waga, notatka), widoczny tylko dla właściciela; najnowszy wpis trafia do `profiles.body_weight_kg` i odwrotnie. Tempo = nachylenie prostej trendu (najmniejsze kwadraty).
+- **Język PL/EN:** wybór w Profilu (`profiles.language`, localStorage `silownia_lang`). Klucz = polski tekst, `t('…')` z `src/i18n.jsx`, angielskie w `src/en*.js` (brak wpisu = polski). Ćwiczenia: `exName(ex)` / `exLabel(ex)`. **Nowy tekst od razu z `t()` i wpisem w `src/en2.js`.**
+- **Wspólne komponenty:** potwierdzenia `confirmDialog` (`src/Confirm.jsx`, nie `window.confirm`); listy wyboru `src/Select.jsx` (nie systemowy `<select>`: na Windowsie białe na białym); krótki opis + „?” `src/Info.jsx`; okna `.modal` mają wysokość widocznej części ekranu (`--vv-h`, `--vv-top` z `src/main.jsx`), przewijanie nie przechodzi na tło.
+- Liczby (rankingi, kalendarz, tydzień, serie tygodni, wyzwanie) liczą wszystkie treningi, także nieudostępnione.
 
-## Ważne reguły obliczeń
+## Reguły obliczeń
 
-- **Szacowany max (1RM):** wzór Epleya, `ciężar * (1 + powtórzenia / 30)`, gdzie powtórzenia = zrobione + zapas (RIR = 10 − RPE). Seria bez RPE liczy się jak RPE 10. Serie rozgrzewkowe się nie liczą.
-- **Układ bloczków (zasada właściciela):** NIGDY nie zakładamy, że ciężar na maszynie jest równy rzeczywistemu obciążeniu ćwiczącego. Nie ma i nie wolno dodawać uniwersalnych przeliczników (wyciąg = x% wolnego ciężaru, maszyna = y%, hantle = ciężar na wyciągu). Każde przeliczenie musi wynikać z mechanizmu konkretnego urządzenia i biomechaniki ćwiczenia, a przełożenie mechaniczne nie jest równoważnością siłową między ćwiczeniami. Przeliczenia: (1) w obrębie ćwiczenia siła na uchwycie = ciężar ze stosu ÷ N wybranego układu N:1 (idealnie, bez tarcia), do rekordów, wykresów i objętości (`effKg`, `setLoad`, `setKg`, `tagRatio` w `src/lib.js`); układ wybiera się tylko przy wyciągach i maszynach (`hasPulley`), zawsze zaczyna od 1:1. Ludzik i wynik 0–100 (wybór właściciela): wolny ciężar bez zmian, wyciąg = 50%, maszyna = 70% siły po układzie bloczków (`EQUIP_FACTOR` w `src/levels.js`). Rekordy, wykresy i objętość zostają w prawdziwych kg. Przeliczników per ćwiczenie, które podnosiły wyniki, właściciel nie chce. Ranking siły liczy tylko trzy boje ze sztangą.
-- **Ćwiczenia z masą ciała** (`equipment = 'masa ciała'`: pompki, dipy, podciąganie…): wpisany ciężar to dodatek, do siły (szac. max, rekordy, ludzik, wynik 0–100, wykresy) liczy się masa ciała + dodatek (`setLoad` w `src/lib.js`; masa z profilu, a dla siebie w ludziku/podsumowaniu z dziennika wagi). Na ekranie treningu kolumna „+kg”. Objętość dalej liczy tylko wpisany ciężar (przy wyciągach ÷ układ bloczków).
-- **RPE i RIR:** w bazie (`sets.rpe`) zawsze RPE 6–10 co 0,5. Kto w profilu wybrał RIR (`profiles.effort_mode`), wpisuje 0–4, a aplikacja zapisuje 10 − RIR. Wyniki pokazują wysiłek w skali oglądającego.
-- **Wyrównanie płci** (`sexFactor` w `src/lib.js`, `profiles.sex`): wyniki kobiet mnożone zależnie od boju/partii (wyciskanie 1,85, przysiad 1,5, martwy 1,48; partie od 1,25 pośladki do 1,85 klatka). Działa w rankingu siły, objętości tygodnia, wyzwaniach z objętością/powtórzeniami i jako dodatkowa liczba w Ja vs. Mężczyźni i „nie podaję” = 1.
-- **Ranking siły:** suma szacowanych maksów (z wyrównaniem płci) z wyciskania leżąc, przysiadu i martwego ciągu podzielona przez masę ciała. Strzałka porównuje z wynikiem sprzed 30 dni. Waga nie jest pokazywana innym.
-- **Ranking tygodnia:** tydzień od poniedziałku (czas lokalny), liczba treningów i objętość (ciężar × powtórzenia, bez rozgrzewki).
-- **Serie tygodni:** ile tygodni z rzędu był choć jeden trening; bieżący tydzień bez treningu nie przerywa serii.
-- **Wyzwanie miesiąca:** wybierane automatycznie z listy w `src/socialData.js` (co miesiąc kolejne).
-- **Poziomy partii (ludzik)** (`src/levels.js`, `src/BodyMap.jsx`, `src/Figure.jsx`): najlepszy szacowany max w partii z wybranego okresu × wyrównanie płci ÷ masa ciała, porównany z progami `THRESHOLDS` (Nowicjusz #004225, Średniozaawansowany #FFF200, Zaawansowany #FF7E30, Pro #7B1B38, Bóg #332440 — kolory ustalone przez właściciela, napisy na nich w kolorze `ink`). Poziom sylwetki = przedział, w który wpada średni wynik 0–100 partii z danymi; sylwetka to **obrazki właściciela** (`public/body/front1-5.webp`, `back1-5.webp`; dla kobiet `wfront1-5`, `wback1-5`, wybór wg `profiles.sex`; wycięte 1:1 z jego grafik, bez podpisów); do każdej mapa partii `*_map.png` (kanał R = numer partii, kolejność jak `GROUPS` w `src/Figure.jsx`), kolorowanie na canvasie z zachowaniem cieni. Mapy robi `tools/mapy/` (opis w README tam): każdy mięsień oddzielony liniami na obrazku dostaje partię z punktu w `zones.json`, a tam, gdzie obrazek nie ma linii (głównie sylwetki kobiet), są dorysowane linie podziału; głowa, dłonie i stopy bez koloru. Po zmianie obrazka trzeba poprawić `zones.json` i uruchomić skrypt. Nie zastępować ich własnym rysunkiem. Każda seria liczona względem wagi z jej dnia (dziennik wagi; dla innych osób waga z profilu). Widok główny = najlepsze wyniki do dziś; „Wcześniej” = najlepsze wyniki sprzed N miesięcy. Skala 0–100 (ustalona przez właściciela): Nowicjusz 0–49, Średniozaawansowany 50–69, Zaawansowany 70–89, Pro 90–95, Bóg 96–100 (`BANDS` w `src/levels.js`); wynik partii = początek jej przedziału + postęp w poziomie (w Bogu do progu Boga +25%), wynik sylwetki (`progressScore`) = średnia partii, a poziom sylwetki (`overallLevel`) wynika z tego wyniku. Pasek skali ma odcinki tej szerokości. Progi orientacyjne.
-- **Progres ćwiczeń (lista):** zmiana szac. maksa od pierwszego do ostatniego treningu z 3 mies., w %.
-- **Regeneracja** (`src/screens/Recovery.jsx`): orientacyjny czas zależny od partii i liczby serii, ćwiczenia złożone obciążają też partie pomocnicze. To szacunek, nie nauka, i tak jest opisany w aplikacji.
+- **Szacowany max (1RM):** Epley, `ciężar * (1 + powtórzenia / 30)`, powtórzenia = zrobione + zapas (RIR = 10 − RPE). Seria bez RPE = RPE 10. Rozgrzewka się nie liczy.
+- **RPE/RIR:** w bazie zawsze RPE 6–10 co 0,5; kto wybrał RIR (`profiles.effort_mode`), wpisuje 0–4, zapisuje się 10 − RIR. Wyniki w skali oglądającego.
+- **Masa ciała w ćwiczeniu** (`equipment = 'masa ciała'`: pompki, dipy, podciąganie…): wpisany ciężar to dodatek; do siły liczy się masa ciała + dodatek (`setLoad`). Kolumna „+kg”. Objętość liczy tylko wpisany ciężar.
+- **Układ bloczków i maszyny (zasada właściciela):** NIGDY nie zakładamy, że ciężar na maszynie = rzeczywiste obciążenie. Siła na uchwycie = ciężar ze stosu ÷ N układu N:1 (idealnie, bez tarcia) — do rekordów, wykresów i objętości (`effKg`, `setLoad`, `setKg`, `tagRatio`, `hasPulley` w `src/lib.js`). **Tylko ludzik i wynik 0–100** (wybór właściciela): wolny ciężar bez zmian, wyciąg × 0,5, maszyna × 0,7 po układzie bloczków (`EQUIP_FACTOR` w `src/levels.js`). Przeliczników per ćwiczenie (podnosiły wyniki) właściciel nie chce — nie wracać do nich. Rekordy/wykresy/objętość zostają w prawdziwych kg.
+- **Wyrównanie płci** (`sexFactor`, `profiles.sex`): wyniki kobiet × zależnie od boju/partii (wyciskanie 1,85, przysiad 1,5, martwy 1,48; partie od 1,25 pośladki do 1,85 klatka). Ranking siły, objętość tygodnia, wyzwania z objętością/powtórzeniami, dodatkowa liczba w Ja vs. Mężczyźni i „nie podaję” = 1.
+- **Ranking siły:** suma szac. maksów (z wyrównaniem płci) z wyciskania leżąc, przysiadu i martwego ciągu ÷ masa ciała; strzałka vs 30 dni temu. Waga nie jest pokazywana innym.
+- **Ranking tygodnia:** od poniedziałku (czas lokalny), liczba treningów i objętość (ciężar × powtórzenia, bez rozgrzewki). **Serie tygodni:** tygodnie z rzędu z treningiem; bieżący bez treningu nie przerywa. **Wyzwanie miesiąca:** kolejne z listy w `src/socialData.js`.
+- **Ludzik** (`src/levels.js`, `src/BodyMap.jsx`, `src/Figure.jsx`): najlepszy szac. max w partii z okresu × mnożnik sprzętu × wyrównanie płci ÷ masa ciała (z dnia serii; dla innych z profilu) vs progi `THRESHOLDS`. Poziomy i kolory (właściciela): Nowicjusz #004225, Średniozaawansowany #FFF200, Zaawansowany #FF7E30, Pro #7B1B38, Bóg #332440 (napisy w kolorze `ink`). Skala 0–100: Nowicjusz 0–49, Średniozaawansowany 50–69, Zaawansowany 70–89, Pro 90–95, Bóg 96–100 (`BANDS`); wynik partii = początek przedziału + postęp (w Bogu do progu +25%), wynik sylwetki = średnia partii, poziom sylwetki z tego wyniku. Widok główny = najlepsze do dziś, „Wcześniej” = sprzed N mies. Progi orientacyjne.
+- **Sylwetki:** **obrazki właściciela** `public/body/{w}{front|back}{1-5}.webp` (kobiety `w…`, wg `profiles.sex`), nie zastępować własnym rysunkiem. Mapy partii `*_map.png` (kanał R = numer partii, kolejność `GROUPS` w `Figure.jsx`) robi `tools/mapy/` (README tam; punkty partii i dorysowane podziały w `zones.json`; głowa, dłonie, stopy bez koloru).
+- **Progres ćwiczeń:** zmiana szac. maksa od pierwszego do ostatniego treningu z 3 mies. **Regeneracja:** orientacyjny czas zależny od partii i liczby serii, złożone obciążają też partie pomocnicze (opisane w aplikacji jako szacunek).
 
 ## Wygląd
 
-- Nazwa: **BEYOND**. Na ekranie logowania napis BEYOND; logo (posąg z napisem, `public/logo.jpg`) w nagłówku aplikacji obok tytułu i jako ikony `public/icon-*.png`, `apple-touch-icon.png`.
-- Domyślnie czarne tło, limonkowy akcent `#b6ff2e`, czcionki Barlow Condensed (nagłówki, liczby) i Barlow.
-- Motyw ciemny/jasny/jak urządzenie i dowolny kolor akcentu: 6 gotowych + koło barw (`src/ColorWheel.jsx`) (`profiles.theme`, `profiles.accent`, `src/theme.js`). Kolory w CSS tylko przez zmienne (`--lime` tło akcentu, `--accent-text` tekst w akcencie, `--on-accent` tekst na akcencie, `--fill*`, `--nav-bg`, `--menu-bg`), bez sztywnych kolorów, żeby działały oba motywy.
-- Duże pola do wpisywania serii, obsługa jedną ręką na siłowni.
-- Tło ze zdjęciem na ekranach Start, Wyniki i Trening: pliki `public/bg/start.jpg`, `wyniki.jpg`, `trening.jpg` (właściciel jeszcze ich nie wgrał, bez nich tło jest czarne).
-- Animacje tylko jako odpowiedź na działanie użytkownika, z poszanowaniem `prefers-reduced-motion`.
+- Nazwa **BEYOND**: napis na logowaniu; logo (posąg, `public/logo.jpg`) w nagłówku i jako ikony.
+- Domyślnie czarne tło, akcent `#b6ff2e`, czcionki Barlow Condensed (nagłówki, liczby) i Barlow.
+- Motyw ciemny/jasny/systemowy i dowolny akcent (`profiles.theme`, `profiles.accent`, `src/theme.js`). Kolory w CSS tylko przez zmienne (`--lime`, `--accent-text`, `--on-accent`, `--fill*`, `--nav-bg`, `--menu-bg`), bez sztywnych kolorów.
+- Duże pola serii, obsługa jedną ręką. Animacje tylko w odpowiedzi na działanie, z `prefers-reduced-motion`.
+- Tło ze zdjęciem: `public/bg/start.jpg`, `wyniki.jpg`, `trening.jpg` (jeszcze brak, wtedy czarne).
 
 ## Plany na później
 
-- Sen i kroki wpisywane ręcznie w Profilu (automatyczny import z Apple Zdrowie wymaga natywnej aplikacji, na razie odpada).
-- Różne ekipy (grupy znajomych) zamiast jednej wspólnej.
+- Sen i kroki wpisywane ręcznie w Profilu (Apple Zdrowie wymaga natywnej aplikacji).
+- Różne ekipy zamiast jednej wspólnej.

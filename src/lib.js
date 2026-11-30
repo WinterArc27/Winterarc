@@ -63,7 +63,6 @@ export const plural = (n, one, few, many) => {
   return many;
 };
 
-export const fmtInt = (n) => Math.round(Number(n) || 0).toLocaleString(LOCALE);
 
 export const parseNum = (v) => Number(String(v ?? '').replace(',', '.')) || 0;
 
@@ -102,7 +101,6 @@ const FEMALE_GROUP = {
   Łydki: 1.4,
   Pośladki: 1.25,
 };
-export const SEX_FACTORS = { lift: FEMALE_LIFT, group: FEMALE_GROUP };
 
 export const sexFactor = (sex, exName, group) => {
   if (sex !== 'k') return 1;

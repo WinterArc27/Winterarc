@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
-import { fmt, fmtDateLong, rpeLabel, sexFactor } from '../lib';
+import { fmt, fmtDateLong, fmtDateTime, rpeLabel, sexFactor } from '../lib';
 import Chart from '../Chart';
 import Avatar from '../Avatar';
+import Select from '../Select';
 import { canSee, fullView, visibleExercises, visibleVolume, weekStart, addDays, weekTable, weekStreak, monthChallenge, challengeTable, fetchReactions, fetchComments } from '../socialData';
-import { Reactions, Comments, ExerciseSets, WorkoutDetail, Calendar, DayList, PersonView } from '../SocialUI';
+import { Reactions, Comments, ExerciseSets, WorkoutDetail, Calendar, DayList, PersonView, Photo } from '../SocialUI';
 
 // Ekipa: feed z reakcjami, tydzień, kalendarz, porównanie i wyzwanie miesiąca.
 export default function Crew({ me }) {
@@ -134,7 +135,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
             <b>{names[w.user_id] || '?'}</b>
           </button>
         )}
-        <span className="mute small">{fmtDateLong(w.started_at)}</span>
+        <span className="mute small">{fmtDateTime(w.started_at)}</span>
       </div>
     );
 
@@ -183,6 +184,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
             </div>
           ))}
         </div>
+        {w.photo_path && <Photo path={w.photo_path} />}
         <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} me={me} />
         <Comments {...cProps} workoutId={w.id} />
       </div>
@@ -298,29 +300,19 @@ function Versus({ data, me }) {
 
   return (
     <>
-      <label className="field">
+      <div className="field">
         Z kim się porównujesz
-        <select value={uid} onChange={(e) => setUid(e.target.value)}>
-          {others.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </label>
+        <Select value={uid} onChange={setUid} label="Z kim się porównujesz" options={others.map((p) => ({ value: p.id, label: p.name }))} />
+      </div>
 
       {common.length === 0 ? (
         <p className="mute">Nie macie jeszcze wspólnego ćwiczenia. Porównanie pojawi się, gdy oboje zrobicie to samo ćwiczenie.</p>
       ) : (
         <>
-          <label className="field">
+          <div className="field">
             Ćwiczenie
-            <select value={cur} onChange={(e) => setEx(e.target.value)}>
-              {common.map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </label>
+            <Select value={cur} onChange={setEx} label="Ćwiczenie" options={common} />
+          </div>
           <p className="mute small" style={{ marginTop: 0 }}>
             Szacowany max na jedno powtórzenie (z uwzględnieniem RPE/RIR).
           </p>

@@ -31,3 +31,24 @@ export async function squareJpeg(file, size = 320) {
     URL.revokeObjectURL(url);
   }
 }
+
+// zmniejsza zdjęcie (dłuższy bok max `max` px), zachowuje proporcje, zwraca JPEG
+export async function fitJpeg(file, max = 1280) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = rej;
+      i.src = url;
+    });
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * k);
+    canvas.height = Math.round(img.naturalHeight * k);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    return await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.84));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}

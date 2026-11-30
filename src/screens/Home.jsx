@@ -18,9 +18,12 @@ const toItems = (w, edit = false) =>
           rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '',
           warm: s.is_warmup,
           done: edit,
+          prefill: !edit,
         })),
       note: edit ? we.note || '' : '',
       shared: edit ? Boolean(we.shared_to_crew) : false,
+      photo_path: edit ? we.photo_path || '' : '',
+      key: `k${we.position}${Date.now()}`,
     }));
 
 export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
@@ -40,7 +43,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
     supabase
       .from('workouts')
       .select(
-        'id,started_at,duration_min,visibility,workout_shares(user_id),workout_exercises(position,exercise_id,note,shared_to_crew,exercises(id,name,muscle_group),sets(set_number,weight_kg,reps,rpe,is_warmup))'
+        'id,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(position,exercise_id,note,shared_to_crew,photo_path,exercises(id,name,muscle_group),sets(set_number,weight_kg,reps,rpe,is_warmup))'
       )
       .eq('user_id', me.id)
       .order('started_at', { ascending: false })
@@ -115,6 +118,8 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
                     editingId: w.id,
                     startedAt: new Date(w.started_at).getTime(),
                     items: toItems(w, true),
+                    photo_path: w.photo_path || null,
+                    hadPhoto: Boolean(w.photo_path),
                     share: {
                       on: (w.visibility || 'crew') !== 'private',
                       visibility: w.visibility === 'selected' ? 'selected' : 'crew',

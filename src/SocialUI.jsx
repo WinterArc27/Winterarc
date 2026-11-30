@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { fmt, fmtDateLong, rpeLabel } from './lib';
+import { fmt, fmtDateLong, fmtDateTime, rpeLabel } from './lib';
 import Avatar from './Avatar';
-import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleReaction, dayKey, weekStreak, addDays, fetchComments, addComment, deleteComment } from './socialData';
+import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleReaction, dayKey, weekStreak, addDays, fetchComments, addComment, deleteComment, photoUrls, uploadPhoto } from './socialData';
+import { fitJpeg } from './Avatar';
 
 // ---------- reakcje (ogień, mięsień) ----------
 export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
@@ -37,6 +38,34 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
   );
 }
 
+// ---------- zdjęcie z prywatnego koszyka (link ważny godzinę) ----------
+export function Photo({ path, className = '' }) {
+  const [url, setUrl] = useState(null);
+  const [big, setBig] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    photoUrls([path]).then((m) => alive && setUrl(m[path] || null));
+    return () => {
+      alive = false;
+    };
+  }, [path]);
+  if (!path) return null;
+  return url ? (
+    <img
+      className={`post-photo ${big ? 'big' : ''} ${className}`}
+      src={url}
+      alt="Zdjęcie"
+      loading="lazy"
+      onClick={(e) => {
+        e.stopPropagation();
+        setBig(!big);
+      }}
+    />
+  ) : (
+    <div className={`post-photo ph ${className}`} />
+  );
+}
+
 // ---------- komentarze ----------
 // comments/setComments: wspólna lista (wszystkie komentarze z feedu albo z jednego treningu)
 export function Comments({ comments, setComments, workoutId, weId = null, ownerId, me, names, limit = 0 }) {
@@ -47,16 +76,33 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
   const here = comments.filter((c) => c.workout_id === workoutId && (c.workout_exercise_id || null) === weId);
   const shown = limit && !all ? here.slice(-limit) : here;
 
-  async function send(e) {
-    e.preventDefault();
-    if (!text.trim() || busy) return;
+  async function send(e, photoPath = null) {
+    e?.preventDefault?.();
+    if ((!text.trim() && !photoPath) || busy) return;
     setBusy(true);
     setErr('');
-    const { data, error } = await addComment({ workoutId, weId, meId: me.id, body: text });
+    const { data, error } = await addComment({ workoutId, weId, meId: me.id, body: text, photoPath });
     setBusy(false);
     if (error) return setErr('Nie udało się dodać komentarza.');
     setComments([...comments, data]);
     setText('');
+  }
+
+  // odpowiedź zdjęciem: wgraj do c/<trening>/<ja>/, potem komentarz z tym zdjęciem (i tekstem, jeśli wpisany)
+  async function sendPhoto(file) {
+    if (!file || busy) return;
+    setBusy(true);
+    setErr('');
+    try {
+      const blob = await fitJpeg(file);
+      const path = `c/${workoutId}/${me.id}/${Date.now()}.jpg`;
+      if (await uploadPhoto(path, blob)) throw new Error();
+      setBusy(false);
+      await send(null, path);
+    } catch {
+      setBusy(false);
+      setErr('Nie udało się dodać zdjęcia.');
+    }
   }
 
   async function remove(c) {
@@ -73,8 +119,9 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
       )}
       {shown.map((c) => (
         <div className="comment" key={c.id}>
-          <span>
+          <span style={{ minWidth: 0 }}>
             <b>{c.user_id === me.id ? 'Ty' : names[c.user_id] || '?'}</b> {c.body}
+            {c.photo_path && <Photo path={c.photo_path} className="in-comment" />}
           </span>
           {(c.user_id === me.id || ownerId === me.id) && (
             <button className="x small-x" onClick={() => remove(c)} aria-label="Usuń komentarz">
@@ -91,8 +138,20 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
           maxLength={500}
           aria-label="Treść komentarza"
         />
+        <label className="btn small icon-btn" aria-label="Odpowiedz zdjęciem" title="Odpowiedz zdjęciem">
+          📷
+          <input
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              sendPhoto(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+        </label>
         <button className="btn small primary" disabled={busy || !text.trim()}>
-          Wyślij
+          {busy ? '…' : 'Wyślij'}
         </button>
       </form>
       {err && <p className="err">{err}</p>}
@@ -105,6 +164,7 @@ export function ExerciseSets({ we, me }) {
   return (
     <>
       {we.note && <p className="note-view">{we.note}</p>}
+      {we.photo_path && <Photo path={we.photo_path} />}
       {[...(we.sets || [])]
         .sort((a, b) => a.set_number - b.set_number)
         .map((s, i) => (
@@ -149,7 +209,7 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
             ) : (
               <b>{who}</b>
             )}
-            <span className="mute small">{fmtDateLong(w.started_at)}</span>
+            <span className="mute small">{fmtDateTime(w.started_at)}</span>
           </div>
           <div className="detail-stats">
             <div>
@@ -169,6 +229,7 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
               <div className="mute small">kg objętości</div>
             </div>
           </div>
+          {!partial && w.photo_path && <Photo path={w.photo_path} />}
           {partial && <div className="mute small">Udostępnione wybrane ćwiczenia z treningu</div>}
           {!partial && w.visibility === 'selected' && <div className="mute small">Udostępniony wybranym osobom</div>}
           {w.user_id === me.id && w.visibility === 'private' && (
@@ -381,7 +442,7 @@ export function PersonView({ userId, workouts, profiles, me, reactions, setReact
 
 // ---------- udostępnianie treningu (pole nad „Zakończ trening”) ----------
 // Bez odhaczenia trening nie jest udostępniany. Odhaczenie: cała ekipa albo wybrane osoby (z wyszukiwarką).
-export function ShareBox({ profiles, me, value, onChange }) {
+export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDropPhoto }) {
   const [q, setQ] = useState('');
   const others = profiles.filter((p) => p.id !== me.id);
   const { on, visibility, users } = value;
@@ -399,6 +460,31 @@ export function ShareBox({ profiles, me, value, onChange }) {
         </span>
       </label>
 
+      {on && onPhoto && (
+        <div className="photo-row">
+          {photo ? (
+            <div className="photo-pending">
+              {photo === 'saved' ? <span className="mute small">zdjęcie dodane wcześniej</span> : <img src={photo} alt="" />}
+              <button className="x" onClick={onDropPhoto} aria-label="Usuń zdjęcie treningu">
+                ×
+              </button>
+            </div>
+          ) : (
+            <label className="btn small">
+              📷 Dodaj zdjęcie do treningu
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  onPhoto(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          )}
+        </div>
+      )}
       {on && (
         <div style={{ marginTop: 10 }}>
           <div className="tabs">

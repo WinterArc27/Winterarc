@@ -7,6 +7,7 @@ import Exercises from './screens/Exercises';
 import Results from './screens/Results';
 import Crew from './screens/Crew';
 import Profile from './screens/Profile';
+import Summary from './screens/Summary';
 import { applyTheme } from './theme';
 import Avatar from './Avatar';
 
@@ -64,6 +65,7 @@ export default function App() {
   const [profile, setProfile] = useState(null);
   const [tab, setTab] = useState('start');
   const [draft, setDraftState] = useState(loadDraft);
+  const [summary, setSummary] = useState(null); // id zapisanego treningu do podsumowania
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -141,7 +143,18 @@ export default function App() {
           />
         )}
         {tab === 'wyniki' && <Results me={me} onProfileSaved={() => loadProfile(me.id)} />}
+        {tab === 'trening' && summary && (
+          <Summary
+            me={me}
+            workoutId={summary}
+            onClose={() => {
+              setSummary(null);
+              setTab('start');
+            }}
+          />
+        )}
         {tab === 'trening' &&
+          !summary &&
           (draft ? (
             <Workout
               me={me}
@@ -150,6 +163,10 @@ export default function App() {
               onDone={() => {
                 setDraft(null);
                 setTab('start');
+              }}
+              onSaved={(id) => {
+                setDraft(null);
+                setSummary(id);
               }}
             />
           ) : (

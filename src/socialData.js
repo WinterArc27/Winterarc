@@ -166,7 +166,7 @@ export async function saveSharing(workoutId, visibility, userIds) {
 }
 
 // ---------- komentarze ----------
-const C_FIELDS = 'id,workout_id,workout_exercise_id,user_id,body,created_at';
+const C_FIELDS = 'id,workout_id,workout_exercise_id,user_id,body,photo_path,created_at';
 
 export async function fetchComments(workoutId = null) {
   let q = supabase.from('comments').select(C_FIELDS).order('created_at');
@@ -175,10 +175,10 @@ export async function fetchComments(workoutId = null) {
   return data || [];
 }
 
-export async function addComment({ workoutId, weId = null, meId, body }) {
+export async function addComment({ workoutId, weId = null, meId, body, photoPath = null }) {
   const { data, error } = await supabase
     .from('comments')
-    .insert({ workout_id: workoutId, workout_exercise_id: weId, user_id: meId, body: body.trim() })
+    .insert({ workout_id: workoutId, workout_exercise_id: weId, user_id: meId, body: body.trim(), photo_path: photoPath })
     .select(C_FIELDS)
     .single();
   return { data, error };
@@ -186,5 +186,21 @@ export async function addComment({ workoutId, weId = null, meId, body }) {
 
 export async function deleteComment(id) {
   const { error } = await supabase.from('comments').delete().eq('id', id);
+  return error;
+}
+
+// ---------- zdjęcia (prywatny koszyk „photos”, linki ważne godzinę) ----------
+const urlCache = {};
+export async function photoUrls(paths) {
+  const need = [...new Set(paths.filter((p) => p && !urlCache[p]))];
+  if (need.length) {
+    const { data } = await supabase.storage.from('photos').createSignedUrls(need, 3600);
+    for (const d of data || []) if (d.signedUrl) urlCache[d.path] = d.signedUrl;
+  }
+  return Object.fromEntries(paths.filter(Boolean).map((p) => [p, urlCache[p]]));
+}
+
+export async function uploadPhoto(path, blob) {
+  const { error } = await supabase.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
   return error;
 }

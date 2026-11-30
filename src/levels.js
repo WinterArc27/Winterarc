@@ -29,13 +29,18 @@ export const THRESHOLDS = {
 
 // Dla każdej partii: najlepszy wynik względem masy ciała, poziom i postęp do następnego.
 // from/to (ms): tylko treningi z tego okresu (np. ostatnie 3 miesiące albo wszystko przed nimi).
+// bodyWeight: liczba albo funkcja (czas) => waga z tamtego dnia, żeby siła z przeszłości
+// była porównana z wagą z przeszłości.
 export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity, to = Infinity) {
+  const bwAt = typeof bodyWeight === 'function' ? bodyWeight : () => bodyWeight;
   const out = Object.fromEntries(MUSCLES.map((g) => [g, { g, ratio: 0, best: null, level: -1, next: 0 }]));
   if (!bodyWeight) return out;
   for (const w of workouts) {
     if (w.user_id !== userId) continue;
     const t = new Date(w.started_at).getTime();
     if (t < from || t >= to) continue;
+    const bw = bwAt(t);
+    if (!bw) continue;
     for (const we of w.workout_exercises || []) {
       const g = we.exercises?.muscle_group;
       if (!out[g]) continue;
@@ -43,7 +48,7 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
         if (s.is_warmup) continue;
         const raw = e1rm(s.weight_kg, s.reps, s.rpe);
         if (!raw) continue;
-        const ratio = (raw * sexFactor(sex, we.exercises?.name, g)) / bodyWeight;
+        const ratio = (raw * sexFactor(sex, we.exercises?.name, g)) / bw;
         if (ratio > out[g].ratio) out[g] = { ...out[g], ratio, best: { name: we.exercises?.name, e1rm: raw, date: w.started_at } };
       }
     }
@@ -76,4 +81,16 @@ export function progressScore(levels) {
   const vals = Object.values(levels).filter((l) => l.level >= 0).map((l) => Math.min(5, l.level + l.next));
   if (!vals.length) return null;
   return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length / 5) * 100);
+}
+
+// wynik 0-100 dla jednej serii/ćwiczenia, w tej samej skali co ludzik
+export function exerciseScore(e1rmKg, name, group, bodyWeight, sex) {
+  const t = THRESHOLDS[group];
+  if (!t || !bodyWeight || !e1rmKg) return null;
+  const ratio = (e1rmKg * sexFactor(sex, name, group)) / bodyWeight;
+  let lvl = 0;
+  while (lvl < t.length && ratio >= t[lvl]) lvl += 1;
+  const lo = lvl === 0 ? 0 : t[lvl - 1];
+  const next = lvl >= t.length ? 1 : Math.max(0, Math.min(1, (ratio - lo) / (t[lvl] - lo)));
+  return Math.round(((lvl + next) / 5) * 100);
 }

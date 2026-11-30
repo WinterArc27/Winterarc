@@ -526,27 +526,9 @@ label.field select {
   font-variant-numeric: tabular-nums;
 }
 
-.set-row select.rpe {
-  height: 50px;
-  padding: 0 2px;
-  text-align: center;
-  text-align-last: center;
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 20px;
-  font-variant-numeric: tabular-nums;
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-.set-row select.rpe.empty {
-  color: var(--mute);
-}
-
-.set-row.done select.rpe {
-  color: var(--accent-text);
-  border-color: transparent;
-  background: transparent;
+.set-row.prefill input,
+.set-row.prefill .sel-btn {
+  opacity: 0.42;
 }
 
 .set-row.done input {
@@ -965,6 +947,36 @@ label.field select {
   white-space: nowrap;
 }
 
+/* ---------- podsumowanie po treningu ---------- */
+.sum-body {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sum-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+}
+
+.sum-score {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.delta {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 18px;
+}
+
 /* ---------- masa ciała i dni ćwiczeń ---------- */
 .tempo {
   display: flex;
@@ -981,6 +993,140 @@ label.field select {
 
 .day-entry {
   padding: 10px 14px;
+}
+
+/* ---------- lista wyboru (src/Select.jsx) ---------- */
+.sel {
+  position: relative;
+}
+
+.field .sel {
+  margin-top: 5px;
+}
+
+.sel-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--fill-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 13px 12px;
+  font-family: var(--body);
+  font-size: 16px;
+  text-align: left;
+}
+
+.sel.open .sel-btn,
+.sel-btn:focus-visible {
+  border-color: var(--lime);
+  box-shadow: 0 0 0 3px var(--lime-soft);
+  outline: none;
+}
+
+.sel-val {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sel-btn.empty .sel-val {
+  color: var(--mute);
+}
+
+.sel-chev {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: var(--mute);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+
+.sel.open .sel-chev {
+  transform: rotate(180deg);
+}
+
+.sel-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--menu-bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  animation: rise 0.12s ease-out;
+}
+
+.sel-opt {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 11px 12px;
+  border-radius: 8px;
+  font-family: var(--body);
+  font-size: 15.5px;
+}
+
+.sel-opt:hover {
+  background: var(--fill-2);
+}
+
+.sel-opt.on {
+  background: var(--lime-soft);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+/* wersja w wierszu serii (RPE/RIR) */
+.sel.compact .sel-btn {
+  height: 50px;
+  padding: 0 2px;
+  justify-content: center;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.sel.compact .sel-list {
+  left: 50%;
+  right: auto;
+  width: 84px;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.sel.compact .sel-opt {
+  text-align: center;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.set-row.done .sel.compact .sel-btn {
+  color: var(--accent-text);
+  border-color: transparent;
+  background: transparent;
+}
+
+/* systemowe listy (jeśli jakaś zostanie) też w kolorach aplikacji */
+select option {
+  background: var(--card-solid);
+  color: var(--text);
 }
 
 /* ---------- wybór koloru akcentu ---------- */
@@ -1041,6 +1187,67 @@ label.field select {
 }
 
 /* ---------- komentarze i ćwiczenia w feedzie ---------- */
+.post-photo {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-top: 10px;
+  background: var(--fill-2);
+  cursor: zoom-in;
+}
+
+.post-photo.big {
+  max-height: none;
+  object-fit: contain;
+  cursor: zoom-out;
+}
+
+.post-photo.ph {
+  height: 180px;
+}
+
+.post-photo.in-comment {
+  max-height: 200px;
+  width: auto;
+  max-width: 100%;
+  margin-top: 6px;
+}
+
+.photo-row {
+  margin-top: 10px;
+}
+
+.photo-pending {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.photo-pending img {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.menu .menu-file {
+  display: block;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.icon-btn {
+  padding: 7px 10px;
+  font-size: 16px;
+  line-height: 1;
+}
+
 .comments {
   margin-top: 10px;
 }

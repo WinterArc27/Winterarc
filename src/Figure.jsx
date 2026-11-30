@@ -43,10 +43,11 @@ const hex = (h) => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 
-export default function Figure({ level = 1, side = 'front', levels, onPick, picked, className = '' }) {
+export default function Figure({ level = 1, side = 'front', sex, levels, onPick, picked, className = '' }) {
   const ref = useRef(null);
   const data = useRef(null);
-  const key = `${side}${Math.max(0, Math.min(4, level)) + 1}`;
+  // kobiety: osobny zestaw obrazków (wfront/wback)
+  const key = `${sex === 'k' ? 'w' : ''}${side}${Math.max(0, Math.min(4, level)) + 1}`;
   const colorKey = GROUPS.map((g) => levels?.[g]?.level ?? -1).join(',');
 
   useEffect(() => {

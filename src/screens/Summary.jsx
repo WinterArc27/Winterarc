@@ -1,0 +1,175 @@
+import { useEffect, useMemo, useState } from 'react';
+import { supabase } from '../supabase';
+import { fetchAll } from '../data';
+import { e1rm, fmt, fmtDateLong, rpeLabel } from '../lib';
+import { LEVELS, exerciseScore, groupLevels, overallLevel, progressScore } from '../levels';
+import { weightAt } from '../BodyMap';
+import { volumeOfW } from '../socialData';
+
+const WEEK = 7 * 864e5;
+
+// najlepsza seria ćwiczenia w treningu (szacowany max)
+function bestSet(we) {
+  let best = null;
+  for (const s of we.sets || []) {
+    if (s.is_warmup) continue;
+    const e = e1rm(s.weight_kg, s.reps, s.rpe);
+    if (e > 0 && (!best || e > best.e1rm)) best = { e1rm: e, w: Number(s.weight_kg), r: s.reps, rpe: s.rpe };
+  }
+  return best;
+}
+
+// Podsumowanie po zakończeniu treningu: każde ćwiczenie w skali 0-100 (jak ludzik)
+// i zmiana względem poprzedniego tygodnia (a jak wtedy go nie było: względem ostatniego razu).
+export default function Summary({ me, workoutId, onClose }) {
+  const [data, setData] = useState(null);
+  const [weights, setWeights] = useState([]);
+
+  useEffect(() => {
+    fetchAll().then(setData);
+    supabase
+      .from('body_weights')
+      .select('day,weight_kg')
+      .order('day')
+      .then(({ data: d }) => setWeights(d || []));
+  }, [workoutId]);
+
+  const view = useMemo(() => {
+    if (!data) return null;
+    const mine = data.workouts.filter((w) => w.user_id === me.id);
+    const w = mine.find((x) => x.id === workoutId);
+    if (!w) return { missing: true };
+    const prof = data.profiles.find((p) => p.id === me.id);
+    const sex = prof?.sex;
+    const bwAt = (t) => weightAt(weights, t, prof?.body_weight_kg);
+    const t0 = new Date(w.started_at).getTime();
+    const before = mine.filter((x) => x.id !== w.id && new Date(x.started_at).getTime() < t0);
+
+    const rows = [...(w.workout_exercises || [])]
+      .sort((a, b) => a.position - b.position)
+      .map((we) => {
+        const name = we.exercises?.name;
+        const group = we.exercises?.muscle_group;
+        const best = bestSet(we);
+        const score = best ? exerciseScore(best.e1rm, name, group, bwAt(t0), sex) : null;
+        // poprzedni tydzień: najlepszy wynik tego ćwiczenia z 7 dni przed tym treningiem
+        let prev = null;
+        let prevLabel = 'tydzień temu';
+        const same = before.filter((x) => (x.workout_exercises || []).some((e) => e.exercise_id === we.exercise_id));
+        const lastWeek = same.filter((x) => t0 - new Date(x.started_at).getTime() <= WEEK);
+        const pool = lastWeek.length ? lastWeek : same.slice(-1);
+        if (!lastWeek.length && pool.length) prevLabel = `ostatnio (${fmtDateLong(pool[0].started_at)})`;
+        for (const x of pool) {
+          for (const e of x.workout_exercises || []) {
+            if (e.exercise_id !== we.exercise_id) continue;
+            const b = bestSet(e);
+            const sc = b ? exerciseScore(b.e1rm, name, group, bwAt(new Date(x.started_at).getTime()), sex) : null;
+            if (sc !== null && (prev === null || sc > prev)) prev = sc;
+          }
+        }
+        return { we, name, best, score, prev, prevLabel, hasPrev: pool.length > 0 };
+      });
+
+    const lvBefore = groupLevels(before, me.id, bwAt, sex);
+    const lvAfter = groupLevels([...before, w], me.id, bwAt, sex);
+    const sets = (w.workout_exercises || []).reduce((a, we) => a + (we.sets || []).filter((s) => !s.is_warmup).length, 0);
+    return {
+      w,
+      rows,
+      sets,
+      volume: volumeOfW(w),
+      scoreBefore: progressScore(lvBefore),
+      scoreAfter: progressScore(lvAfter),
+      lvAfter: overallLevel(lvAfter),
+    };
+  }, [data, weights, workoutId, me.id]);
+
+  if (!view) return <p className="mute">Liczę podsumowanie…</p>;
+  if (view.missing)
+    return (
+      <div className="card center-text">
+        <p>Trening zapisany.</p>
+        <button className="btn primary" onClick={onClose}>
+          Gotowe
+        </button>
+      </div>
+    );
+
+  const dBody = view.scoreBefore !== null && view.scoreAfter !== null ? view.scoreAfter - view.scoreBefore : null;
+  const Delta = ({ d }) =>
+    d === null ? (
+      <span className="mute small">nowe</span>
+    ) : (
+      <span className={`delta ${d > 0 ? 'up' : d < 0 ? 'down' : 'mute'}`}>{d > 0 ? `+${d}` : d < 0 ? `${d}` : '±0'}</span>
+    );
+
+  return (
+    <>
+      <div className="card hot center-text">
+        <div className="lvl-name" style={{ color: 'var(--accent-text)', margin: '4px 0' }}>
+          Trening zapisany
+        </div>
+        <div className="mute small">{fmtDateLong(view.w.started_at)}</div>
+        <div className="detail-stats">
+          <div>
+            <div className="stat">{view.w.duration_min || '–'}</div>
+            <div className="mute small">min</div>
+          </div>
+          <div>
+            <div className="stat">{view.rows.length}</div>
+            <div className="mute small">ćwiczeń</div>
+          </div>
+          <div>
+            <div className="stat">{view.sets}</div>
+            <div className="mute small">serii</div>
+          </div>
+          <div>
+            <div className="stat">{fmt(view.volume, 0)}</div>
+            <div className="mute small">kg objętości</div>
+          </div>
+        </div>
+        {view.scoreAfter !== null && (
+          <div className="sum-body">
+            <span className="mute small">Sylwetka</span>
+            <b style={{ color: view.lvAfter >= 0 ? LEVELS[view.lvAfter].color : 'var(--text)' }}>
+              {view.lvAfter >= 0 ? LEVELS[view.lvAfter].name : ''} · {view.scoreAfter}/100
+            </b>
+            {dBody !== null && <Delta d={dBody} />}
+          </div>
+        )}
+      </div>
+
+      <div className="section-title">Ćwiczenia</div>
+      <p className="mute small" style={{ marginTop: 0 }}>
+        Wynik 0–100 w tej samej skali co ludzik (szacowany max względem masy ciała). Zmiana względem najlepszego wyniku z poprzedniego
+        tygodnia.
+      </p>
+      {view.rows.map((r) => (
+        <div className="card sum-row" key={r.we.id}>
+          <div style={{ minWidth: 0 }}>
+            <b>{r.name}</b>
+            <div className="mute small">
+              {r.best ? (
+                <>
+                  najlepiej {fmt(r.best.w)} kg × {r.best.r}
+                  {rpeLabel(r.best.rpe, me.effortMode)}
+                </>
+              ) : (
+                'bez ciężaru'
+              )}
+              {r.hasPrev && r.prev !== null && ` · ${r.prevLabel}: ${r.prev}`}
+            </div>
+          </div>
+          <div className="sum-score">
+            <span className="stat">{r.score ?? '–'}</span>
+            <Delta d={r.score !== null && r.prev !== null ? r.score - r.prev : null} />
+          </div>
+        </div>
+      ))}
+
+      <button className="btn primary block" onClick={onClose} style={{ marginTop: 10 }}>
+        Gotowe
+      </button>
+    </>
+  );
+}

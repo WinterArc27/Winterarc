@@ -63,9 +63,10 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
 
   const from = sinceMonths(months);
   const bwNow = weightAt(weights, Date.now(), person?.body_weight_kg);
-  const bwThen = weightAt(weights, from, person?.body_weight_kg);
-  const now = useMemo(() => groupLevels(workouts, uid, bwNow, person?.sex), [workouts, uid, bwNow, person?.sex]);
-  const then = useMemo(() => groupLevels(workouts, uid, bwThen, person?.sex, -Infinity, from), [workouts, uid, bwThen, person?.sex, from]);
+  // każda seria liczona względem wagi z jej dnia (dla siebie z dziennika wagi, dla innych z profilu)
+  const bwFn = useMemo(() => (t) => weightAt(weights, t, person?.body_weight_kg), [weights, person?.body_weight_kg]);
+  const now = useMemo(() => groupLevels(workouts, uid, bwFn, person?.sex), [workouts, uid, bwFn, person?.sex]);
+  const then = useMemo(() => groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, from), [workouts, uid, bwFn, person?.sex, from]);
   const lvNow = overallLevel(now);
   const lvThen = overallLevel(then);
   const scoreNow = progressScore(now);
@@ -88,10 +89,10 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
       <div className="card">
         <button className="fig-pair fig-btn" onClick={() => setCompare(true)} aria-label="Pokaż porównanie wcześniej i teraz">
           <div>
-            <Figure level={Math.max(0, lvNow)} side="front" levels={now} />
+            <Figure sex={person?.sex} level={Math.max(0, lvNow)} side="front" levels={now} />
           </div>
           <div>
-            <Figure level={Math.max(0, lvNow)} side="back" levels={now} />
+            <Figure sex={person?.sex} level={Math.max(0, lvNow)} side="back" levels={now} />
           </div>
         </button>
         <div className="lvl-name" style={{ color: lvNow >= 0 ? LEVELS[lvNow].color : 'var(--mute)' }}>
@@ -148,7 +149,7 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
       <div className="fig-pair compare">
         <div>
           <div className="lbl-top">Wcześniej</div>
-          <Figure level={Math.max(0, lvThen)} side={side} levels={then} onPick={pick} picked={picked} />
+          <Figure sex={person?.sex} level={Math.max(0, lvThen)} side={side} levels={then} onPick={pick} picked={picked} />
           <div className="lbl">
             <Badge level={lvThen} />
             <div className="mute small">{scoreThen ?? '–'} / 100</div>
@@ -159,7 +160,7 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
         </div>
         <div>
           <div className="lbl-top">Teraz</div>
-          <Figure level={Math.max(0, lvNow)} side={side} levels={now} onPick={pick} picked={picked} />
+          <Figure sex={person?.sex} level={Math.max(0, lvNow)} side={side} levels={now} onPick={pick} picked={picked} />
           <div className="lbl">
             <Badge level={lvNow} />
             <div className="mute small">{scoreNow ?? '–'} / 100</div>

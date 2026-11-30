@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import Exercises from './Exercises';
 import { ShareBox } from '../SocialUI';
-import { saveSharing } from '../socialData';
+import Select from '../Select';
+import { saveSharing, uploadPhoto } from '../socialData';
+import { fitJpeg } from '../Avatar';
 import { parseNum, fmtDateLong, RPE_VALUES, effortText, effortName } from '../lib';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -31,7 +33,7 @@ const CheckIcon = () => (
   </svg>
 );
 
-export default function Workout({ me, draft, setDraft, onDone }) {
+export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
@@ -40,6 +42,53 @@ export default function Workout({ me, draft, setDraft, onDone }) {
   const [rest, setRest] = useState(null); // { end, len }
   const [profiles, setProfiles] = useState([]);
   const [menu, setMenu] = useState(null); // indeks ćwiczenia z otwartym menu ⋯
+  // nowe zdjęcia do wgrania po zapisie: klucz 'workout' albo klucz ćwiczenia → { blob, url }
+  const [photos, setPhotos] = useState({});
+
+  // starsze szkice nie mają kluczy ćwiczeń: nadaj je raz
+  useEffect(() => {
+    if (draft.items.some((it) => !it.key))
+      setDraft({ ...draft, items: draft.items.map((it, n) => (it.key ? it : { ...it, key: `k${n}${Date.now()}` })) });
+  }, []);
+
+  async function pickPhoto(key, file) {
+    if (!file) return;
+    const blob = await fitJpeg(file);
+    setPhotos((p) => {
+      if (p[key]) URL.revokeObjectURL(p[key].url);
+      return { ...p, [key]: { blob, url: URL.createObjectURL(blob) } };
+    });
+  }
+  const dropPhoto = (key) =>
+    setPhotos((p) => {
+      const n = { ...p };
+      if (n[key]) URL.revokeObjectURL(n[key].url);
+      delete n[key];
+      return n;
+    });
+
+  // po zapisie treningu: wgraj zdjęcia i dopisz ich ścieżki (błąd zdjęcia nie psuje zapisu serii)
+  async function uploadPhotos(wid, wes) {
+    const stamp = Date.now();
+    if (photos.workout) {
+      const path = `w/${wid}/t${stamp}.jpg`;
+      if (!(await uploadPhoto(path, photos.workout.blob))) await supabase.from('workouts').update({ photo_path: path }).eq('id', wid);
+    }
+    const valid = items.filter((it) => it.sets.some((s) => parseNum(s.reps) > 0));
+    let rows = wes;
+    if (!rows && valid.some((it) => photos[it.key])) {
+      const { data } = await supabase.from('workout_exercises').select('id,position').eq('workout_id', wid);
+      rows = data || [];
+    }
+    for (let pos = 0; pos < valid.length; pos++) {
+      const ph = photos[valid[pos].key];
+      if (!ph) continue;
+      const row = rows?.find((x) => x.position === pos);
+      if (!row) continue;
+      const path = `w/${wid}/e${stamp}_${pos}.jpg`;
+      if (!(await uploadPhoto(path, ph.blob))) await supabase.from('workout_exercises').update({ photo_path: path }).eq('id', row.id);
+    }
+  }
 
   useEffect(() => {
     supabase
@@ -87,18 +136,20 @@ export default function Workout({ me, draft, setDraft, onDone }) {
           rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '', // jak ostatnio
           warm: s.is_warmup,
           done: false,
+          prefill: true, // podpowiedź z ostatniego razu: przygaszona, dopóki jej nie ruszysz
         }));
     }
-    update([...items, { exercise: ex, sets, note: '', shared: false }]);
+    update([...items, { exercise: ex, sets, note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
   }
 
   const setSetFields = (i, j, patch) =>
     update(items.map((it, a) => (a !== i ? it : { ...it, sets: it.sets.map((s, b) => (b !== j ? s : { ...s, ...patch })) })));
 
+  // każda zmiana serii (wpisanie, ptaszek) zdejmuje przygaszenie podpowiedzi
   const setField = (i, j, field, value) =>
     update(
       items.map((it, a) =>
-        a !== i ? it : { ...it, sets: it.sets.map((s, b) => (b !== j ? s : { ...s, [field]: value })) }
+        a !== i ? it : { ...it, sets: it.sets.map((s, b) => (b !== j ? s : { ...s, [field]: value, prefill: false })) }
       )
     );
 
@@ -119,7 +170,10 @@ export default function Workout({ me, draft, setDraft, onDone }) {
       items.map((it, a) => {
         if (a !== i) return it;
         const prev = it.sets[it.sets.length - 1] || { weight: '', reps: '' };
-        return { ...it, sets: [...it.sets, { weight: prev.weight, reps: prev.reps, rpe: '', warm: false, done: false }] };
+        return {
+          ...it,
+          sets: [...it.sets, { weight: prev.weight, reps: prev.reps, rpe: '', warm: false, done: false, prefill: Boolean(prev.weight || prev.reps) }],
+        };
       })
     );
 
@@ -204,8 +258,9 @@ export default function Workout({ me, draft, setDraft, onDone }) {
       if (e4) return fail(e4, w.id);
     }
 
+    await uploadPhotos(w.id, wes);
     setSaving(false);
-    onDone();
+    onSaved ? onSaved(w.id) : onDone();
   }
 
   // edycja zapisanego treningu: podmiana ćwiczeń i serii w jednej transakcji (funkcja w bazie)
@@ -216,6 +271,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
       exercise_id: it.exercise.id,
       note: it.note || '',
       shared_to_crew: Boolean(it.shared),
+      photo_path: it.photo_path || '',
       sets: it.sets.map((s) => ({
         weight_kg: parseNum(s.weight),
         reps: Math.round(parseNum(s.reps)),
@@ -232,13 +288,15 @@ export default function Workout({ me, draft, setDraft, onDone }) {
       setErr('Nie udało się zapisać zmian: ' + error.message);
       return;
     }
+    if (!draft.photo_path && draft.hadPhoto) await supabase.from('workouts').update({ photo_path: null }).eq('id', draft.editingId);
     const e2 = await saveSharing(draft.editingId, visibility, share.users);
     setSaving(false);
     if (e2) {
       setErr('Serie zapisane, ale nie udało się zmienić udostępnienia: ' + e2.message);
       return;
     }
-    onDone();
+    await uploadPhotos(draft.editingId, null);
+    onSaved ? onSaved(draft.editingId) : onDone();
   }
 
   async function fail(error, workoutId) {
@@ -305,6 +363,19 @@ export default function Workout({ me, draft, setDraft, onDone }) {
                   >
                     {it.shared ? '✓ Udostępnione ekipie (cofnij)' : 'Udostępnij to ćwiczenie ekipie'}
                   </button>
+                  <label role="menuitem" className="menu-file">
+                    {photos[it.key] || it.photo_path ? 'Zmień zdjęcie ćwiczenia' : 'Dodaj zdjęcie do ćwiczenia'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      onChange={(e) => {
+                        pickPhoto(it.key, e.target.files?.[0]);
+                        e.target.value = '';
+                        setMenu(null);
+                      }}
+                    />
+                  </label>
                   <button
                     role="menuitem"
                     className="danger-text"
@@ -328,6 +399,18 @@ export default function Workout({ me, draft, setDraft, onDone }) {
             placeholder="Notatka (np. ustawienie siedzenia, jak poszło)"
             aria-label={`Notatka do ćwiczenia ${it.exercise.name}`}
           />
+          {(photos[it.key] || it.photo_path) && (
+            <div className="photo-pending">
+              {photos[it.key] ? <img src={photos[it.key].url} alt="" /> : <span className="mute small">zdjęcie dodane wcześniej</span>}
+              <button
+                className="x"
+                onClick={() => (photos[it.key] ? dropPhoto(it.key) : setItem(i, { photo_path: '' }))}
+                aria-label="Usuń zdjęcie ćwiczenia"
+              >
+                ×
+              </button>
+            </div>
+          )}
 
           <div className="set-head">
             <span>Seria</span>
@@ -339,7 +422,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
           </div>
 
           {it.sets.map((s, j) => (
-            <div className={`set-row ${s.done ? 'done' : ''}`} key={j}>
+            <div className={`set-row ${s.done ? 'done' : ''} ${s.prefill && !s.done ? 'prefill' : ''}`} key={j}>
               <button
                 className={`setnum ${s.warm ? 'warm' : ''}`}
                 onClick={() => setField(i, j, 'warm', !s.warm)}
@@ -364,25 +447,20 @@ export default function Workout({ me, draft, setDraft, onDone }) {
                   className="rpe"
                   inputMode="decimal"
                   value={s.rpeRaw ?? (rpeValue(s.rpe) === null ? '' : effortText(rpeValue(s.rpe), mode))}
-                  onChange={(e) => setSetFields(i, j, { rpeRaw: e.target.value, rpe: parseEffort(e.target.value, mode) })}
+                  onChange={(e) => setSetFields(i, j, { rpeRaw: e.target.value, rpe: parseEffort(e.target.value, mode), prefill: false })}
                   onBlur={() => setSetFields(i, j, { rpeRaw: undefined })}
                   placeholder="–"
                   aria-label={`${effortName(mode)} serii (${mode === 'rir' ? '0–4' : '6–10'})`}
                 />
               ) : (
-              <select
-                className={`rpe ${rpeValue(s.rpe) === null ? 'empty' : ''}`}
+              <Select
+                compact
+                className="rpe"
                 value={rpeValue(s.rpe) === null ? '' : String(rpeValue(s.rpe))}
-                onChange={(e) => setField(i, j, 'rpe', e.target.value)}
-                aria-label={`${effortName(mode)} serii`}
-              >
-                <option value="">–</option>
-                {RPE_VALUES.map((v) => (
-                  <option key={v} value={String(v)}>
-                    {effortText(v, mode)}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => setSetFields(i, j, { rpe: v, prefill: false })}
+                label={`${effortName(mode)} serii`}
+                options={[{ value: '', label: '–' }, ...RPE_VALUES.map((v) => ({ value: String(v), label: effortText(v, mode) }))]}
+              />
               )}
               <button
                 className={`check ${s.done ? 'on' : ''}`}
@@ -407,7 +485,15 @@ export default function Workout({ me, draft, setDraft, onDone }) {
         + Dodaj ćwiczenie
       </button>
 
-      <ShareBox profiles={profiles} me={me} value={share} onChange={setShare} />
+      <ShareBox
+        profiles={profiles}
+        me={me}
+        value={share}
+        onChange={setShare}
+        photo={photos.workout?.url || (draft.photo_path ? 'saved' : null)}
+        onPhoto={(f) => pickPhoto('workout', f)}
+        onDropPhoto={() => (photos.workout ? dropPhoto('workout') : setDraft({ ...draft, photo_path: null }))}
+      />
 
       {err && <p className="err">{err}</p>}
 

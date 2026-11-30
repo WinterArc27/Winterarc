@@ -4,6 +4,7 @@ import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel, sexFactor, e1r
 import { supabase } from '../supabase';
 import BodyMap, { RANGES, sinceMonths, weightAt } from '../BodyMap';
 import Avatar from '../Avatar';
+import Select from '../Select';
 import Chart from '../Chart';
 
 export default function Results({ me, onProfileSaved }) {
@@ -189,23 +190,18 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
 
   return (
     <>
-      <label className="field">
+      <div className="field">
         Osoba
-        <select
+        <Select
           value={uid}
-          onChange={(e) => {
-            setUid(e.target.value);
+          onChange={(v) => {
+            setUid(v);
             setTab('cwiczenia');
           }}
-        >
-          {profiles.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-              {p.id === me.id ? ' (Ty)' : ''}
-            </option>
-          ))}
-        </select>
-      </label>
+          label="Osoba"
+          options={profiles.map((p) => ({ value: p.id, label: `${p.name}${p.id === me.id ? ' (Ty)' : ''}` }))}
+        />
+      </div>
 
       <BodyMap workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} />
 

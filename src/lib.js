@@ -90,3 +90,7 @@ export const sexFactor = (sex, exName, group) => {
   if (sex !== 'k') return 1;
   return FEMALE_LIFT[exName] ?? FEMALE_GROUP[group] ?? 1.5;
 };
+
+// „pon., 30 lis · 18:42”
+export const fmtDateTime = (iso) =>
+  `${fmtDateLong(iso)} · ${new Date(iso).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;

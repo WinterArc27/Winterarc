@@ -1,0 +1,16 @@
+# Mapy partii do ludzika
+
+Skrypty, które robią `public/body/*_map.png` (kolor partii na sylwetce) z obrazków właściciela.
+Obrazków nie zmieniają.
+
+- `pieces.py` dzieli obrazek na „kawałki”: mięśnie oddzielone ciemnymi liniami (u kobiet linie są słabe,
+  więc liczy się kontrast z otoczeniem) plus `bars`, czyli dorysowane linie podziału tam, gdzie
+  obrazek ich nie ma (łokieć, nadgarstek, kolano, kostka, fałd pośladka).
+- `assign.py` daje każdemu kawałkowi partię z punktów `seeds` w `zones.json` (podane dla lewej połowy,
+  lustrzane na prawą; `extra` bez lustra; `Brak` = bez koloru: głowa, dłonie, stopy). Kawałek z kilkoma
+  partiami dzieli się po krawędziach obrazka (watershed).
+
+Uruchomienie z katalogu repozytorium (Python z numpy, scipy, scikit-image, Pillow):
+
+    python3 tools/mapy/assign.py public/body            # wszystkie
+    python3 tools/mapy/assign.py public/body front3     # jeden

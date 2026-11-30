@@ -3,18 +3,50 @@ import { supabase } from '../supabase';
 import { parseNum } from '../lib';
 import { fetchAll } from '../data';
 import { fetchReactions, weekStreak } from '../socialData';
-import { Calendar, DayList, WorkoutDetail, PersonView } from '../SocialUI';
+import { WorkoutDetail, PersonView } from '../SocialUI';
 import { applyTheme, DEFAULT_ACCENT, ACCENT_PRESETS } from '../theme';
 import ColorWheel from '../ColorWheel';
 import { confirmDialog } from '../Confirm';
 import Avatar, { squareJpeg } from '../Avatar';
+import { useI18n } from '../i18n';
+
+// pole do wpisania własnego koloru HEX (np. #b6ff2e); zapisuje dopiero poprawny kod
+function HexInput({ value, onChange }) {
+  const [txt, setTxt] = useState(value.toUpperCase());
+  useEffect(() => setTxt(value.toUpperCase()), [value]);
+  return (
+    <input
+      className="hex-input"
+      value={txt}
+      maxLength={7}
+      spellCheck={false}
+      autoCapitalize="characters"
+      aria-label="Kod koloru HEX"
+      onChange={(e) => {
+        const v = e.target.value.trim();
+        setTxt(v);
+        const m = /^#?([0-9a-f]{6})$/i.exec(v);
+        if (m) onChange('#' + m[1].toLowerCase());
+      }}
+      onBlur={() => setTxt(value.toUpperCase())}
+    />
+  );
+}
 
 export default function Profile({ me, profile, onSaved }) {
+  const { t: tr, lang, setLang } = useI18n();
+  // język zapisujemy na urządzeniu i w profilu (żeby wracał na innym telefonie)
+  async function pickLang(l) {
+    setLang(l);
+    await supabase.from('profiles').update({ language: l }).eq('id', me.id);
+    onSaved();
+  }
   const [name, setName] = useState('');
   const [weight, setWeight] = useState('');
   const [mode, setMode] = useState('rpe');
   const [sex, setSex] = useState('');
   const [effortInput, setEffortInput] = useState('select');
+  const [showRest, setShowRest] = useState(true); // czy pokazywać odliczanie przerwy w treningu
   const [theme, setTheme] = useState(profile?.theme || 'dark');
   const [accent, setAccent] = useState(profile?.accent || DEFAULT_ACCENT);
   const [wheel, setWheel] = useState(false);
@@ -84,6 +116,7 @@ export default function Profile({ me, profile, onSaved }) {
     setMode(profile.effort_mode || 'rpe');
     setSex(profile.sex || '');
     setEffortInput(profile.effort_input || 'select');
+    setShowRest(profile.show_rest !== false);
     setTheme(profile.theme || 'dark');
     setAccent(profile.accent || DEFAULT_ACCENT);
   }, [profile]);
@@ -95,6 +128,7 @@ export default function Profile({ me, profile, onSaved }) {
     const patch = {
       effort_mode: mode,
       effort_input: effortInput,
+      show_rest: showRest,
       sex: sex || null,
       theme,
       accent: accent.toLowerCase() === DEFAULT_ACCENT ? null : accent.toLowerCase(),
@@ -103,13 +137,13 @@ export default function Profile({ me, profile, onSaved }) {
     if (weight.trim() === '') patch.body_weight_kg = null;
     else if (kg >= 20 && kg <= 400) patch.body_weight_kg = kg; // niedokończona liczba (np. „8”) czeka
     const same = Object.entries(patch).every(([k, v]) =>
-      k === 'body_weight_kg' ? Number(profile[k] || 0) === Number(v || 0) : (profile[k] ?? null) === v || (k === 'effort_input' && !profile[k] && v === 'select') || (k === 'effort_mode' && !profile[k] && v === 'rpe') || (k === 'theme' && !profile[k] && v === 'dark')
+      k === 'body_weight_kg' ? Number(profile[k] || 0) === Number(v || 0) : (profile[k] ?? null) === v || (k === 'effort_input' && !profile[k] && v === 'select') || (k === 'effort_mode' && !profile[k] && v === 'rpe') || (k === 'theme' && !profile[k] && v === 'dark') || (k === 'show_rest' && profile[k] == null && v === true)
     );
     if (same) return;
     const t = setTimeout(() => save(patch), 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, weight, mode, sex, effortInput, theme, accent]);
+  }, [name, weight, mode, sex, effortInput, showRest, theme, accent]);
 
   async function save(patch) {
     setMsg('');
@@ -165,7 +199,9 @@ export default function Profile({ me, profile, onSaved }) {
 
   return (
     <>
-      <form className="card" onSubmit={(e) => e.preventDefault()}>
+      <form onSubmit={(e) => e.preventDefault()}>
+        <div className="section-title">Konto</div>
+        <div className="card">
         <div className="avatar-edit">
           <Avatar profile={profile} size={72} />
           <div>
@@ -212,6 +248,10 @@ export default function Profile({ me, profile, onSaved }) {
           Przy tej samej masie ciała kobietom trudniej zbudować siłę, najbardziej w klatce, barkach i ramionach, najmniej w
           pośladkach. Dlatego w rankingach wyniki kobiet są mnożone zależnie od partii, żeby wszyscy rywalizowali uczciwie.
         </p>
+        </div>
+
+        <div className="section-title">Trening</div>
+        <div className="card">
         <div className="field">
           Jak wpisujesz wysiłek serii
           <div className="tabs" style={{ marginTop: 6 }}>
@@ -242,6 +282,34 @@ export default function Profile({ me, profile, onSaved }) {
           RPE: jak ciężka była seria (10 = do upadku). RIR: ile powtórzeń zostało w zapasie (0 = do upadku).
           Strona przelicza jedno na drugie (RPE = 10 − RIR), więc rankingi liczą się tak samo dla wszystkich.
         </p>
+        <div className="field" style={{ marginBottom: 0 }}>
+          Odliczanie przerwy po odhaczeniu serii
+          <div className="tabs" style={{ marginTop: 6 }}>
+            {[
+              [true, 'Pokazuj'],
+              [false, 'Nie pokazuj'],
+            ].map(([k, label]) => (
+              <button type="button" key={String(k)} className={`chip ${showRest === k ? 'on' : ''}`} onClick={() => setShowRest(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        </div>
+
+        <div className="section-title">Wygląd</div>
+        <div className="card">
+        <div className="field">
+          {tr('Język')}
+          <div className="tabs" style={{ marginTop: 6 }}>
+            <button type="button" className={`chip ${lang === 'pl' ? 'on' : ''}`} onClick={() => pickLang('pl')}>
+              Polski
+            </button>
+            <button type="button" className={`chip ${lang === 'en' ? 'on' : ''}`} onClick={() => pickLang('en')}>
+              English
+            </button>
+          </div>
+        </div>
         <div className="field">
           Motyw
           <div className="tabs" style={{ marginTop: 6 }}>
@@ -283,8 +351,8 @@ export default function Profile({ me, profile, onSaved }) {
               <ColorWheel value={accent} onChange={setAccent} />
             </div>
           )}
-          <div className="mute small" style={{ marginTop: 6 }}>
-            {accent.toUpperCase()}
+          <div className="mute small hex-row" style={{ marginTop: 6 }}>
+            <HexInput value={accent} onChange={setAccent} />
             {accent.toLowerCase() !== DEFAULT_ACCENT && (
               <>
                 {' · '}
@@ -295,6 +363,7 @@ export default function Profile({ me, profile, onSaved }) {
             )}
           </div>
         </div>
+        </div>
         <p className="mute small" style={{ marginTop: 0 }}>
           Zmiany zapisują się automatycznie.{msg && !msg.startsWith('Błąd') ? ` ${msg}` : ''}
         </p>
@@ -303,10 +372,6 @@ export default function Profile({ me, profile, onSaved }) {
 
       {data && !data.error && (
         <>
-          <div className="section-title">Kto kiedy trenował</div>
-          <Calendar workouts={data.workouts} profiles={data.profiles} me={me} onDay={(d, list) => setDay({ d, list })} />
-          {day && <DayList day={day.d} list={day.list} names={names} me={me} onOpen={setOpen} onClose={() => setDay(null)} />}
-
           <div className="section-title">Ekipa</div>
           {data.profiles.map((p) => {
             const n = weekStreak(data.workouts, p.id);

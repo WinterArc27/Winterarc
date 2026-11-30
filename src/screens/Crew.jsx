@@ -6,6 +6,7 @@ import Avatar from '../Avatar';
 import Select from '../Select';
 import { canSee, fullView, visibleExercises, visibleVolume, weekStart, addDays, weekTable, weekStreak, monthChallenge, challengeTable, fetchReactions, fetchComments } from '../socialData';
 import { Reactions, Comments, ExerciseSets, WorkoutDetail, Calendar, DayList, PersonView, Photo } from '../SocialUI';
+import { exLabel } from '../i18n';
 
 // Ekipa: feed z reakcjami, tydzień, kalendarz, porównanie i wyzwanie miesiąca.
 export default function Crew({ me }) {
@@ -111,7 +112,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
     // Pokazujemy od razu całe ćwiczenie (serie, notatka), z reakcjami i komentarzami, bez wchodzenia.
     const exercisePost = partial || (w.user_id === me.id && w.visibility === 'private');
     const vis = visibleExercises(w, me.id).filter((we) => !exercisePost || we.shared_to_crew);
-    const exNames = vis.map((we) => we.exercises?.name).filter(Boolean);
+    const exNames = vis.map((we) => exLabel(we.exercises)).filter(Boolean);
     const visIds = new Set(vis.map((we) => we.exercise_id));
     const prs = (prsByWorkout[w.id] || []).filter((s) => visIds.has(s.exercise_id));
     const cProps = { comments, setComments, ownerId: w.user_id, me, names, limit: 2 };
@@ -151,7 +152,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
             return (
               <div className="feed-ex" key={we.id}>
                 <div className="row between">
-                  <b>{we.exercises?.name || 'Ćwiczenie'}</b>
+                  <b>{exLabel(we.exercises) || 'Ćwiczenie'}</b>
                   {pr && <span className="badge">REKORD</span>}
                 </div>
                 <ExerciseSets we={we} me={me} />
@@ -180,7 +181,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
           {prs.map((s, i) => (
             <div key={i} className="small" style={{ marginTop: 6 }}>
               <span className="badge">REKORD</span>
-              {s.name}: {fmt(s.best.w)} kg × {s.best.r}
+              {exLabel(s)}: {fmt(s.best.w)} kg × {s.best.r}
               {rpeLabel(s.best.rpe, me.effortMode)}
             </div>
           ))}

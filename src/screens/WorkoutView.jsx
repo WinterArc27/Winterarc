@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
-import { e1rm, fmt, rpeLabel, setLoad } from '../lib';
+import { e1rm, fmt, rpeLabel, setLoad, tagRatio, effKg } from '../lib';
+import { useI18n, exLabel } from '../i18n';
 import { LEVELS, groupLevels, overallLevel } from '../levels';
 import { weightAt } from '../BodyMap';
 import Figure from '../Figure';
@@ -14,6 +15,7 @@ const bestE1rm = (we, bw) =>
 // Szczegóły zapisanego treningu (klik w historii na Start): ludzik z siłą z tego treningu
 // (tylko zaangażowane partie), rekordy i ćwiczenia z seriami.
 export default function WorkoutView({ me, workoutId, onBack }) {
+  const { t, exName } = useI18n();
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [reload, setReload] = useState(0);
@@ -25,7 +27,7 @@ export default function WorkoutView({ me, workoutId, onBack }) {
       supabase
         .from('workouts')
         .select(
-          'id,user_id,name,started_at,duration_min,workout_exercises(position,exercise_id,note,unilateral,exercises(name,muscle_group,unilateral,equipment),sets(set_number,weight_kg,reps,rpe,is_warmup))'
+          'id,user_id,name,started_at,duration_min,workout_exercises(position,exercise_id,note,unilateral,superset_group,pulley_ratio,exercises(name,name_en,muscle_group,unilateral,equipment),sets(set_number,weight_kg,reps,rpe,is_warmup))'
         )
         .eq('user_id', me.id)
         .order('started_at', { ascending: true }),
@@ -34,7 +36,7 @@ export default function WorkoutView({ me, workoutId, onBack }) {
     ]).then(([w, p, bw]) => {
       if (!alive) return;
       if (w.error) setErr(w.error.message);
-      setData({ workouts: w.data || [], profile: p.data || {}, weights: bw.data || [] });
+      setData({ workouts: tagRatio(w.data || []), profile: p.data || {}, weights: bw.data || [] });
     });
     return () => {
       alive = false;
@@ -91,7 +93,7 @@ export default function WorkoutView({ me, workoutId, onBack }) {
         if (new Date(x.started_at).getTime() >= t) break;
         for (const e of x.workout_exercises || []) if (e.exercise_id === we.exercise_id) before = Math.max(before, bestE1rm(e, weightAt(data.weights, new Date(x.started_at).getTime(), data.profile.body_weight_kg)));
       }
-      if (before > 0 && now > before + 0.01) prs.push({ name: we.exercises?.name, now, diff: now - before });
+      if (before > 0 && now > before + 0.01) prs.push({ name: exLabel(we.exercises), now, diff: now - before });
     }
     const groups = [...new Set(items.map((x) => x.exercises?.muscle_group).filter(Boolean))];
     return { w, items, levels, overall: overallLevel(levels), volume, reps, sets, prs, groups, bw };
@@ -186,13 +188,20 @@ export default function WorkoutView({ me, workoutId, onBack }) {
             </>
           )}
 
-          <div className="section-title">Ćwiczenia</div>
+          <div className="section-title">{t('Ćwiczenia')}</div>
           {view.items.map((we, i) => {
             let n = 0;
             return (
               <div className="card" key={i}>
-                <b>{we.exercises?.name}</b>
-                {(we.unilateral ?? we.exercises?.unilateral) && <span className="uni-tag">unilateralnie</span>}
+                {we.superset_group != null && view.items.filter((x) => x.superset_group === we.superset_group).length > 1 && (
+                  <span className="ss-tag">
+                    {String.fromCharCode(65 + [...new Set(view.items.map((x) => x.superset_group).filter((g) => g != null))].indexOf(we.superset_group))}
+                    {view.items.slice(0, i + 1).filter((x) => x.superset_group === we.superset_group).length}
+                  </span>
+                )}
+                <b>{exName(we.exercises)}</b>
+                {(we.unilateral ?? we.exercises?.unilateral) && <span className="uni-tag">{t('unilateralnie')}</span>}
+                {(we.pulley_ratio || 1) > 1 && <span className="ratio-badge">{we.pulley_ratio}:1</span>}
                 {we.note && <div className="mute small">{we.note}</div>}
                 <div className="wv-sets">
                   {[...(we.sets || [])]
@@ -202,6 +211,7 @@ export default function WorkoutView({ me, workoutId, onBack }) {
                         <span className="wv-num">{s.is_warmup ? 'R' : (n += 1)}</span>
                         <span>
                           {fmt(Number(s.weight_kg))} kg × {s.reps}
+                          {(we.pulley_ratio || 1) > 1 && <span className="mute"> → {fmt(effKg(s.weight_kg, we.pulley_ratio), 2)} kgf</span>}
                           <span className="mute">{rpeLabel(s.rpe, me.effortMode)}</span>
                         </span>
                       </div>

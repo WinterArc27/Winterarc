@@ -31,6 +31,9 @@ const rpeValue = (v) => {
 
 // unilateralnie: ustawienie z tego treningu, a jak go nie ma, domyślne ćwiczenia
 const isUni = (it) => Boolean(it.unilateral ?? it.exercise?.unilateral ?? false);
+// ćwiczenie ze wszystkimi seriami odhaczonymi jest zwinięte, dopóki ktoś go nie rozwinie
+const allDone = (it) => it.sets.length > 0 && it.sets.every((s) => s.done);
+const isCollapsed = (it) => allDone(it) && !it.open;
 
 // Superserie: ćwiczenia z tym samym numerem `group` są połączone i idą jedno po drugim.
 // Po każdej zmianie kolejności członkowie grupy lądują obok siebie (w miejscu pierwszego z nich).
@@ -78,6 +81,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [menu, setMenu] = useState(null); // indeks ćwiczenia z otwartym menu ⋯
   const [dragging, setDragging] = useState(null); // indeks przeciąganego ćwiczenia
   const { t, exName } = useI18n();
+  const ssOrder = (list) => [...new Set(list.map((x) => x.group).filter((g) => g != null))];
   const [pulleyFor, setPulleyFor] = useState(null); // indeks ćwiczenia z otwartym oknem układu bloczków
   const [pickSuper, setPickSuper] = useState(null); // null albo kolejność wybranych ćwiczeń do superserii (indeksy)
   const cardRefs = useRef([]);
@@ -202,14 +206,18 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const s = items[i].sets[j];
     const next = !s.done;
     const h = s.hint || {};
-    setSetFields(
-      i,
-      j,
-      next
-        ? { done: true, weight: s.weight || h.weight || '', reps: s.reps || h.reps || '', rpe: s.rpe === '' || s.rpe == null ? h.rpe || '' : s.rpe }
-        : { done: false }
+    const patch = next
+      ? { done: true, weight: s.weight || h.weight || '', reps: s.reps || h.reps || '', rpe: s.rpe === '' || s.rpe == null ? h.rpe || '' : s.rpe }
+      : { done: false };
+    update(
+      items.map((it, a) => {
+        if (a !== i) return it;
+        const sets = it.sets.map((x, b) => (b !== j ? x : { ...x, ...patch }));
+        // ostatnia odhaczona seria zwija ćwiczenie
+        return { ...it, sets, open: next && sets.every((x) => x.done) ? false : it.open };
+      })
     );
-    if (next) {
+    if (next && me.showRest !== false) {
       const len = s.warm ? 45 : REST_SECONDS;
       setRest({ end: Date.now() + len * 1000, len });
       setNow(Date.now());
@@ -273,6 +281,11 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
 
   const removeExercise = (i) => update(cleanGroups(items.filter((_, a) => a !== i)));
   const ratioOf = (it) => it.ratio || 1;
+  const ssTag = (i) => {
+    const g = items[i].group;
+    if (g == null) return '';
+    return `${String.fromCharCode(65 + ssOrder(items).indexOf(g))}${items.slice(0, i + 1).filter((x) => x.group === g).length}`;
+  };
   const ungroup = (gid) => update(items.map((it) => (it.group === gid ? { ...it, group: null } : it)));
   // łączy wybrane ćwiczenia w superserię w kolejności wyboru: pierwsze wybrane jest pierwsze
   function makeSuperset(order) {
@@ -461,7 +474,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       )}
 
       {items.map((it, i) => (
-        <div className={`card ${dragging === i ? 'dragging' : ''}`} key={it.key || i} ref={(el) => (cardRefs.current[i] = el)}>
+        <div className={`card ${dragging === i ? 'dragging' : ''} ${it.group != null ? 'in-ss' : ''} ${it.group != null && items[i - 1]?.group !== it.group ? 'ss-first' : ''} ${it.group != null && items[i + 1]?.group !== it.group ? 'ss-last' : ''}`} key={it.key || i} ref={(el) => (cardRefs.current[i] = el)}>
           <div className="ex-head">
             {items.length > 1 && (
               <button
@@ -481,7 +494,10 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 </svg>
               </button>
             )}
-            <h3>
+            <h3
+              className={allDone(it) ? 'ex-toggle' : ''}
+              onClick={allDone(it) ? () => setItem(i, { open: isCollapsed(it) }) : undefined}
+            >
               {ssTag(i) && <span className="ss-tag">{ssTag(i)}</span>}
               {exName(it.exercise)}
               {isUni(it) && <span className="uni-tag">{t('unilateralnie')}</span>}
@@ -540,6 +556,60 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                   </button>
                   <button
                     role="menuitem"
+                    onClick={() => {
+                      setMenu(null);
+                      setPulleyFor(i);
+                    }}
+                  >
+                    {t('Układ bloczków')}: {ratioOf(it)}:1
+                  </button>
+                  {it.group == null ? (
+                    items.length > 1 && (
+                      <button
+                        role="menuitem"
+                        onClick={() => {
+                          setMenu(null);
+                          setPickSuper([i]);
+                        }}
+                      >
+                        {t('Superseria…')}
+                      </button>
+                    )
+                  ) : (
+                    <>
+                      <button
+                        role="menuitem"
+                        disabled={items[i - 1]?.group !== it.group}
+                        onClick={() => {
+                          setMenu(null);
+                          moveItem(i, i - 1);
+                        }}
+                      >
+                        {t('Wykonaj wcześniej')}
+                      </button>
+                      <button
+                        role="menuitem"
+                        disabled={items[i + 1]?.group !== it.group}
+                        onClick={() => {
+                          setMenu(null);
+                          moveItem(i, i + 1);
+                        }}
+                      >
+                        {t('Wykonaj później')}
+                      </button>
+                      <button
+                        role="menuitem"
+                        onClick={() => {
+                          setMenu(null);
+                          ungroup(it.group);
+                        }}
+                      >
+                        {t('Rozłącz superserię')}
+                      </button>
+                    </>
+                  )}
+                  <button
+                    role="menuitem"
                     className="danger-text"
                     onClick={async () => {
                       setMenu(null);
@@ -553,6 +623,19 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             </div>
           </div>
 
+          {isCollapsed(it) ? (
+            <button className="ex-collapsed" onClick={() => setItem(i, { open: true })} aria-label={`${t('Rozwiń')} ${exName(it.exercise)}`}>
+              <span className="ok">✓</span>
+              {it.sets.filter((s) => !s.warm).length} {it.sets.filter((s) => !s.warm).length === 1 ? 'seria' : it.sets.filter((s) => !s.warm).length < 5 ? 'serie' : 'serii'}
+              {' · '}
+              {it.sets
+                .filter((s) => !s.warm)
+                .map((s) => `${s.weight || 0}×${s.reps || 0}`)
+                .join(', ')}
+              <span className="mute"> · pokaż</span>
+            </button>
+          ) : (
+          <>
           <textarea
             className="note"
             rows={1}
@@ -642,15 +725,27 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             </div>
           ))}
 
+          {ratioOf(it) > 1 && (
+            <p className="mute small" style={{ margin: '6px 0 0' }}>
+              {t('Układ {r}:1: w polu kg wpisujesz ciężar ze stosu, na uchwycie jest idealnie {r} razy mniej.', { r: ratioOf(it) })}
+            </p>
+          )}
           <button className="btn small" onClick={() => addSet(i)} style={{ marginTop: 4 }}>
             {t('+ Dodaj serię')}
           </button>
+          </>
+          )}
         </div>
       ))}
 
       <button className="btn block" onClick={() => setPicking(true)} style={{ marginBottom: 10 }}>
         {t('+ Dodaj ćwiczenie')}
       </button>
+      {items.filter((x) => x.group == null).length > 1 && (
+        <button className="btn block" onClick={() => setPickSuper([])} style={{ marginBottom: 10 }}>
+          {t('Połącz w superserię')}
+        </button>
+      )}
 
       <ShareBox
         profiles={profiles}
@@ -696,6 +791,86 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           </div>
           <div className="bar">
             <i style={{ width: `${Math.max(0, Math.min(100, (restLeft / rest.len) * 100))}%` }} />
+          </div>
+        </div>
+      )}
+
+      {pulleyFor !== null && items[pulleyFor] && (() => {
+        const it = items[pulleyFor];
+        const sample = it.sets.map((x) => parseNum(x.weight || x.hint?.weight)).find((v) => v > 0) || 20;
+        return (
+          <div className="sheet-back" onClick={() => setPulleyFor(null)}>
+            <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Układ bloczków')}>
+              <div className="row between" style={{ marginBottom: 8 }}>
+                <h3 style={{ margin: 0 }}>{exName(it.exercise)}</h3>
+                <button className="btn small" onClick={() => setPulleyFor(null)}>
+                  {t('Gotowe')}
+                </button>
+              </div>
+              <div className="sheet-title">{t('Układ bloczków')}</div>
+              <div className="chips" style={{ margin: '0 0 8px' }}>
+                {RATIOS.map((n) => (
+                  <button key={n} className={`chip ${ratioOf(it) === n ? 'on' : ''}`} onClick={() => setItem(pulleyFor, { ratio: n })}>
+                    {n}:1
+                  </button>
+                ))}
+              </div>
+              <p className="mute small" style={{ margin: '0 0 8px' }}>
+                {t('Domyślnie 1:1 (jedna linka). W polu kg wpisuj ciężar ze stosu.')}
+              </p>
+              <table className="pulley">
+                <thead>
+                  <tr>
+                    <th>{t('Układ')}</th>
+                    <th>{t('Ciężar na stosie')}</th>
+                    <th>{t('Siła na uchwycie')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {RATIOS.map((n) => (
+                    <tr key={n} className={ratioOf(it) === n ? 'on' : ''}>
+                      <td>{n}:1</td>
+                      <td>{fmt(sample, 2)} kg</td>
+                      <td>{fmt(effKg(sample, n), 2)} kgf</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mute small" style={{ margin: '8px 0 0' }}>
+                {t('To wartości idealne, bez strat mechanicznych. Aplikacja nie przelicza ciężaru między różnymi maszynami ani między wyciągiem a wolnym ciężarem. Dzieli tylko ciężar tego ćwiczenia przez układ, który tu wybierzesz.')}
+              </p>
+            </div>
+          </div>
+        );
+      })()}
+
+      {pickSuper !== null && (
+        <div className="sheet-back" onClick={() => setPickSuper(null)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Superseria')}>
+            <div className="row between" style={{ marginBottom: 6 }}>
+              <h3 style={{ margin: 0 }}>{t('Superseria')}</h3>
+              <button className="btn small" onClick={() => setPickSuper(null)}>
+                {t('Anuluj')}
+              </button>
+            </div>
+            <p className="mute small" style={{ margin: '0 0 10px' }}>
+              {t('Wybierz co najmniej dwa ćwiczenia w kolejności, w jakiej je wykonujesz. Kolejność możesz potem zmienić w menu ⋯.')}
+            </p>
+            {items.map((x, k) =>
+              x.group != null ? null : (
+                <button
+                  key={x.key || k}
+                  className={`pick-row ${pickSuper.includes(k) ? 'on' : ''}`}
+                  onClick={() => setPickSuper(pickSuper.includes(k) ? pickSuper.filter((n) => n !== k) : [...pickSuper, k])}
+                >
+                  <span className="pick-num">{pickSuper.includes(k) ? pickSuper.indexOf(k) + 1 : ''}</span>
+                  {exName(x.exercise)}
+                </button>
+              )
+            )}
+            <button className="btn primary block" style={{ marginTop: 10 }} disabled={pickSuper.length < 2} onClick={() => makeSuperset(pickSuper)}>
+              {t('Połącz')}
+            </button>
           </div>
         </div>
       )}

@@ -1,5 +1,5 @@
 -- =====================================================
--- Etap 15: superserie, układ bloczków, język, angielskie nazwy ćwiczeń
+-- Etap 16: superserie, układ bloczków, język, angielskie nazwy ćwiczeń
 -- Bezpieczne do ponownego uruchomienia (nic nie kasuje, nic nie nadpisuje poza name_en).
 -- =====================================================
 

@@ -1724,7 +1724,7 @@ textarea.note:focus {
 }
 
 .recov-tag.ok {
-  color: #039487;
+  color: #008000;
 }
 
 .recov-tag.mid {
@@ -1750,7 +1750,7 @@ textarea.note:focus {
 }
 
 .recov-bar i.ok {
-  background: #039487;
+  background: #008000;
 }
 
 .recov-bar i.mid {
@@ -2114,4 +2114,258 @@ body:has(.modal) .content {
 .ex-head h3 {
   flex: 1;
   min-width: 0;
+}
+
+/* koło barw + suwak jasności */
+.wheel-wrap {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  justify-content: center;
+}
+
+.vbar {
+  position: relative;
+  width: 26px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  touch-action: none;
+  cursor: pointer;
+}
+
+.vbar-knob {
+  position: absolute;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.hex-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hex-input {
+  width: 110px;
+  padding: 6px 10px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* zwinięte ćwiczenie (wszystkie serie odhaczone) */
+.ex-toggle {
+  cursor: pointer;
+}
+
+.ex-collapsed {
+  all: unset;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  cursor: pointer;
+  font-size: 15px;
+  padding: 2px 0;
+}
+
+.ex-collapsed .ok {
+  color: var(--accent-text);
+  font-weight: 700;
+  margin-right: 8px;
+}
+
+.ex-collapsed:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.wheel-dim {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #000;
+  pointer-events: none;
+}
+
+/* ---- Superserie, układ bloczków (etap 15) ---- */
+.ss-tag {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--lime);
+  color: var(--on-accent);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 14px;
+  vertical-align: middle;
+}
+.ratio-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--lime);
+  color: var(--accent-text);
+  font-family: var(--body, inherit);
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.card.in-ss {
+  border-left: 3px solid var(--lime);
+  border-radius: 0;
+  margin-bottom: 0;
+  border-bottom-color: var(--line);
+}
+.card.in-ss.ss-first {
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+}
+.card.in-ss.ss-last {
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 16px;
+  margin-bottom: 10px;
+}
+.menu button:disabled {
+  opacity: 0.4;
+}
+.sheet-back {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.6);
+}
+.sheet {
+  width: 100%;
+  max-height: 85vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--menu-bg);
+  border-top: 1px solid var(--line);
+  border-radius: 18px 18px 0 0;
+  padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+  animation: rise 0.18s ease-out;
+}
+.sheet-title {
+  margin: 4px 0 6px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--accent-text);
+}
+table.pulley {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+table.pulley th {
+  text-align: right;
+  padding: 6px 4px;
+  color: var(--mute);
+  font-weight: 600;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+}
+table.pulley td {
+  text-align: right;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--line);
+}
+table.pulley th:first-child,
+table.pulley td:first-child {
+  text-align: left;
+}
+table.pulley tr.on td {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.pick-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: var(--fill-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 6px;
+  font-family: var(--body);
+  font-size: 16px;
+}
+.pick-row.on {
+  border-color: var(--lime);
+}
+.pick-num {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+}
+.pick-row.on .pick-num {
+  background: var(--lime);
+  color: var(--on-accent);
+  border-color: var(--lime);
+}
+
+/* ---- Lista progresu ćwiczeń z mini-wykresami ---- */
+.list-item.prog-row {
+  align-items: center;
+  padding: 12px 14px;
+}
+.prog-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.prog-main b {
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.2;
+}
+.prog-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+}
+.prog-val b {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 20px;
+}
+.prog-spark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.spark {
+  color: var(--mute);
+}
+.spark.up {
+  color: var(--accent-text);
+}
+.spark.down {
+  color: var(--danger, #ff5a4d);
 }

@@ -8,6 +8,9 @@ import Select from '../Select';
 import { confirmDialog } from '../Confirm';
 import Info from '../Info';
 import Chart from '../Chart';
+import { Calendar } from '../SocialUI';
+import Spark from '../Spark';
+import { useI18n, exLabel } from '../i18n';
 
 export default function Results({ me, onProfileSaved }) {
   const [data, setData] = useState(null);
@@ -50,7 +53,7 @@ function Records({ sess, names, me }) {
   const byEx = {};
   for (const s of sess) {
     if (!s.name) continue;
-    const o = (byEx[s.name] ||= { name: s.name, group: s.group, top: null, mine: null });
+    const o = (byEx[s.name] ||= { name: s.name, name_en: s.name_en, group: s.group, top: null, mine: null });
     if (!o.top || s.best.e1rm > o.top.best.e1rm) o.top = s;
     if (s.user_id === me.id && (!o.mine || s.best.e1rm > o.mine.best.e1rm)) o.mine = s;
   }
@@ -65,7 +68,7 @@ function Records({ sess, names, me }) {
         <div className="section-title">{g}</div>
         {rows.map((o) => (
           <div className="card" key={o.name}>
-            <b>{o.name}</b>
+            <b>{exLabel(o)}</b>
             <div className="small" style={{ marginTop: 4 }}>
               Rekord ekipy:{' '}
               <span style={{ color: 'var(--accent-text)' }}>
@@ -239,10 +242,10 @@ function exerciseRows(workouts, uid) {
       for (const s of we.sets || []) {
         if (s.is_warmup) continue;
         const e = e1rm(setLoad(s, we.exercises, w._bw), s.reps, s.rpe);
-        if (e > 0 && (!best || e > best.e1rm)) best = { e1rm: e, w: Number(s.weight_kg), r: s.reps, rpe: s.rpe };
+        if (e > 0 && (!best || e > best.e1rm)) best = { e1rm: e, w: Number(s.weight_kg), r: s.reps, rpe: s.rpe, ratio: Number(we.pulley_ratio) || 1 };
       }
       if (we.exercises?.name && (best || we.note))
-        out.push({ name: we.exercises.name, date: w.started_at, best, note: we.note, sets: (we.sets || []).filter((s) => !s.is_warmup).length });
+        out.push({ name: we.exercises.name, name_en: we.exercises.name_en, date: w.started_at, best, note: we.note, sets: (we.sets || []).filter((s) => !s.is_warmup).length });
     }
   }
   return out;
@@ -250,9 +253,14 @@ function exerciseRows(workouts, uid) {
 
 // Lista ćwiczeń z ostatnich 3 miesięcy, od największego progresu do regresu.
 function ExerciseProgress({ workouts, uid, me, person, weights }) {
+  const { t, lang, exName, ago } = useI18n();
   const [open, setOpen] = useState(null);
+  const [more, setMore] = useState(false); // pokazane wszystkie ćwiczenia, a nie tylko 3 pierwsze
+  const [sort, setSort] = useState('progres');
+  const [day, setDay] = useState(null); // dzień kliknięty w kalendarzu
   const rowsAll = useMemo(() => exerciseRows(workouts, uid), [workouts, uid]);
 
+  // ćwiczenia z ostatnich 3 miesięcy: start (pierwszy trening), teraz (ostatni), zmiana i przebieg do mini-wykresu
   const list = useMemo(() => {
     const from = sinceMonths(3);
     const by = {};
@@ -260,15 +268,34 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
       if (!r.best || new Date(r.date).getTime() < from) continue;
       (by[r.name] ||= []).push(r);
     }
-    return Object.entries(by)
-      .map(([name, rs]) => {
-        rs.sort((a, b) => new Date(a.date) - new Date(b.date));
-        const first = rs[0].best.e1rm;
-        const last = rs[rs.length - 1].best.e1rm;
-        return { name, n: rs.length, first, last, pct: rs.length >= 2 ? ((last - first) / first) * 100 : null };
-      })
-      .sort((a, b) => (b.pct ?? -1e9) - (a.pct ?? -1e9) || a.name.localeCompare(b.name, 'pl'));
+    return Object.entries(by).map(([name, rs]) => {
+      rs.sort((a, b) => new Date(a.date) - new Date(b.date));
+      const first = rs[0].best.e1rm;
+      const last = rs[rs.length - 1].best.e1rm;
+      return {
+        name,
+        name_en: rs[0].name_en,
+        n: rs.length,
+        first,
+        last,
+        pct: rs.length >= 2 ? ((last - first) / first) * 100 : null,
+        base: rs[0].best,
+        lastDate: rs[rs.length - 1].date,
+        ratio: rs[rs.length - 1].best.ratio,
+        series: rs.map((r) => r.best.e1rm),
+      };
+    });
   }, [rowsAll]);
+
+  const sorted = useMemo(() => {
+    const byName = (a, b) => exName(a).localeCompare(exName(b), lang === 'en' ? 'en' : 'pl');
+    const l = [...list];
+    if (sort === 'recent') l.sort((a, b) => new Date(b.lastDate) - new Date(a.lastDate) || byName(a, b));
+    else if (sort === 'strongest') l.sort((a, b) => b.last - a.last || byName(a, b));
+    else if (sort === 'az') l.sort(byName);
+    else l.sort((a, b) => (b.pct ?? -1e9) - (a.pct ?? -1e9) || byName(a, b));
+    return l;
+  }, [list, sort, lang]);
 
   if (open) {
     return <ExerciseDetail name={open} rowsAll={rowsAll} me={me} person={person} weights={weights} onBack={() => setOpen(null)} />;
@@ -276,22 +303,79 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
 
   return (
     <>
-      <div className="section-title">Progres ćwiczeń · 3 mies.</div>
-      <Info short="Zmiana maksa w 3 mies." style={{ marginBottom: 10 }}>
-        Zmiana szacowanego maksa od pierwszego do ostatniego treningu z ostatnich 3 miesięcy. Kliknij ćwiczenie, żeby zobaczyć wykres.
+      <div className="section-title">{t('Progres ćwiczeń · 3 mies.')}</div>
+      <Info short={t('Zmiana maksa w 3 mies.')} style={{ marginBottom: 10 }}>
+        {t('Zmiana szacowanego maksa od pierwszego do ostatniego treningu z ostatnich 3 miesięcy. Kliknij ćwiczenie, żeby zobaczyć wykres.')}
       </Info>
-      {list.length === 0 && <p className="mute">Brak treningów z ciężarem w ostatnich 3 miesiącach.</p>}
-      {list.map((x) => (
-        <button className="list-item" key={x.name} onClick={() => setOpen(x.name)}>
-          <span>
-            {x.name}
-            <span className="mute small"> · {x.n} {x.n === 1 ? 'trening' : 'tren.'}</span>
-          </span>
-          <span className={`pct ${x.pct === null ? 'mute' : x.pct > 0.05 ? 'up' : x.pct < -0.05 ? 'down' : 'mute'}`}>
-            {x.pct === null ? 'nowe' : `${x.pct > 0 ? '+' : ''}${fmt(x.pct, 1)}%`} ›
-          </span>
+      <div className="tabs">
+        {[
+          ['progres', 'Progres'],
+          ['recent', 'Ostatnie'],
+          ['strongest', 'Najsilniejsze'],
+          ['az', 'A–Z'],
+        ].map(([id, label]) => (
+          <button key={id} className={`chip ${sort === id ? 'on' : ''}`} onClick={() => setSort(id)}>
+            {t(label)}
+          </button>
+        ))}
+      </div>
+      {list.length === 0 && <p className="mute">{t('Brak treningów z ciężarem w ostatnich 3 miesiącach.')}</p>}
+      {(more ? sorted : sorted.slice(0, 3)).map((x) => {
+        const dir = x.pct === null ? '' : x.pct > 0.05 ? 'up' : x.pct < -0.05 ? 'down' : '';
+        return (
+          <button className="list-item prog-row" key={x.name} onClick={() => setOpen(x.name)}>
+            <span className="prog-main">
+              <b>
+                {exName(x)}
+                {x.ratio > 1 && <span className="ratio-badge">{x.ratio}:1</span>}
+              </b>
+              <span className="mute small">
+                {t('Start: {v}', { v: `${fmt(x.base.w)} kg × ${x.base.r}` })} · {ago(x.lastDate) || fmtDate(x.lastDate)}
+              </span>
+            </span>
+            <span className="prog-side">
+              <span className="prog-val">
+                <b>{fmt(x.last, 1)}</b> <span className="mute small">{t('kg szac. max')}</span>
+              </span>
+              <span className="prog-spark">
+                {x.pct === null ? (
+                  <span className="mute small">{t('nowe')}</span>
+                ) : (
+                  <span className={`small ${dir || 'mute'}`}>
+                    {dir === 'down' ? '▼' : dir === 'up' ? '▲' : '→'} {fmt(Math.abs(x.last - x.first), 1)} kg
+                  </span>
+                )}
+                <Spark values={x.series} className={dir} />
+              </span>
+            </span>
+          </button>
+        );
+      })}
+      {list.length > 3 && (
+        <button className="btn small block" onClick={() => setMore(!more)} style={{ marginTop: 4 }}>
+          {more ? t('Pokaż mniej') : `${t('Pokaż więcej')} (${list.length - 3})`}
         </button>
-      ))}
+      )}
+
+      <div className="section-title">{t('Kalendarz treningów')}</div>
+      <Calendar
+        workouts={workouts}
+        profiles={person ? [person] : []}
+        me={me}
+        onlyUser={uid}
+        onDay={(d, l) => setDay(day && day.d.getTime() === d.getTime() ? null : { d, l })}
+      />
+      {day && (
+        <div className="card">
+          <b style={{ textTransform: 'capitalize' }}>{day.d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}</b>
+          {day.l.map((w) => (
+            <div key={w.id} className="mute small" style={{ marginTop: 4 }}>
+              {w.name || [...new Set((w.workout_exercises || []).map((e) => e.exercises?.muscle_group).filter(Boolean))].join(', ') || 'Trening'}
+              {w.duration_min ? ` · ${w.duration_min} min` : ''}
+            </div>
+          ))}
+        </div>
+      )}
     </>
   );
 }

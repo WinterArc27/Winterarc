@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
 import { MUSCLES } from '../lib';
 import Select from '../Select';
+import { useI18n } from '../i18n';
 
 // Lista ćwiczeń z filtrem po partii mięśni i sprzęcie.
 // Tryb wyboru (pick): kliknięcie ćwiczenia wywołuje onPick(ćwiczenie).
 export default function Exercises({ me, pick = false, onPick }) {
+  const { t, lang, exName, group: groupName, equip: equipName } = useI18n();
   const [list, setList] = useState([]);
   const [q, setQ] = useState('');
   const [group, setGroup] = useState('');
@@ -22,13 +24,15 @@ export default function Exercises({ me, pick = false, onPick }) {
     load();
   }, []);
 
-  const equipments = useMemo(() => [...new Set(list.map((e) => e.equipment))].sort((a, b) => a.localeCompare(b, 'pl')), [list]);
+  // w filtrze wyciąg liczy się jako maszyna
+  const equipOf = (e) => (e === 'wyciąg' ? 'maszyna' : e);
+  const equipments = useMemo(() => [...new Set(list.map((e) => equipOf(e.equipment)))].sort((a, b) => a.localeCompare(b, 'pl')), [list]);
 
   const filtered = list.filter(
     (e) =>
       (!group || e.muscle_group === group) &&
-      (!equip || e.equipment === equip) &&
-      e.name.toLowerCase().includes(q.trim().toLowerCase())
+      (!equip || equipOf(e.equipment) === equip) &&
+      `${e.name} ${e.name_en || ''}`.toLowerCase().includes(q.trim().toLowerCase())
   );
 
   async function addCustom(e) {
@@ -46,15 +50,15 @@ export default function Exercises({ me, pick = false, onPick }) {
 
   return (
     <>
-      <input placeholder="Szukaj ćwiczenia…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input placeholder={t('Szukaj ćwiczenia…')} value={q} onChange={(e) => setQ(e.target.value)} />
 
       <div className="chips">
         <button className={`chip ${group === '' ? 'on' : ''}`} onClick={() => setGroup('')}>
-          Wszystkie
+          {t('Wszystkie')}
         </button>
         {MUSCLES.map((m) => (
           <button key={m} className={`chip ${group === m ? 'on' : ''}`} onClick={() => setGroup(m)}>
-            {m}
+            {groupName(m)}
           </button>
         ))}
       </div>
@@ -63,17 +67,17 @@ export default function Exercises({ me, pick = false, onPick }) {
         <Select
           value={equip}
           onChange={setEquip}
-          label="Sprzęt"
-          options={[{ value: '', label: 'Cały sprzęt' }, ...equipments.map((x) => ({ value: x, label: x }))]}
+          label={t('Sprzęt')}
+          options={[{ value: '', label: t('Wszystkie sprzęty') }, ...equipments.map((x) => ({ value: x, label: equipName(x) }))]}
         />
       </div>
 
       {MUSCLES.map((m) => {
-        const rows = filtered.filter((e) => e.muscle_group === m);
+        const rows = filtered.filter((e) => e.muscle_group === m).sort((a, b) => exName(a).localeCompare(exName(b), lang === 'en' ? 'en' : 'pl'));
         if (!rows.length) return null;
         return (
           <section key={m}>
-            <div className="section-title">{m}</div>
+            <div className="section-title">{groupName(m)}</div>
             {rows.map((ex) => (
               <button
                 key={ex.id}
@@ -82,59 +86,59 @@ export default function Exercises({ me, pick = false, onPick }) {
                 style={{ cursor: pick ? 'pointer' : 'default' }}
               >
                 <span>
-                  {ex.name}
-                  {ex.owner_id && <span className="mute small"> · własne</span>}
+                  {exName(ex)}
+                  {ex.owner_id && <span className="mute small"> · {t('własne')}</span>}
                 </span>
-                <span className="mute small">{ex.equipment}</span>
+                <span className="mute small">{equipName(ex.equipment)}</span>
               </button>
             ))}
           </section>
         );
       })}
 
-      {filtered.length === 0 && <p className="mute">Nic nie znaleziono.</p>}
+      {filtered.length === 0 && <p className="mute">{t('Nic nie znaleziono.')}</p>}
 
-      <div className="section-title">Własne ćwiczenie</div>
+      <div className="section-title">{t('Własne ćwiczenie')}</div>
       {!adding ? (
         <button className="btn block" onClick={() => setAdding(true)}>
-          + Dodaj własne ćwiczenie
+          {t('+ Dodaj własne ćwiczenie')}
         </button>
       ) : (
         <form className="card" onSubmit={addCustom}>
           <label className="field">
-            Nazwa
+            {t('Nazwa')}
             <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
           </label>
           <div className="field">
-            Partia mięśni
-            <Select value={form.muscle_group} onChange={(v) => setForm({ ...form, muscle_group: v })} label="Partia mięśni" options={MUSCLES} />
+            {t('Partia mięśni')}
+            <Select value={form.muscle_group} onChange={(v) => setForm({ ...form, muscle_group: v })} label={t('Partia mięśni')} options={MUSCLES.map((m) => ({ value: m, label: groupName(m) }))} />
           </div>
           <div className="field">
-            Sprzęt
+            {t('Sprzęt')}
             <Select
               value={form.equipment}
               onChange={(v) => setForm({ ...form, equipment: v })}
-              label="Sprzęt"
-              options={['sztanga', 'hantle', 'maszyna', 'wyciąg', 'masa ciała']}
+              label={t('Sprzęt')}
+              options={['sztanga', 'hantle', 'maszyna', 'wyciąg', 'masa ciała'].map((x) => ({ value: x, label: equipName(x) }))}
             />
           </div>
           <div className="field">
-            Typ
+            {t('Typ')}
             <Select
               value={form.kind}
               onChange={(v) => setForm({ ...form, kind: v })}
-              label="Typ ćwiczenia"
+              label={t('Typ ćwiczenia')}
               options={[
-                { value: 'zlozone', label: 'złożone' },
-                { value: 'izolowane', label: 'izolowane' },
+                { value: 'zlozone', label: t('złożone') },
+                { value: 'izolowane', label: t('izolowane') },
               ]}
             />
           </div>
           {err && <p className="err">{err}</p>}
           <div className="row">
-            <button className="btn primary">Zapisz</button>
+            <button className="btn primary">{t('Zapisz')}</button>
             <button type="button" className="btn" onClick={() => setAdding(false)}>
-              Anuluj
+              {t('Anuluj')}
             </button>
           </div>
         </form>

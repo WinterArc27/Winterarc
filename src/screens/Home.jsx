@@ -25,6 +25,8 @@ const toItems = (w, edit = false) =>
         }),
       note: edit ? we.note || '' : '',
       unilateral: we.unilateral ?? Boolean(we.exercises?.unilateral),
+      ratio: we.pulley_ratio || 1,
+      group: we.superset_group ?? null,
       shared: edit ? Boolean(we.shared_to_crew) : false,
       photo_path: edit ? we.photo_path || '' : '',
       key: `k${we.position}${Date.now()}`,
@@ -48,7 +50,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
     supabase
       .from('workouts')
       .select(
-        'id,name,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(position,exercise_id,note,shared_to_crew,photo_path,unilateral,exercises(id,name,muscle_group,equipment,unilateral),sets(set_number,weight_kg,reps,rpe,is_warmup))'
+        'id,name,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(position,exercise_id,note,shared_to_crew,photo_path,unilateral,superset_group,pulley_ratio,exercises(id,name,name_en,muscle_group,equipment,unilateral),sets(set_number,weight_kg,reps,rpe,is_warmup))'
       )
       .eq('user_id', me.id)
       .order('started_at', { ascending: false })

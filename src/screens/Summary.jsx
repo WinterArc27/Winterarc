@@ -5,6 +5,7 @@ import { e1rm, fmt, fmtDateLong, rpeLabel, setLoad } from '../lib';
 import { LEVELS, exerciseScore, groupLevels, overallLevel, progressScore } from '../levels';
 import { weightAt } from '../BodyMap';
 import { volumeOfW } from '../socialData';
+import { exLabel } from '../i18n';
 
 const WEEK = 7 * 864e5;
 
@@ -49,6 +50,7 @@ export default function Summary({ me, workoutId, onClose }) {
       .sort((a, b) => a.position - b.position)
       .map((we) => {
         const name = we.exercises?.name;
+        const label = exLabel(we.exercises);
         const group = we.exercises?.muscle_group;
         const best = bestSet(we, bwAt(t0));
         const score = best ? exerciseScore(best.e1rm, name, group, bwAt(t0), sex) : null;
@@ -67,7 +69,7 @@ export default function Summary({ me, workoutId, onClose }) {
             if (sc !== null && (prev === null || sc > prev)) prev = sc;
           }
         }
-        return { we, name, best, score, prev, prevLabel, hasPrev: pool.length > 0 };
+        return { we, name, label, best, score, prev, prevLabel, hasPrev: pool.length > 0 };
       });
 
     const lvBefore = groupLevels(before, me.id, bwAt, sex);
@@ -147,7 +149,7 @@ export default function Summary({ me, workoutId, onClose }) {
       {view.rows.map((r) => (
         <div className="card sum-row" key={r.we.id}>
           <div style={{ minWidth: 0 }}>
-            <b>{r.name}</b>
+            <b>{r.label || r.name}</b>
             <div className="mute small">
               {r.best ? (
                 <>

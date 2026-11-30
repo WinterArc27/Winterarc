@@ -4,6 +4,7 @@ import Avatar from './Avatar';
 import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleReaction, dayKey, weekStreak, addDays, fetchComments, addComment, deleteComment, photoUrls, uploadPhoto } from './socialData';
 import { fitJpeg } from './Avatar';
 import { confirmDialog } from './Confirm';
+import { exLabel } from './i18n';
 
 // ---------- reakcje (ogień, mięsień) ----------
 export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
@@ -246,7 +247,7 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
         {exercises.map((we) => (
           <div className="card" key={we.id}>
             <div className="row between">
-              <b>{we.exercises?.name || 'Ćwiczenie'}</b>
+              <b>{exLabel(we.exercises) || 'Ćwiczenie'}</b>
               <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} weId={we.id} me={me} compact />
             </div>
             <ExerciseSets we={we} me={me} />

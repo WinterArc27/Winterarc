@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions, volumeOf, statsOf } from '../data';
-import { fmt, fmtDateLong, fmtInt, plural } from '../lib';
+import { fmt, fmtDateLong, fmtInt, bestLabel } from '../lib';
+import { useI18n } from '../i18n';
 import WorkoutDetail from './WorkoutDetail';
 
 const DAY = 24 * 3600 * 1000;
@@ -20,6 +21,7 @@ const addDays = (d, n) => {
 
 // Aktywność ekipy: kto trenował, rekordy, ranking tygodnia i serie tygodni.
 export default function Crew({ me }) {
+  const { t, tp, exName } = useI18n();
   const [data, setData] = useState(null);
   const [tab, setTab] = useState('aktywnosc');
   const [detail, setDetail] = useState(null);
@@ -35,10 +37,10 @@ export default function Crew({ me }) {
     for (const s of sessions(data.workouts)) {
       const key = `${s.user_id}|${s.exercise_id}`;
       const prev = best[key];
-      if (prev && s.best.e1rm > prev + 0.01) {
+      if (prev && s.best.score > prev + 0.01) {
         (out[s.workout_id] ||= []).push(s);
       }
-      best[key] = Math.max(prev || 0, s.best.e1rm);
+      best[key] = Math.max(prev || 0, s.best.score);
     }
     return out;
   }, [data]);
@@ -77,29 +79,29 @@ export default function Crew({ me }) {
     return { list, start, end };
   }, [data]);
 
-  if (!data) return <p className="mute">Ładuję…</p>;
-  if (data.error) return <p className="err">Błąd: {data.error.message}</p>;
+  if (!data) return <p className="mute">{t('Ładuję…')}</p>;
+  if (data.error) return <p className="err">{t('Błąd:')} {data.error.message}</p>;
 
   const names = Object.fromEntries(data.profiles.map((p) => [p.id, p.name]));
-  const nameOf = (id) => (id === me.id ? 'Ty' : names[id] || '?');
+  const nameOf = (id) => (id === me.id ? t('Ty') : names[id] || '?');
   const feed = [...data.workouts].reverse().slice(0, 30);
 
   return (
     <>
       <div className="tabs">
         <button className={`chip ${tab === 'aktywnosc' ? 'on' : ''}`} onClick={() => setTab('aktywnosc')}>
-          Aktywność
+          {t('Aktywność')}
         </button>
         <button className={`chip ${tab === 'tydzien' ? 'on' : ''}`} onClick={() => setTab('tydzien')}>
-          Tydzień
+          {t('Tydzień')}
         </button>
       </div>
 
       {tab === 'aktywnosc' && (
         <>
-          {!feed.length && <p className="mute">Nikt jeszcze nic nie zapisał. Pierwszy trening wpada tutaj.</p>}
+          {!feed.length && <p className="mute">{t('Nikt jeszcze nic nie zapisał. Pierwszy trening wpada tutaj.')}</p>}
           {feed.map((w) => {
-            const exNames = (w.workout_exercises || []).map((we) => we.exercises?.name).filter(Boolean);
+            const exNames = (w.workout_exercises || []).map((we) => (we.exercises ? exName(we.exercises) : '')).filter(Boolean);
             const prs = prsByWorkout[w.id] || [];
             return (
               <button
@@ -116,12 +118,12 @@ export default function Crew({ me }) {
                   {exNames.length > 4 ? ` +${exNames.length - 4}` : ''}
                 </div>
                 <div className="mute small">
-                  {w.duration_min ? `${w.duration_min} min · ` : ''}objętość {fmt(volumeOf(w), 0)} kg
+                  {w.duration_min ? `${w.duration_min} min · ` : ''}{t('objętość')} {fmt(volumeOf(w), 0)} kg
                 </div>
                 {prs.map((s, i) => (
                   <div key={i} className="small" style={{ marginTop: 6 }}>
-                    <span className="badge">REKORD</span>
-                    {s.name}: {fmt(s.best.w)} kg × {s.best.r}
+                    <span className="badge">{t('REKORD')}</span>
+                    {exName(s)}: {bestLabel(s.best, t('powt.'))}
                   </div>
                 ))}
               </button>
@@ -133,8 +135,7 @@ export default function Crew({ me }) {
       {tab === 'tydzien' && week && (
         <>
           <p className="mute small" style={{ marginTop: 0 }}>
-            Ranking od poniedziałku do niedzieli. Liczy się liczba treningów, potem serie i objętość. Seria to kolejne
-            tygodnie z co najmniej jednym treningiem.
+            {t('Ranking od poniedziałku do niedzieli. Liczy się liczba treningów, potem serie i objętość. Seria to kolejne tygodnie z co najmniej jednym treningiem.')}
           </p>
           {week.list.map((r, i) => (
             <div className={`card ${r.id === me.id ? 'hot' : ''}`} key={r.id}>
@@ -144,13 +145,13 @@ export default function Crew({ me }) {
                 </b>
                 <span className="mute small">
                   {r.streak > 0
-                    ? `${r.streak} ${plural(r.streak, 'tydzień', 'tygodnie', 'tygodni')} z rzędu`
-                    : 'bez serii'}
+                    ? t('{n} {w} z rzędu', { n: r.streak, w: tp(r.streak, 'tydzień', 'tygodnie', 'tygodni') })
+                    : t('bez serii')}
                 </span>
               </div>
               <div className="mute small" style={{ marginTop: 4 }}>
-                {r.workouts} {plural(r.workouts, 'trening', 'treningi', 'treningów')} · {r.sets}{' '}
-                {plural(r.sets, 'seria', 'serie', 'serii')} · {fmtInt(r.volume)} kg
+                {r.workouts} {tp(r.workouts, 'trening', 'treningi', 'treningów')} · {r.sets}{' '}
+                {tp(r.sets, 'seria', 'serie', 'serii')} · {fmtInt(r.volume)} kg
               </div>
             </div>
           ))}

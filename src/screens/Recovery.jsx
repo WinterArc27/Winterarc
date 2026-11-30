@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { MUSCLES } from '../lib';
+import { useI18n } from '../i18n';
 
 // Orientacyjny czas regeneracji partii (godziny) przy typowym treningu.
 // To szacunek z czasu i objętości, nie nauka: sen, stres i jedzenie też mają wpływ.
@@ -30,13 +31,6 @@ const SECONDARY_WEIGHT = 0.4;
 
 const DAYS = 14;
 
-const plSets = (n) => (n === 1 ? 'seria' : n >= 2 && n <= 4 ? 'serie' : 'serii');
-
-function ago(hours) {
-  if (hours < 20) return 'dziś';
-  if (hours < 44) return 'wczoraj';
-  return `${Math.round(hours / 24)} dni temu`;
-}
 
 function compute(workouts, now) {
   const last = {}; // partia -> { at, sets }
@@ -71,6 +65,13 @@ function compute(workouts, now) {
 }
 
 export default function Recovery({ me, refreshKey }) {
+  const { t, tp, group } = useI18n();
+  const ago = (hours) => {
+    if (hours < 20) return t('dziś');
+    if (hours < 44) return t('wczoraj');
+    return t('{n} dni temu', { n: Math.round(hours / 24) });
+  };
+  const plSets = (n) => tp(n, 'seria', 'serie', 'serii');
   const [rows, setRows] = useState(null);
 
   useEffect(() => {
@@ -87,7 +88,7 @@ export default function Recovery({ me, refreshKey }) {
 
   const trainedAny = rows.some((r) => !r.never);
   const status = (r) => (r.ratio >= 1 ? 'ok' : r.ratio >= 0.6 ? 'mid' : 'low');
-  const label = { ok: 'Gotowe', mid: 'Prawie', low: 'Regeneruje' };
+  const label = { ok: t('Gotowe'), mid: t('Prawie'), low: t('Regeneruje') };
 
   const ready = rows
     .filter((r) => r.ratio >= 1)
@@ -100,21 +101,21 @@ export default function Recovery({ me, refreshKey }) {
   return (
     <div className="card">
       <div className="row between" style={{ marginBottom: 8 }}>
-        <h3>Gotowość do treningu</h3>
+        <h3>{t('Gotowość do treningu')}</h3>
       </div>
 
       {!trainedAny ? (
         <p className="mute small" style={{ margin: 0 }}>
-          Zapisz pierwszy trening, a pokażę, które partie są już wypoczęte.
+          {t('Zapisz pierwszy trening, a pokażę, które partie są już wypoczęte.')}
         </p>
       ) : (
         <p className="small" style={{ margin: '0 0 10px' }}>
           {ready.length ? (
             <>
-              Dziś najlepiej: <b style={{ color: 'var(--lime)' }}>{ready.join(', ')}</b>
+              {t('Dziś najlepiej:')} <b style={{ color: 'var(--lime)' }}>{ready.map(group).join(', ')}</b>
             </>
           ) : (
-            'Wszystkie partie jeszcze regenerują, dziś lżejszy dzień albo odpoczynek.'
+            t('Wszystkie partie jeszcze regenerują, dziś lżejszy dzień albo odpoczynek.')
           )}
         </p>
       )}
@@ -126,7 +127,7 @@ export default function Recovery({ me, refreshKey }) {
           return (
             <div className="recov" key={r.g}>
               <div className="recov-top">
-                <span>{r.g}</span>
+                <span>{group(r.g)}</span>
                 <span className={`recov-tag ${s}`}>{label[s]}</span>
               </div>
               <div className="recov-bar">
@@ -134,10 +135,10 @@ export default function Recovery({ me, refreshKey }) {
               </div>
               <div className="mute recov-note">
                 {r.never
-                  ? `bez treningu od ${DAYS} dni`
+                  ? t('bez treningu od {n} dni', { n: DAYS })
                   : r.ratio >= 1
-                  ? `ostatnio ${ago(r.hours)}, ${r.sets} ${plSets(r.sets)}`
-                  : `ostatnio ${ago(r.hours)}, ${r.sets} ${plSets(r.sets)}, jeszcze ok. ${Math.ceil(r.need - r.hours)} h`}
+                  ? `${t('ostatnio')} ${ago(r.hours)}, ${r.sets} ${plSets(r.sets)}`
+                  : `${t('ostatnio')} ${ago(r.hours)}, ${r.sets} ${plSets(r.sets)}, ${t('jeszcze ok.')} ${Math.ceil(r.need - r.hours)} h`}
               </div>
             </div>
           );
@@ -145,7 +146,7 @@ export default function Recovery({ me, refreshKey }) {
 
       {trainedAny && (
         <p className="mute small" style={{ margin: '10px 0 0' }}>
-          Szacunek z czasu i liczby serii, bez uwzględnienia snu i stresu. Traktuj jako podpowiedź.
+          {t('Szacunek z czasu i liczby serii, bez uwzględnienia snu i stresu. Traktuj jako podpowiedź.')}
         </p>
       )}
     </div>

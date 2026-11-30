@@ -3,6 +3,7 @@ import { supabase } from '../supabase';
 import { parseNum } from '../lib';
 import Calendar from './Calendar';
 import Journal from './Journal';
+import { useI18n } from '../i18n';
 
 const TABS = [
   ['kalendarz', 'Kalendarz'],
@@ -11,6 +12,7 @@ const TABS = [
 ];
 
 export default function Profile({ me, profile, onSaved }) {
+  const { t } = useI18n();
   const [tab, setTab] = useState('kalendarz');
 
   return (
@@ -18,7 +20,7 @@ export default function Profile({ me, profile, onSaved }) {
       <div className="tabs">
         {TABS.map(([id, label]) => (
           <button key={id} className={`chip ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -31,6 +33,7 @@ export default function Profile({ me, profile, onSaved }) {
 }
 
 function Account({ me, profile, onSaved }) {
+  const { t, lang, setLang } = useI18n();
   const [name, setName] = useState('');
   const [weight, setWeight] = useState('');
   const [msg, setMsg] = useState('');
@@ -49,33 +52,53 @@ function Account({ me, profile, onSaved }) {
       .from('profiles')
       .update({ name: name.trim(), body_weight_kg: kg > 0 ? kg : null })
       .eq('id', me.id);
-    if (error) setMsg('Błąd: ' + error.message);
+    if (error) setMsg(t('Błąd:') + ' ' + error.message);
     else {
-      setMsg('Zapisano.');
+      setMsg(t('Zapisano.'));
       onSaved();
     }
   }
 
+  // język zapisujemy na urządzeniu i w profilu (żeby wracał na innym telefonie)
+  async function pickLang(l) {
+    setLang(l);
+    await supabase.from('profiles').update({ language: l }).eq('id', me.id);
+  }
+
   return (
     <>
+      <div className="card">
+        <div className="mute small" style={{ marginBottom: 8 }}>
+          {t('Język')}
+        </div>
+        <div className="chips" style={{ margin: 0 }}>
+          <button className={`chip ${lang === 'pl' ? 'on' : ''}`} onClick={() => pickLang('pl')}>
+            Polski
+          </button>
+          <button className={`chip ${lang === 'en' ? 'on' : ''}`} onClick={() => pickLang('en')}>
+            English
+          </button>
+        </div>
+      </div>
+
       <form className="card" onSubmit={save}>
         <label className="field">
-          Imię lub ksywka
+          {t('Imię lub ksywka')}
           <input value={name} onChange={(e) => setName(e.target.value)} required />
         </label>
         <label className="field">
-          Masa ciała (kg), potrzebna do rankingu siły
-          <input inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="np. 82,5" />
+          {t('Masa ciała (kg), potrzebna do rankingu siły')}
+          <input inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder={t('np. 82,5')} />
         </label>
         <p className="mute small" style={{ marginTop: 0 }}>
-          Twoja waga nie jest nigdzie wyświetlana innym, służy tylko do wyliczenia rankingu.
+          {t('Twoja waga nie jest nigdzie wyświetlana innym, służy tylko do wyliczenia rankingu.')}
         </p>
-        {msg && <p className={msg.startsWith('Błąd') ? 'err' : 'mute'}>{msg}</p>}
-        <button className="btn primary block">Zapisz</button>
+        {msg && <p className={msg.startsWith(t('Błąd:')) ? 'err' : 'mute'}>{msg}</p>}
+        <button className="btn primary block">{t('Zapisz')}</button>
       </form>
 
       <button className="btn danger block" onClick={() => supabase.auth.signOut()}>
-        Wyloguj
+        {t('Wyloguj')}
       </button>
     </>
   );

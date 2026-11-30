@@ -21,19 +21,29 @@ export const e1rm = (w, r) => {
 
 export const parseNum = (v) => Number(String(v ?? '').replace(',', '.')) || 0;
 
+// Język formatowania dat i liczb ustawia I18nProvider (pl-PL albo en-GB).
+let LOCALE = 'pl-PL';
+export const setLocale = (l) => {
+  LOCALE = l;
+};
+export const getLocale = () => LOCALE;
+
 export const fmt = (n, digits = 1) => {
   const m = 10 ** digits;
-  return String(Math.round(Number(n) * m) / m).replace('.', ',');
+  const out = String(Math.round(Number(n) * m) / m);
+  return LOCALE === 'pl-PL' ? out.replace('.', ',') : out;
 };
 
-export const fmtDate = (iso) =>
-  new Date(iso).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' });
+export const fmtDate = (iso) => new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
 
 export const fmtDateLong = (iso) =>
-  new Date(iso).toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
+  new Date(iso).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
 
-export const fmtTime = (iso) =>
-  new Date(iso).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+export const fmtTime = (iso) => new Date(iso).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+
+// Układ bloczków N:1 (1 = zwykła jedna linka). Ciężar na uchwycie = ciężar na stosie / N.
+// To idealna wartość z mechaniki bloczków, bez strat. Nie służy do porównywania ćwiczeń ani sprzętu.
+export const effKg = (stackKg, ratio) => Number(stackKg) / (Number(ratio) || 1);
 
 // polska odmiana liczebników: plural(3, 'trening', 'treningi', 'treningów')
 export const plural = (n, one, few, many) => {
@@ -44,4 +54,7 @@ export const plural = (n, one, few, many) => {
   return many;
 };
 
-export const fmtInt = (n) => Math.round(Number(n) || 0).toLocaleString('pl-PL');
+export const fmtInt = (n) => Math.round(Number(n) || 0).toLocaleString(LOCALE);
+
+// Najlepsza seria jako tekst: "93,3 kg × 5" albo "8 powt." dla ćwiczeń z masą ciała.
+export const bestLabel = (best, repsWord) => (best.bw ? `${best.r} ${repsWord}` : `${fmt(best.w)} kg × ${best.r}`);

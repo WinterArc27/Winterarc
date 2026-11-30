@@ -7,6 +7,7 @@ import Exercises from './screens/Exercises';
 import Results from './screens/Results';
 import Crew from './screens/Crew';
 import Profile from './screens/Profile';
+import { useI18n, readLang } from './i18n';
 
 const DRAFT_KEY = 'silownia_draft_v1';
 
@@ -58,6 +59,7 @@ const BG = {
 };
 
 export default function App() {
+  const { t, setLang } = useI18n();
   const [session, setSession] = useState(undefined);
   const [profile, setProfile] = useState(null);
   const [tab, setTab] = useState('start');
@@ -72,6 +74,8 @@ export default function App() {
   const loadProfile = async (uid) => {
     const { data } = await supabase.from('profiles').select('*').eq('id', uid).single();
     setProfile(data);
+    // język z profilu obowiązuje, dopóki ten telefon nie ma własnego wyboru
+    if (data?.language && !readLang()) setLang(data.language, false);
   };
 
   useEffect(() => {
@@ -90,12 +94,12 @@ export default function App() {
   };
 
   const startWorkout = (items = []) => {
-    if (draft && items.length && !window.confirm('Masz trwający trening. Zastąpić go?')) return;
+    if (draft && items.length && !window.confirm(t('Masz trwający trening. Zastąpić go?'))) return;
     setDraft({ startedAt: Date.now(), items });
     setTab('trening');
   };
 
-  if (session === undefined) return <div className="app center"><p className="mute">Ładuję…</p></div>;
+  if (session === undefined) return <div className="app center"><p className="mute">{t('Ładuję…')}</p></div>;
   if (!session) return <div className="app"><Auth /></div>;
 
   const me = { id: session.user.id, name: profile?.name || '' };
@@ -103,8 +107,8 @@ export default function App() {
   return (
     <div className="app" style={{ '--photo': `url(/bg/${BG[tab]}.jpg)` }}>
       <header className="header">
-        <h1>{TITLES[tab]}</h1>
-        <button className="avatar" onClick={() => setTab('profil')} aria-label="Profil">
+        <h1>{t(TITLES[tab])}</h1>
+        <button className="avatar" onClick={() => setTab('profil')} aria-label={t('Profil')}>
           {(me.name || '?').slice(0, 1).toUpperCase()}
         </button>
       </header>
@@ -132,9 +136,9 @@ export default function App() {
             />
           ) : (
             <div className="card center-text">
-              <p>Nie masz trwającego treningu.</p>
+              <p>{t('Nie masz trwającego treningu.')}</p>
               <button className="btn primary" onClick={() => startWorkout([])}>
-                Zacznij trening
+                {t('Zacznij trening')}
               </button>
             </div>
           ))}
@@ -146,26 +150,26 @@ export default function App() {
       <nav className="nav">
         <button className={tab === 'start' ? 'on' : ''} onClick={() => setTab('start')}>
           <Icon name="start" />
-          Start
+          {t('Start')}
         </button>
         <button className={tab === 'wyniki' ? 'on' : ''} onClick={() => setTab('wyniki')}>
           <Icon name="wyniki" />
-          Wyniki
+          {t('Wyniki')}
         </button>
         <button
           className="fab"
-          aria-label="Trening"
+          aria-label={t('Trening')}
           onClick={() => (draft ? setTab('trening') : startWorkout([]))}
         >
           <Icon name="plus" />
         </button>
         <button className={tab === 'cwiczenia' ? 'on' : ''} onClick={() => setTab('cwiczenia')}>
           <Icon name="cwiczenia" />
-          Ćwiczenia
+          {t('Ćwiczenia')}
         </button>
         <button className={tab === 'ekipa' ? 'on' : ''} onClick={() => setTab('ekipa')}>
           <Icon name="ekipa" />
-          Ekipa
+          {t('Ekipa')}
         </button>
       </nav>
     </div>

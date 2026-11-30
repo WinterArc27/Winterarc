@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { e1rm } from './lib';
+import { e1rm, effKg } from './lib';
 
 // Pobiera treningi całej ekipy i profile. Dla ~12 osób to małe dane,
 // więc całą resztę (rekordy, ranking, wykresy) liczymy w przeglądarce.
@@ -8,7 +8,7 @@ export async function fetchAll() {
     supabase
       .from('workouts')
       .select(
-        'id,user_id,started_at,duration_min,workout_exercises(position,exercise_id,exercises(name,muscle_group,kind),sets(set_number,weight_kg,reps,is_warmup))'
+        'id,user_id,started_at,duration_min,workout_exercises(position,exercise_id,superset_group,pulley_ratio,exercises(name,name_en,muscle_group,kind),sets(set_number,weight_kg,reps,is_warmup))'
       )
       .order('started_at', { ascending: false })
       .limit(1000),
@@ -21,8 +21,9 @@ export async function fetchAll() {
   };
 }
 
-// Jedna pozycja = najlepsza seria (wg szacowanego max) danego ćwiczenia w danym treningu.
-// Serie rozgrzewkowe są pomijane.
+// Jedna pozycja = najlepsza seria danego ćwiczenia w danym treningu. Serie rozgrzewkowe są pomijane.
+// Ciężar w serii to ciężar na stosie/sztandze; dla układu bloczków N:1 liczymy siłę na uchwycie (stos / N).
+// Ćwiczenia z masą ciała (0 kg) liczą się po powtórzeniach (bw: true, score = powtórzenia).
 export function sessions(workouts) {
   const out = [];
   for (const w of workouts) {
@@ -30,10 +31,13 @@ export function sessions(workouts) {
       let best = null;
       for (const s of we.sets || []) {
         if (s.is_warmup) continue;
-        const e = e1rm(s.weight_kg, s.reps);
-        if (e > 0 && (!best || e > best.e1rm)) {
-          best = { e1rm: e, w: Number(s.weight_kg), r: s.reps };
-        }
+        const eff = effKg(s.weight_kg, we.pulley_ratio);
+        const e = e1rm(eff, s.reps);
+        const reps = Number(s.reps) || 0;
+        if (!(e > 0) && !(reps > 0)) continue;
+        const bw = !(e > 0);
+        const cand = { e1rm: e, w: eff, r: reps, bw, score: bw ? reps : e, ratio: we.pulley_ratio || 1 };
+        if (!best || (best.bw && !cand.bw) || (best.bw === cand.bw && cand.score > best.score)) best = cand;
       }
       if (best) {
         out.push({
@@ -42,6 +46,7 @@ export function sessions(workouts) {
           workout_id: w.id,
           exercise_id: we.exercise_id,
           name: we.exercises?.name,
+          name_en: we.exercises?.name_en,
           group: we.exercises?.muscle_group,
           best,
         });
@@ -55,7 +60,7 @@ export const volumeOf = (workout) => {
   let v = 0;
   for (const we of workout.workout_exercises || []) {
     for (const s of we.sets || []) {
-      if (!s.is_warmup) v += Number(s.weight_kg) * s.reps;
+      if (!s.is_warmup) v += effKg(s.weight_kg, we.pulley_ratio) * s.reps;
     }
   }
   return v;
@@ -69,7 +74,7 @@ export const statsOf = (workout) => {
     for (const s of we.sets || []) {
       if (!s.is_warmup) {
         sets += 1;
-        volume += Number(s.weight_kg) * s.reps;
+        volume += effKg(s.weight_kg, we.pulley_ratio) * s.reps;
       }
     }
   }

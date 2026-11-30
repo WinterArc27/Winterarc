@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll } from '../data';
-import { fmtDateLong, plural } from '../lib';
+import { fmtDateLong, getLocale } from '../lib';
+import { useI18n } from '../i18n';
 import WorkoutDetail from './WorkoutDetail';
 
 // Ty zawsze limonkowy, reszta ekipy dostaje kolejne kolory.
 const ME_COLOR = '#b6ff2e';
 const COLORS = ['#ffbe3c', '#4cc9f0', '#ff6b5c', '#c77dff', '#2ee6a6', '#ff8fab', '#f7f06d', '#ffa94d', '#74c69d', '#a0a0ff', '#e0e0e0'];
-const WEEKDAYS = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
 
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (iso) => new Date(iso).toLocaleDateString('sv-SE'); // RRRR-MM-DD w czasie lokalnym
 
 export default function Calendar({ me }) {
+  const { t, tp, group } = useI18n();
   const [data, setData] = useState(null);
   const now = new Date();
   const [cursor, setCursor] = useState({ y: now.getFullYear(), m: now.getMonth() });
@@ -41,11 +42,11 @@ export default function Calendar({ me }) {
     return out;
   }, [data, onlyMe, me.id]);
 
-  if (!data) return <p className="mute">Ładuję…</p>;
-  if (data.error) return <p className="err">Błąd: {data.error.message}</p>;
+  if (!data) return <p className="mute">{t('Ładuję…')}</p>;
+  if (data.error) return <p className="err">{t('Błąd:')} {data.error.message}</p>;
 
   const names = Object.fromEntries(data.profiles.map((p) => [p.id, p.name]));
-  const nameOf = (id) => (id === me.id ? 'Ty' : names[id] || '?');
+  const nameOf = (id) => (id === me.id ? t('Ty') : names[id] || '?');
 
   const { y, m } = cursor;
   const offset = (new Date(y, m, 1).getDay() + 6) % 7; // tydzień zaczyna się od poniedziałku
@@ -70,34 +71,38 @@ export default function Calendar({ me }) {
 
   const selected = [...(byDay[sel] || [])].sort((a, b) => new Date(a.started_at) - new Date(b.started_at));
   const people = data.profiles.filter((p) => !onlyMe || p.id === me.id);
+  // skróty dni tygodnia z systemu (poniedziałek pierwszy): 5 stycznia 2026 to poniedziałek
+  const weekdays = Array.from({ length: 7 }, (_, i) =>
+    new Date(2026, 0, 5 + i).toLocaleDateString(getLocale(), { weekday: 'short' })
+  );
 
   return (
     <>
       <div className="tabs">
         <button className={`chip ${!onlyMe ? 'on' : ''}`} onClick={() => setOnlyMe(false)}>
-          Cała ekipa
+          {t('Cała ekipa')}
         </button>
         <button className={`chip ${onlyMe ? 'on' : ''}`} onClick={() => setOnlyMe(true)}>
-          Tylko ja
+          {t('Tylko ja')}
         </button>
       </div>
 
       <div className="card">
         <div className="cal-head">
-          <button className="btn small" onClick={() => go(-1)} aria-label="Poprzedni miesiąc">
+          <button className="btn small" onClick={() => go(-1)} aria-label={t('Poprzedni miesiąc')}>
             ‹
           </button>
           <h3 style={{ textTransform: 'capitalize' }}>
-            {new Date(y, m, 1).toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}
+            {new Date(y, m, 1).toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })}
           </h3>
-          <button className="btn small" onClick={() => go(1)} aria-label="Następny miesiąc">
+          <button className="btn small" onClick={() => go(1)} aria-label={t('Następny miesiąc')}>
             ›
           </button>
         </div>
 
         <div className="cal-grid">
-          {WEEKDAYS.map((d) => (
-            <div className="cal-wd" key={d}>
+          {weekdays.map((d, i) => (
+            <div className="cal-wd" key={i}>
               {d}
             </div>
           ))}
@@ -111,7 +116,7 @@ export default function Calendar({ me }) {
                 key={k}
                 className={`cal-day ${k === todayKey ? 'today' : ''} ${k === sel ? 'sel' : ''}`}
                 onClick={() => setSel(k)}
-                aria-label={`${d}. ${list.length ? `treningi: ${list.length}` : 'bez treningów'}`}
+                aria-label={`${d}. ${list.length ? `${t('treningi:')} ${list.length}` : t('bez treningów')}`}
               >
                 <span>{d}</span>
                 <span className="dots">
@@ -126,8 +131,8 @@ export default function Calendar({ me }) {
         </div>
 
         <p className="mute small" style={{ margin: '10px 0 0' }}>
-          W tym miesiącu: {monthCount} {plural(monthCount, 'trening', 'treningi', 'treningów')}
-          {!onlyMe && `, w tym twoich ${monthMine}`}.
+          {t('W tym miesiącu:')} {monthCount} {tp(monthCount, 'trening', 'treningi', 'treningów')}
+          {!onlyMe && `, ${t('w tym twoich')} ${monthMine}`}.
         </p>
       </div>
 
@@ -135,7 +140,7 @@ export default function Calendar({ me }) {
         {people.map((p) => (
           <span key={p.id}>
             <i className="dot" style={{ background: colorOf[p.id] }} />
-            {p.id === me.id ? 'Ty' : p.name}
+            {p.id === me.id ? t('Ty') : p.name}
           </span>
         ))}
       </div>
@@ -144,17 +149,17 @@ export default function Calendar({ me }) {
         {fmtDateLong(`${sel}T12:00:00`)}
       </div>
 
-      {selected.length === 0 && <p className="mute">Tego dnia nikt nie trenował.</p>}
+      {selected.length === 0 && <p className="mute">{t('Tego dnia nikt nie trenował.')}</p>}
 
       {selected.map((w) => {
-        const groups = [...new Set((w.workout_exercises || []).map((x) => x.exercises?.muscle_group))].filter(Boolean);
+        const groups = [...new Set((w.workout_exercises || []).map((x) => x.exercises?.muscle_group))].filter(Boolean).map(group);
         return (
           <button className="list-item" key={w.id} onClick={() => setDetail(w)}>
             <span className="row">
               <i className="dot" style={{ background: colorOf[w.user_id] || '#999' }} />
               <span>
                 <b>{nameOf(w.user_id)}</b>
-                <span className="mute small"> · {groups.join(', ') || 'trening'}</span>
+                <span className="mute small"> · {groups.join(', ') || t('trening')}</span>
               </span>
             </span>
             <span className="mute small">{w.duration_min ? `${w.duration_min} min` : '›'}</span>

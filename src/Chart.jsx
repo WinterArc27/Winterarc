@@ -1,14 +1,12 @@
 import { fmt, fmtDate } from './lib';
+import { useI18n } from './i18n';
 
 // Prosty wykres liniowy w SVG (bez dodatkowych bibliotek).
 // pts: [{ x: timestamp, y: liczba }]
 export default function Chart({ pts, unit = 'kg' }) {
+  const { t } = useI18n();
   if (pts.length < 2) {
-    return (
-      <p className="mute">
-        Potrzeba co najmniej dwóch treningów z tym ćwiczeniem, żeby narysować wykres.
-      </p>
-    );
+    return <p className="mute">{t('Potrzeba co najmniej dwóch treningów z tym ćwiczeniem, żeby narysować wykres.')}</p>;
   }
   const W = 320;
   const H = 180;
@@ -28,7 +26,7 @@ export default function Chart({ pts, unit = 'kg' }) {
   const ticks = [lo + (hi - lo) * 0.1, (lo + hi) / 2, hi - (hi - lo) * 0.1];
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="Wykres progresu">
+    <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={t('Wykres progresu')}>
       {ticks.map((t, i) => (
         <g key={i}>
           <line x1={P.l} x2={W - P.r} y1={sy(t)} y2={sy(t)} stroke="rgba(255,255,255,.12)" />
@@ -50,6 +48,33 @@ export default function Chart({ pts, unit = 'kg' }) {
       <text x={W - P.r} y={10} textAnchor="end" fontSize="10" fill="#9a9a9a">
         {unit}
       </text>
+    </svg>
+  );
+}
+
+// Mały wykres bez osi do listy ćwiczeń: sam kształt progresu.
+// Przy mniej niż dwóch punktach rysujemy płaską kreskę.
+export function Spark({ ys, down = false }) {
+  const W = 88;
+  const H = 30;
+  const color = down ? '#ff6b5c' : '#b6ff2e';
+  if (ys.length < 2) {
+    return (
+      <svg viewBox={`0 0 ${W} ${H}`} className="spark" aria-hidden="true">
+        <line x1="2" x2={W - 2} y1={H / 2} y2={H / 2} stroke={color} strokeWidth="2" strokeLinecap="round" opacity=".55" />
+      </svg>
+    );
+  }
+  const lo = Math.min(...ys);
+  const hi = Math.max(...ys);
+  const span = hi - lo || 1;
+  const sx = (i) => 2 + (i / (ys.length - 1)) * (W - 4);
+  const sy = (y) => H - 3 - ((y - lo) / span) * (H - 6);
+  const d = ys.map((y, i) => `${i ? 'L' : 'M'}${sx(i).toFixed(1)},${sy(y).toFixed(1)}`).join(' ');
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="spark" aria-hidden="true">
+      <path d={d} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={sx(ys.length - 1)} cy={sy(ys[ys.length - 1])} r="2.6" fill={color} />
     </svg>
   );
 }

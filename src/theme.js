@@ -97,4 +97,5 @@ export function applySavedTheme() {
   applyTheme(saved?.theme || 'dark', saved?.accent || DEFAULT_ACCENT, false);
 }
 
-export const ACCENT_PRESETS = ['#b6ff2e', '#2ee6a6', '#2ec5ff', '#5b7cff', '#a66bff', '#ff4fa3', '#ff5c5c', '#ff9f2e', '#ffd60a', '#ffffff'];
+// kilka dobranych akcentów; resztę wybiera się z koła barw
+export const ACCENT_PRESETS = ['#b6ff2e', '#3ee0b4', '#5ab8ff', '#9d85ff', '#ff6f8e', '#ffb340'];

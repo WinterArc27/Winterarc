@@ -683,6 +683,109 @@ label.field select {
   display: block;
 }
 
+.auth-logo {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 22px;
+}
+
+/* ---------- ludzik z poziomami partii ---------- */
+.bm-wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+
+.bm-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  max-height: 300px;
+}
+
+.bm-base {
+  fill: var(--fill-3);
+}
+
+.bm-part {
+  cursor: pointer;
+  stroke: var(--bg);
+  stroke-width: 1;
+  transition: opacity 0.15s;
+}
+
+.bm-part.on {
+  stroke: var(--text);
+  stroke-width: 1.6;
+}
+
+.bm-info {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--fill);
+  border: 1px solid var(--line);
+}
+
+.lvl-tag {
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: #0b0b0b;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.lvl-bar {
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 6px;
+  background: var(--fill-3);
+  overflow: hidden;
+}
+
+.lvl-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+}
+
+.lvl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+
+.lvl-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.lvl-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+/* ---------- masa ciała i dni ćwiczeń ---------- */
+.weight-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.day-entry {
+  padding: 10px 14px;
+}
+
 /* ---------- wybór koloru akcentu ---------- */
 .swatches {
   display: flex;
@@ -713,20 +816,30 @@ label.field select {
   overflow: hidden;
 }
 
-.swatch.picker input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
+.wheel-box {
+  display: flex;
+  justify-content: center;
+  padding: 14px 0 4px;
 }
 
-.swatch.picker span {
-  color: #fff;
-  font-weight: 800;
-  font-size: 20px;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+.wheel {
+  position: relative;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, #fff, rgba(255, 255, 255, 0)),
+    conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  touch-action: none;
+  cursor: crosshair;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.wheel-dot {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.4);
   pointer-events: none;
 }
 

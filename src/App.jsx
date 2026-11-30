@@ -131,7 +131,7 @@ export default function App() {
             onEdit={editWorkout}
           />
         )}
-        {tab === 'wyniki' && <Results me={me} />}
+        {tab === 'wyniki' && <Results me={me} onProfileSaved={() => loadProfile(me.id)} />}
         {tab === 'trening' &&
           (draft ? (
             <Workout

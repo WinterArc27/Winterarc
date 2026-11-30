@@ -5,6 +5,7 @@ import { fetchAll } from '../data';
 import { fetchReactions, weekStreak } from '../socialData';
 import { Calendar, DayList, WorkoutDetail, PersonView } from '../SocialUI';
 import { applyTheme, DEFAULT_ACCENT, ACCENT_PRESETS } from '../theme';
+import ColorWheel from '../ColorWheel';
 
 export default function Profile({ me, profile, onSaved }) {
   const [name, setName] = useState('');
@@ -13,6 +14,7 @@ export default function Profile({ me, profile, onSaved }) {
   const [sex, setSex] = useState('');
   const [theme, setTheme] = useState(profile?.theme || 'dark');
   const [accent, setAccent] = useState(profile?.accent || DEFAULT_ACCENT);
+  const [wheel, setWheel] = useState(false);
   const [msg, setMsg] = useState('');
   const [data, setData] = useState(null);
   const [reactions, setReactions] = useState([]);
@@ -177,11 +179,19 @@ export default function Profile({ me, profile, onSaved }) {
                 aria-pressed={accent.toLowerCase() === c}
               />
             ))}
-            <label className="swatch picker" aria-label="Dowolny kolor z palety">
-              <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} />
-              <span aria-hidden="true">+</span>
-            </label>
+            <button
+              type="button"
+              className={`swatch picker ${wheel ? 'on' : ''}`}
+              onClick={() => setWheel(!wheel)}
+              aria-label="Własny kolor z koła barw"
+              aria-expanded={wheel}
+            />
           </div>
+          {wheel && (
+            <div className="wheel-box">
+              <ColorWheel value={accent} onChange={setAccent} />
+            </div>
+          )}
           <div className="mute small" style={{ marginTop: 6 }}>
             {accent.toUpperCase()}
             {accent.toLowerCase() !== DEFAULT_ACCENT && (

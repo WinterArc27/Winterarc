@@ -28,6 +28,10 @@ const Ctx = createContext(null);
 let CURRENT = readLang() || 'pl';
 export const exLabel = (ex) => (CURRENT === 'en' && ex?.name_en ? ex.name_en : ex?.name || '');
 
+// Nazwa partii mięśni i sprzętu w bieżącym języku poza komponentami (klucze w bazie zostają polskie).
+export const grLabel = (g) => (CURRENT === 'en' ? GROUP_EN[g] || g : g);
+export const eqLabel = (e) => (CURRENT === 'en' ? EQUIP_EN[e] || e : e);
+
 // Tłumaczenie poza komponentami (stałe, funkcje pomocnicze): tt('Polski tekst', { zmienna: 1 }).
 export const tt = (key, vars) => {
   let s = CURRENT === 'en' ? EN[key] ?? key : key;

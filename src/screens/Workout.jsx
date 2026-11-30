@@ -116,10 +116,11 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const elapsed = Math.max(0, Math.floor((now - draft.startedAt) / 1000));
   const restLeft = rest ? Math.ceil((rest.end - now) / 1000) : 0;
 
-  // dodaje ćwiczenie i podpowiada serie z ostatniego razu
+  // dodaje ćwiczenie z jedną serią; kolejne serie (przycisk + Seria) biorą podpowiedź
+  // z serii o tym samym numerze z ostatniego razu
   async function addExercise(ex) {
     setPicking(false);
-    let sets = [{ weight: '', reps: '', rpe: '', warm: false, done: false }];
+    let lastSets = [];
     const { data } = await supabase
       .from('workouts')
       .select('started_at,workout_exercises!inner(exercise_id,sets(set_number,weight_kg,reps,rpe,is_warmup))')
@@ -131,14 +132,10 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     if (last?.length) {
       // podpowiedź z ostatniego razu: pola są puste, w środku przygaszony ciężar/powtórzenia/RPE.
       // Wpisanie czegoś zastępuje podpowiedź, a ptaszek przy pustym polu przepisuje ją do serii.
-      sets = [...last]
+      lastSets = [...last]
         .sort((a, b) => a.set_number - b.set_number)
         .map((s) => ({
-          weight: '',
-          reps: '',
-          rpe: '',
           warm: s.is_warmup,
-          done: false,
           hint: {
             weight: String(s.weight_kg).replace('.', ','),
             reps: String(s.reps),
@@ -146,7 +143,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           },
         }));
     }
-    update([...items, { exercise: ex, sets, note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
+    const first = lastSets[0];
+    const sets = [{ weight: '', reps: '', rpe: '', warm: first?.warm || false, done: false, hint: first?.hint }];
+    update([...items, { exercise: ex, sets, lastSets, note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
   }
 
   const setSetFields = (i, j, patch) =>
@@ -178,6 +177,11 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     update(
       items.map((it, a) => {
         if (a !== i) return it;
+        // seria nr N: podpowiedź z serii nr N z ostatniego razu, a gdy jej nie było, z poprzedniej serii
+        const fromLast = it.lastSets?.[it.sets.length];
+        if (fromLast) {
+          return { ...it, sets: [...it.sets, { weight: '', reps: '', rpe: '', warm: fromLast.warm, done: false, hint: fromLast.hint }] };
+        }
         const prev = it.sets[it.sets.length - 1] || {};
         const hw = prev.weight || prev.hint?.weight || '';
         const hr = prev.reps || prev.hint?.reps || '';

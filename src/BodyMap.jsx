@@ -192,7 +192,7 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
           <div className="mute small" style={{ marginTop: 4 }}>
             {pThen.best ? `Wcześniej: ${fmt(pThen.ratio, 2)}× masy ciała` : 'Wcześniej: brak danych'}
             {' · '}
-            {p.best ? `teraz: ${fmt(p.ratio, 2)}× (${p.best.name}${p.best.w ? `, ${fmt(p.best.w)} kg × ${p.best.r}` : ''})` : 'teraz: brak danych'}
+            {p.best ? `teraz: ${fmt(p.ratio, 2)}× (${p.best.name}, szac. max ${fmt(p.best.e1rm, 1)} kg)` : 'teraz: brak danych'}
             {p.best && p.nextAt ? ` · do poziomu ${LEVELS[p.level + 1].name}: ${fmt(p.nextAt, 2)}×` : ''}
           </div>
           {p.best && (
@@ -220,9 +220,7 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
         </span>
       </div>
       <Info short="Kolor = siła partii względem wagi" style={{ marginTop: 8 }}>
-        Kolor partii to najlepszy szacowany max względem masy ciała (z RPE/RIR i płcią). Każde ćwiczenie jest przeliczane na
-        główne ćwiczenie partii (np. hantle na wyciskanie sztangi), a jeśli w danej partii robisz wolny ciężar, to on jest
-        podstawą, bo maszyny i wyciągi różnią się między siłowniami. Sylwetka pokazuje średni poziom wszystkich partii, a wynik
+        Kolor partii to najlepszy szacowany max względem masy ciała (z RPE/RIR i płcią). Sylwetka pokazuje średni poziom wszystkich partii, a wynik
         0–100 to ten sam średni poziom w skali punktowej. Progi są orientacyjne.
       </Info>
     </div>

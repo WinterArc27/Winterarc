@@ -50,7 +50,7 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
         const raw = e1rm(setLoad(s, we.exercises, bw), s.reps, s.rpe);
         if (!raw) continue;
         const ratio = (raw * sexFactor(sex, we.exercises?.name, g)) / bw;
-        if (ratio > out[g].ratio) out[g] = { ...out[g], ratio, best: { name: we.exercises?.name, e1rm: raw, date: w.started_at } };
+        if (ratio > out[g].ratio) out[g] = { ...out[g], ratio, best: { name: we.exercises?.name, name_en: we.exercises?.name_en, e1rm: raw, date: w.started_at } };
       }
     }
   }

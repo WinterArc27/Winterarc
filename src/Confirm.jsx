@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
+import { tt } from './i18n';
 
 // Okno potwierdzenia w stylu aplikacji (zamiast systemowego window.confirm).
 // Użycie: if (!(await confirmDialog('Usunąć?', { ok: 'Usuń', danger: true }))) return;
 let open = null;
 
-export function confirmDialog(text, { ok = 'Tak', cancel = 'Anuluj', danger = false } = {}) {
+export function confirmDialog(text, { ok = tt('Tak'), cancel = tt('Anuluj'), danger = false } = {}) {
   return new Promise((resolve) => {
     if (!open) return resolve(window.confirm(text)); // awaryjnie, gdyby okno nie było podpięte
     open({ text, ok, cancel, danger, resolve });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { MUSCLES } from '../lib';
+import { useI18n, tt, ttp } from '../i18n';
 
 // Orientacyjny czas regeneracji partii (godziny) przy typowym treningu.
 // To szacunek z czasu i objętości, nie nauka: sen, stres i jedzenie też mają wpływ.
@@ -30,12 +31,12 @@ const SECONDARY_WEIGHT = 0.4;
 
 const DAYS = 14;
 
-const plSets = (n) => (n === 1 ? 'seria' : n >= 2 && n <= 4 ? 'serie' : 'serii');
+const plSets = (n) => ttp(n, 'seria', 'serie', 'serii');
 
 function ago(hours) {
-  if (hours < 20) return 'dziś';
-  if (hours < 44) return 'wczoraj';
-  return `${Math.round(hours / 24)} dni temu`;
+  if (hours < 20) return tt('dziś');
+  if (hours < 44) return tt('wczoraj');
+  return tt('{n} dni temu', { n: Math.round(hours / 24) });
 }
 
 function compute(workouts, now) {
@@ -71,6 +72,7 @@ function compute(workouts, now) {
 }
 
 export default function Recovery({ me, refreshKey }) {
+  const { t, group } = useI18n();
   const [rows, setRows] = useState(null);
   const [all, setAll] = useState(false);
 
@@ -89,7 +91,7 @@ export default function Recovery({ me, refreshKey }) {
   const trainedAny = rows.some((r) => !r.never);
   // gotowe = zielone; do gotowości mniej niż doba = żółte; więcej niż doba = czerwone
   const status = (r) => (r.ratio >= 1 ? 'ok' : r.need - r.hours < 24 ? 'mid' : 'low');
-  const label = { ok: 'Gotowe', mid: 'Prawie', low: 'Regeneruje' };
+  const label = { ok: t('Gotowe'), mid: t('Prawie'), low: t('Regeneruje') };
 
   const ready = rows
     .filter((r) => r.ratio >= 1)
@@ -104,21 +106,21 @@ export default function Recovery({ me, refreshKey }) {
   return (
     <div className="card">
       <div className="row between" style={{ marginBottom: 8 }}>
-        <h3>Gotowość do treningu</h3>
+        <h3>{t('Gotowość do treningu')}</h3>
       </div>
 
       {!trainedAny ? (
         <p className="mute small" style={{ margin: 0 }}>
-          Zapisz pierwszy trening, a pokażę, które partie są już wypoczęte.
+          {t('Zapisz pierwszy trening, a pokażę, które partie są już wypoczęte.')}
         </p>
       ) : (
         <p className="small" style={{ margin: '0 0 10px' }}>
           {ready.length ? (
             <>
-              Dziś najlepiej: <b style={{ color: 'var(--accent-text)' }}>{ready.join(', ')}</b>
+              {t('Dziś najlepiej:')} <b style={{ color: 'var(--accent-text)' }}>{ready.map(group).join(', ')}</b>
             </>
           ) : (
-            'Wszystkie partie jeszcze regenerują, dziś lżejszy dzień albo odpoczynek.'
+            t('Wszystkie partie jeszcze regenerują, dziś lżejszy dzień albo odpoczynek.')
           )}
         </p>
       )}
@@ -130,7 +132,7 @@ export default function Recovery({ me, refreshKey }) {
           return (
             <div className="recov" key={r.g}>
               <div className="recov-top">
-                <span>{r.g}</span>
+                <span>{group(r.g)}</span>
                 <span className={`recov-tag ${s}`}>{label[s]}</span>
               </div>
               <div className="recov-bar">
@@ -138,10 +140,10 @@ export default function Recovery({ me, refreshKey }) {
               </div>
               <div className="mute recov-note">
                 {r.never
-                  ? `bez treningu od ${DAYS} dni`
+                  ? t('bez treningu od {n} dni', { n: DAYS })
                   : r.ratio >= 1
-                  ? `ostatnio ${ago(r.hours)}, ${r.sets} ${plSets(r.sets)}`
-                  : `ostatnio ${ago(r.hours)}, ${r.sets} ${plSets(r.sets)}, jeszcze ok. ${Math.ceil(r.need - r.hours)} h`}
+                  ? t('ostatnio {when}, {sets}', { when: ago(r.hours), sets: `${r.sets} ${plSets(r.sets)}` })
+                  : t('ostatnio {when}, {sets}, jeszcze ok. {h} h', { when: ago(r.hours), sets: `${r.sets} ${plSets(r.sets)}`, h: Math.ceil(r.need - r.hours) })}
               </div>
             </div>
           );
@@ -149,13 +151,13 @@ export default function Recovery({ me, refreshKey }) {
 
       {trainedAny && sorted.length > 3 && (
         <button className="btn small block" onClick={() => setAll(!all)} style={{ marginTop: 6 }} aria-expanded={all}>
-          {all ? 'Pokaż mniej' : `Zobacz więcej (${sorted.length - 3})`}
+          {all ? t('Pokaż mniej') : t('Zobacz więcej ({n})', { n: sorted.length - 3 })}
         </button>
       )}
 
       {trainedAny && (
         <p className="mute small" style={{ margin: '10px 0 0' }}>
-          Szacunek z czasu i liczby serii, bez uwzględnienia snu i stresu. Traktuj jako podpowiedź.
+          {t('Szacunek z czasu i liczby serii, bez uwzględnienia snu i stresu. Traktuj jako podpowiedź.')}
         </p>
       )}
     </div>

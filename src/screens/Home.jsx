@@ -4,6 +4,7 @@ import { fmt, fmtDateLong } from '../lib';
 import Recovery from './Recovery';
 import { confirmDialog } from '../Confirm';
 import WorkoutView from './WorkoutView';
+import { useI18n } from '../i18n';
 
 // zamienia zapisany trening na listę ćwiczeń do nowej sesji (z ciężarami z ostatniego razu)
 // edit = true: wczytuje trening do edycji (z RPE, serie oznaczone jako zrobione)
@@ -33,16 +34,17 @@ const toItems = (w, edit = false) =>
     }));
 
 export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
+  const { t, tp, group } = useI18n();
   const [list, setList] = useState(null);
   const [reload, setReload] = useState(0);
   const [err, setErr] = useState('');
   const [viewing, setViewing] = useState(null); // id treningu otwartego ze szczegółami
 
   async function remove(w) {
-    if (!(await confirmDialog(`Usunąć trening z ${fmtDateLong(w.started_at)}? Tego nie da się cofnąć.`, { ok: 'Usuń', danger: true }))) return;
+    if (!(await confirmDialog(t('Usunąć trening z {date}? Tego nie da się cofnąć.', { date: fmtDateLong(w.started_at) }), { ok: t('Usuń'), danger: true }))) return;
     setErr('');
     const { error } = await supabase.from('workouts').delete().eq('id', w.id);
-    if (error) setErr('Nie udało się usunąć: ' + error.message);
+    if (error) setErr(t('Nie udało się usunąć:') + ' ' + error.message);
     else setReload((n) => n + 1);
   }
 
@@ -66,11 +68,11 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
         <div className="card hot">
           <div className="row between">
             <div>
-              <b>{draft.editingId ? 'Trwa edycja treningu' : 'Trwa trening'}</b>
-              <div className="mute small">{draft.items.length} ćwiczeń w sesji</div>
+              <b>{draft.editingId ? t('Trwa edycja treningu') : t('Trwa trening')}</b>
+              <div className="mute small">{draft.items.length} {tp(draft.items.length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')} {t('w sesji')}</div>
             </div>
             <button className="btn primary" onClick={onResume}>
-              Wróć
+              {t('Wróć')}
             </button>
           </div>
         </div>
@@ -78,20 +80,20 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
 
       <Recovery me={me} />
 
-      <div className="section-title">Ostatnie treningi</div>
+      <div className="section-title">{t('Ostatnie treningi')}</div>
       {err && <p className="err">{err}</p>}
 
-      {list === null && <p className="mute">Ładuję…</p>}
+      {list === null && <p className="mute">{t('Ładuję…')}</p>}
       {list && list.length === 0 && (
         <div className="card">
           <p className="mute" style={{ margin: 0 }}>
-            Jeszcze nic tu nie ma. Kliknij zielony plus na dole i zacznij pierwszy trening.
+            {t('Jeszcze nic tu nie ma. Kliknij zielony plus na dole i zacznij pierwszy trening.')}
           </p>
         </div>
       )}
 
       {list?.map((w) => {
-        const groups = [...new Set((w.workout_exercises || []).map((x) => x.exercises?.muscle_group))].filter(Boolean);
+        const groups = [...new Set((w.workout_exercises || []).map((x) => x.exercises?.muscle_group))].filter(Boolean).map(group);
         let volume = 0;
         let sets = 0;
         for (const we of w.workout_exercises || []) {
@@ -105,19 +107,19 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
         return (
           <div className="card" key={w.id}>
             <div className="row between">
-              <button className="wo-open" onClick={() => setViewing(w.id)} aria-label="Pokaż szczegóły treningu">
-                <b>{w.name || groups.join(', ') || 'Trening'}</b>
+              <button className="wo-open" onClick={() => setViewing(w.id)} aria-label={t('Pokaż szczegóły treningu')}>
+                <b>{w.name || groups.join(', ') || t('Trening')}</b>
                 <div className="mute small">
                   {fmtDateLong(w.started_at)}
-                  {w.duration_min ? ` · ${w.duration_min} min` : ''}
+                  {w.duration_min ? ` · ${w.duration_min} ${t('min')}` : ''}
                 </div>
               </button>
               <button className="btn small" onClick={() => onRepeat(toItems(w))}>
-                Powtórz
+                {t('Powtórz')}
               </button>
             </div>
             <div className="mute small" style={{ marginTop: 6 }}>
-              {(w.workout_exercises || []).length} ćwiczeń · {sets} serii · objętość {fmt(volume, 0)} kg
+              {(w.workout_exercises || []).length} {tp((w.workout_exercises || []).length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')} · {sets} {tp(sets, 'seria', 'serie', 'serii')} · {t('objętość')} {fmt(volume, 0)} kg
             </div>
             <div className="row" style={{ marginTop: 10, gap: 8 }}>
               <button
@@ -138,10 +140,10 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
                   })
                 }
               >
-                Edytuj
+                {t('Edytuj')}
               </button>
               <button className="btn small danger" onClick={() => remove(w)}>
-                Usuń
+                {t('Usuń')}
               </button>
             </div>
           </div>

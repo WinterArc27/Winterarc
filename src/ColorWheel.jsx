@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { useI18n } from './i18n';
 
 // Koło barw: kąt = odcień, odległość od środka = nasycenie; obok pionowy suwak jasności.
 // Dotknij albo przeciągnij palcem.
@@ -29,6 +30,7 @@ const hexToHsv = (hex) => {
 };
 
 export default function ColorWheel({ value, onChange, size = 200 }) {
+  const { t } = useI18n();
   const ref = useRef(null);
   const bar = useRef(null);
   const { h, s, v } = hexToHsv(value);
@@ -60,7 +62,7 @@ export default function ColorWheel({ value, onChange, size = 200 }) {
       className="wheel"
       style={{ width: size, height: size }}
       role="slider"
-      aria-label="Koło barw: wybierz kolor akcentu"
+      aria-label={t('Koło barw: wybierz kolor akcentu')}
       aria-valuetext={value}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -76,7 +78,7 @@ export default function ColorWheel({ value, onChange, size = 200 }) {
       className="vbar"
       style={{ height: size, background: `linear-gradient(${hsvToHex(h, s, 1)}, #000)` }}
       role="slider"
-      aria-label="Jasność koloru"
+      aria-label={t('Jasność koloru')}
       aria-orientation="vertical"
       aria-valuemin={15}
       aria-valuemax={100}

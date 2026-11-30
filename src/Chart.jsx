@@ -1,12 +1,14 @@
 import { fmt, fmtDate } from './lib';
+import { useI18n } from './i18n';
 
 // Prosty wykres liniowy w SVG (bez dodatkowych bibliotek).
 // pts: [{ x: timestamp, y: liczba }]
 export default function Chart({ pts, unit = 'kg' }) {
+  const { t: tr } = useI18n();
   if (pts.length < 2) {
     return (
       <p className="mute">
-        Potrzeba co najmniej dwóch treningów z tym ćwiczeniem, żeby narysować wykres.
+        {tr('Potrzeba co najmniej dwóch treningów z tym ćwiczeniem, żeby narysować wykres.')}
       </p>
     );
   }
@@ -28,7 +30,7 @@ export default function Chart({ pts, unit = 'kg' }) {
   const ticks = [lo + (hi - lo) * 0.1, (lo + hi) / 2, hi - (hi - lo) * 0.1];
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="Wykres progresu">
+    <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={tr('Wykres progresu')}>
       {ticks.map((t, i) => (
         <g key={i}>
           <line x1={P.l} x2={W - P.r} y1={sy(t)} y2={sy(t)} style={{ stroke: 'var(--chart-grid)' }} />

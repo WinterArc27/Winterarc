@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { fmt, fmtDateLong, fmtDateTime, rpeLabel } from './lib';
+import { fmt, fmtDateLong, fmtDateTime, rpeLabel, getLocale } from './lib';
 import Avatar from './Avatar';
 import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleReaction, dayKey, weekStreak, addDays, fetchComments, addComment, deleteComment, photoUrls, uploadPhoto } from './socialData';
 import { fitJpeg } from './Avatar';
 import { confirmDialog } from './Confirm';
-import { exLabel } from './i18n';
+import { useI18n } from './i18n';
 
 // ---------- reakcje (ogień, mięsień) ----------
 export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
+  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const here = reactions.filter((r) => r.workout_id === workoutId && (r.workout_exercise_id || null) === weId);
 
@@ -28,7 +29,7 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
             key={r.kind}
             className={`react ${mine ? 'on' : ''}`}
             onClick={() => toggle(r.kind)}
-            aria-label={`${r.label}${mine ? ', kliknij by cofnąć' : ''}`}
+            aria-label={`${t(r.label)}${mine ? t(', kliknij by cofnąć') : ''}`}
             aria-pressed={mine}
           >
             <span aria-hidden="true">{r.emoji}</span>
@@ -42,6 +43,7 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
 
 // ---------- zdjęcie z prywatnego koszyka (link ważny godzinę) ----------
 export function Photo({ path, className = '' }) {
+  const { t } = useI18n();
   const [url, setUrl] = useState(null);
   const [big, setBig] = useState(false);
   useEffect(() => {
@@ -56,7 +58,7 @@ export function Photo({ path, className = '' }) {
     <img
       className={`post-photo ${big ? 'big' : ''} ${className}`}
       src={url}
-      alt="Zdjęcie"
+      alt={t('Zdjęcie')}
       loading="lazy"
       onClick={(e) => {
         e.stopPropagation();
@@ -71,6 +73,7 @@ export function Photo({ path, className = '' }) {
 // ---------- komentarze ----------
 // comments/setComments: wspólna lista (wszystkie komentarze z feedu albo z jednego treningu)
 export function Comments({ comments, setComments, workoutId, weId = null, ownerId, me, names, limit = 0 }) {
+  const { t } = useI18n();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -85,7 +88,7 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
     setErr('');
     const { data, error } = await addComment({ workoutId, weId, meId: me.id, body: text, photoPath });
     setBusy(false);
-    if (error) return setErr('Nie udało się dodać komentarza.');
+    if (error) return setErr(t('Nie udało się dodać komentarza.'));
     setComments([...comments, data]);
     setText('');
   }
@@ -103,12 +106,12 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
       await send(null, path);
     } catch {
       setBusy(false);
-      setErr('Nie udało się dodać zdjęcia.');
+      setErr(t('Nie udało się dodać zdjęcia.'));
     }
   }
 
   async function remove(c) {
-    if (!(await confirmDialog('Usunąć komentarz?', { ok: 'Usuń', danger: true }))) return;
+    if (!(await confirmDialog(t('Usunąć komentarz?'), { ok: t('Usuń'), danger: true }))) return;
     if (!(await deleteComment(c.id))) setComments(comments.filter((x) => x.id !== c.id));
   }
 
@@ -116,17 +119,17 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
     <div className="comments" onClick={(e) => e.stopPropagation()}>
       {limit > 0 && here.length > limit && !all && (
         <button className="linklike small mute-link" onClick={() => setAll(true)}>
-          Pokaż wszystkie komentarze ({here.length})
+          {t('Pokaż wszystkie komentarze ({n})', { n: here.length })}
         </button>
       )}
       {shown.map((c) => (
         <div className="comment" key={c.id}>
           <span style={{ minWidth: 0 }}>
-            <b>{c.user_id === me.id ? 'Ty' : names[c.user_id] || '?'}</b> {c.body}
+            <b>{c.user_id === me.id ? t('Ty') : names[c.user_id] || '?'}</b> {c.body}
             {c.photo_path && <Photo path={c.photo_path} className="in-comment" />}
           </span>
           {(c.user_id === me.id || ownerId === me.id) && (
-            <button className="x small-x" onClick={() => remove(c)} aria-label="Usuń komentarz">
+            <button className="x small-x" onClick={() => remove(c)} aria-label={t('Usuń komentarz')}>
               ×
             </button>
           )}
@@ -136,11 +139,11 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Dodaj komentarz…"
+          placeholder={t('Dodaj komentarz…')}
           maxLength={500}
-          aria-label="Treść komentarza"
+          aria-label={t('Treść komentarza')}
         />
-        <label className="btn small icon-btn" aria-label="Odpowiedz zdjęciem" title="Odpowiedz zdjęciem">
+        <label className="btn small icon-btn" aria-label={t('Odpowiedz zdjęciem')} title={t('Odpowiedz zdjęciem')}>
           📷
           <input
             type="file"
@@ -153,7 +156,7 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
           />
         </label>
         <button className="btn small primary" disabled={busy || !text.trim()}>
-          {busy ? '…' : 'Wyślij'}
+          {busy ? '…' : t('Wyślij')}
         </button>
       </form>
       {err && <p className="err">{err}</p>}
@@ -163,6 +166,7 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
 
 // ---------- serie ćwiczenia (używane w szczegółach i w feedzie) ----------
 export function ExerciseSets({ we, me }) {
+  const { t } = useI18n();
   return (
     <>
       {we.note && <p className="note-view">{we.note}</p>}
@@ -171,7 +175,7 @@ export function ExerciseSets({ we, me }) {
         .sort((a, b) => a.set_number - b.set_number)
         .map((s, i) => (
           <div className="detail-set" key={i}>
-            <span className={`setnum-mini ${s.is_warmup ? 'warm' : ''}`}>{s.is_warmup ? 'R' : s.set_number}</span>
+            <span className={`setnum-mini ${s.is_warmup ? 'warm' : ''}`}>{s.is_warmup ? t('R') : s.set_number}</span>
             <span>
               {fmt(s.weight_kg)} kg × {s.reps}
               <span className="mute">{rpeLabel(s.rpe, me.effortMode)}</span>
@@ -184,11 +188,12 @@ export function ExerciseSets({ we, me }) {
 
 // ---------- szczegóły treningu ----------
 export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, onPerson }) {
+  const { t, tp, exName } = useI18n();
   const [comments, setComments] = useState([]);
   useEffect(() => {
     fetchComments(w.id).then(setComments);
   }, [w.id]);
-  const who = w.user_id === me.id ? 'Ty' : names[w.user_id] || '?';
+  const who = w.user_id === me.id ? t('Ty') : names[w.user_id] || '?';
   const exercises = visibleExercises(w, me.id);
   const partial = !fullView(w, me.id);
   const sets = exercises.reduce((a, we) => a + (we.sets || []).filter((s) => !s.is_warmup).length, 0);
@@ -196,9 +201,9 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
   return (
     <div className="modal">
       <div className="modal-head">
-        <span>Trening</span>
+        <span>{t('Trening')}</span>
         <button className="btn small" onClick={onClose}>
-          Zamknij
+          {t('Zamknij')}
         </button>
       </div>
       <div className="modal-body">
@@ -221,22 +226,22 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
             </div>
             <div>
               <div className="stat">{exercises.length}</div>
-              <div className="mute small">ćwiczeń</div>
+              <div className="mute small">{tp(exercises.length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}</div>
             </div>
             <div>
               <div className="stat">{sets}</div>
-              <div className="mute small">serii</div>
+              <div className="mute small">{tp(sets, 'seria', 'serie', 'serii')}</div>
             </div>
             <div>
               <div className="stat">{fmt(visibleVolume(w, me.id), 0)}</div>
-              <div className="mute small">kg objętości</div>
+              <div className="mute small">{t('kg objętości')}</div>
             </div>
           </div>
           {!partial && w.photo_path && <Photo path={w.photo_path} />}
-          {partial && <div className="mute small">Udostępnione wybrane ćwiczenia z treningu</div>}
-          {!partial && w.visibility === 'selected' && <div className="mute small">Udostępniony wybranym osobom</div>}
+          {partial && <div className="mute small">{t('Udostępnione wybrane ćwiczenia z treningu')}</div>}
+          {!partial && w.visibility === 'selected' && <div className="mute small">{t('Udostępniony wybranym osobom')}</div>}
           {w.user_id === me.id && w.visibility === 'private' && (
-            <div className="mute small">Trening nieudostępniony{exercises.some((we) => we.shared_to_crew) ? ' (część ćwiczeń udostępniona)' : ''}</div>
+            <div className="mute small">{t('Trening nieudostępniony')}{exercises.some((we) => we.shared_to_crew) ? ` ${t('(część ćwiczeń udostępniona)')}` : ''}</div>
           )}
           <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} me={me} />
           {!partial && (
@@ -247,7 +252,7 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
         {exercises.map((we) => (
           <div className="card" key={we.id}>
             <div className="row between">
-              <b>{exLabel(we.exercises) || 'Ćwiczenie'}</b>
+              <b>{exName(we.exercises) || t('Ćwiczenie')}</b>
               <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} weId={we.id} me={me} compact />
             </div>
             <ExerciseSets we={we} me={me} />
@@ -273,6 +278,7 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
 // Pokazuje, kto trenował w które dni (liczy wszystkie treningi).
 // onDay(dzień, treningi tego dnia) po kliknięciu w dzień.
 export function Calendar({ workouts, profiles, me, onlyUser = null, onDay }) {
+  const { t } = useI18n();
   const [offset, setOffset] = useState(0);
   const now = new Date();
   const month = new Date(now.getFullYear(), now.getMonth() + offset, 1);
@@ -307,20 +313,20 @@ export function Calendar({ workouts, profiles, me, onlyUser = null, onDay }) {
   return (
     <div className="card cal">
       <div className="row between" style={{ marginBottom: 8 }}>
-        <button className="btn small" onClick={() => setOffset(offset - 1)} aria-label="Poprzedni miesiąc">
+        <button className="btn small" onClick={() => setOffset(offset - 1)} aria-label={t('Poprzedni miesiąc')}>
           ‹
         </button>
         <b style={{ textTransform: 'capitalize' }}>
-          {month.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}
+          {month.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })}
         </b>
-        <button className="btn small" onClick={() => setOffset(offset + 1)} disabled={offset >= 0} aria-label="Następny miesiąc">
+        <button className="btn small" onClick={() => setOffset(offset + 1)} disabled={offset >= 0} aria-label={t('Następny miesiąc')}>
           ›
         </button>
       </div>
       <div className="cal-grid">
         {['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'].map((d) => (
           <div key={d} className="cal-head">
-            {d}
+            {t(d)}
           </div>
         ))}
         {shown.map((d) => {
@@ -334,7 +340,7 @@ export function Calendar({ workouts, profiles, me, onlyUser = null, onDay }) {
               className={`cal-day ${inMonth ? '' : 'out'} ${k === today ? 'today' : ''} ${list.length ? 'has' : ''}`}
               onClick={() => list.length && onDay && onDay(d, list)}
               disabled={!list.length}
-              aria-label={`${d.getDate()}: ${list.length ? `${users.length} os.` : 'brak treningów'}`}
+              aria-label={`${d.getDate()}: ${list.length ? t('{n} os.', { n: users.length }) : t('brak treningów')}`}
             >
               <span className="cal-num">{d.getDate()}</span>
               <span className="cal-dots">
@@ -357,11 +363,12 @@ export function Calendar({ workouts, profiles, me, onlyUser = null, onDay }) {
 
 // lista treningów z wybranego dnia (po kliknięciu w kalendarz)
 export function DayList({ day, list, names, me, onOpen, onClose }) {
+  const { t } = useI18n();
   return (
     <div className="card">
       <div className="row between">
         <b>{fmtDateLong(day.toISOString())}</b>
-        <button className="x" onClick={onClose} aria-label="Zamknij">
+        <button className="x" onClick={onClose} aria-label={t('Zamknij')}>
           ×
         </button>
       </div>
@@ -369,9 +376,9 @@ export function DayList({ day, list, names, me, onOpen, onClose }) {
         const visible = canSee(w, me.id);
         return (
           <button className="list-item" key={w.id} onClick={() => visible && onOpen(w)} disabled={!visible}>
-            <span>{w.user_id === me.id ? 'Ty' : names[w.user_id] || '?'}</span>
+            <span>{w.user_id === me.id ? t('Ty') : names[w.user_id] || '?'}</span>
             <span className="mute small">
-              {visible ? `${(w.workout_exercises || []).length} ćw. · ${w.duration_min || '–'} min ›` : 'nieudostępniony'}
+              {visible ? t('{n} ćw. · {d} min ›', { n: (w.workout_exercises || []).length, d: w.duration_min || '–' }) : t('nieudostępniony')}
             </span>
           </button>
         );
@@ -382,6 +389,7 @@ export function DayList({ day, list, names, me, onOpen, onClose }) {
 
 // ---------- profil osoby z ekipy ----------
 export function PersonView({ userId, workouts, profiles, me, reactions, setReactions, onClose }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(null);
   const [day, setDay] = useState(null);
   const names = Object.fromEntries(profiles.map((p) => [p.id, p.name]));
@@ -402,38 +410,38 @@ export function PersonView({ userId, workouts, profiles, me, reactions, setReact
       <div className="modal-head">
         <span className="who">
           <Avatar profile={p} size={40} />
-          {userId === me.id ? 'Ty' : p?.name || '?'}
+          {userId === me.id ? t('Ty') : p?.name || '?'}
         </span>
         <button className="btn small" onClick={onClose}>
-          Zamknij
+          {t('Zamknij')}
         </button>
       </div>
       <div className="modal-body">
         <div className="card detail-stats">
           <div>
             <div className="stat">{streak}</div>
-            <div className="mute small">tyg. z rzędu</div>
+            <div className="mute small">{t('tyg. z rzędu')}</div>
           </div>
           <div>
             <div className="stat">{monthCount}</div>
-            <div className="mute small">treningów w tym mies.</div>
+            <div className="mute small">{t('treningów w tym mies.')}</div>
           </div>
           <div>
             <div className="stat">{theirs.length}</div>
-            <div className="mute small">wszystkich</div>
+            <div className="mute small">{t('wszystkich')}</div>
           </div>
         </div>
 
         <Calendar workouts={workouts} profiles={profiles} me={me} onlyUser={userId} onDay={(d, list) => setDay({ d, list })} />
         {day && <DayList day={day.d} list={day.list} names={names} me={me} onOpen={setOpen} onClose={() => setDay(null)} />}
 
-        <div className="section-title">Treningi</div>
-        {visible.length === 0 && <p className="mute">Brak udostępnionych treningów.</p>}
+        <div className="section-title">{t('Treningi')}</div>
+        {visible.length === 0 && <p className="mute">{t('Brak udostępnionych treningów.')}</p>}
         {visible.slice(0, 20).map((w) => (
           <button className="list-item" key={w.id} onClick={() => setOpen(w)}>
             <span>
               {fmtDateLong(w.started_at)}
-              <span className="mute small"> · {(w.workout_exercises || []).length} ćw.</span>
+              <span className="mute small"> · {t('{n} ćw.', { n: (w.workout_exercises || []).length })}</span>
             </span>
             <span className="mute small">{fmt(visibleVolume(w, me.id), 0)} kg ›</span>
           </button>
@@ -446,6 +454,7 @@ export function PersonView({ userId, workouts, profiles, me, reactions, setReact
 // ---------- udostępnianie treningu (pole nad „Zakończ trening”) ----------
 // Bez odhaczenia trening nie jest udostępniany. Odhaczenie: cała ekipa albo wybrane osoby (z wyszukiwarką).
 export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDropPhoto }) {
+  const { t } = useI18n();
   const [q, setQ] = useState('');
   const others = profiles.filter((p) => p.id !== me.id);
   const { on, visibility, users } = value;
@@ -458,8 +467,8 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
       <label className="check-row">
         <input type="checkbox" checked={on} onChange={(e) => set({ on: e.target.checked })} />
         <span>
-          <b>Udostępnij trening</b>
-          <span className="mute small"> · {on ? 'pojawi się w feedzie Ekipy' : 'tylko dla Ciebie'}</span>
+          <b>{t('Udostępnij trening')}</b>
+          <span className="mute small"> · {on ? t('pojawi się w feedzie Ekipy') : t('tylko dla Ciebie')}</span>
         </span>
       </label>
 
@@ -467,14 +476,14 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
         <div className="photo-row">
           {photo ? (
             <div className="photo-pending">
-              {photo === 'saved' ? <span className="mute small">zdjęcie dodane wcześniej</span> : <img src={photo} alt="" />}
-              <button className="x" onClick={onDropPhoto} aria-label="Usuń zdjęcie treningu">
+              {photo === 'saved' ? <span className="mute small">{t('zdjęcie dodane wcześniej')}</span> : <img src={photo} alt="" />}
+              <button className="x" onClick={onDropPhoto} aria-label={t('Usuń zdjęcie treningu')}>
                 ×
               </button>
             </div>
           ) : (
             <label className="btn small">
-              📷 Dodaj zdjęcie do treningu
+              {t('📷 Dodaj zdjęcie do treningu')}
               <input
                 type="file"
                 accept="image/*"
@@ -492,18 +501,18 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
         <div style={{ marginTop: 10 }}>
           <div className="tabs">
             <button className={`chip ${visibility === 'crew' ? 'on' : ''}`} onClick={() => set({ visibility: 'crew' })}>
-              Cała ekipa
+              {t('Cała ekipa')}
             </button>
             <button className={`chip ${visibility === 'selected' ? 'on' : ''}`} onClick={() => set({ visibility: 'selected' })}>
-              Wybrane osoby{users.length ? ` (${users.length})` : ''}
+              {t('Wybrane osoby')}{users.length ? ` (${users.length})` : ''}
             </button>
           </div>
           {visibility === 'selected' && (
             <>
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Szukaj osoby…" aria-label="Szukaj osoby" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Szukaj osoby…')} aria-label={t('Szukaj osoby')} />
               <div style={{ marginTop: 8 }}>
-                {others.length === 0 && <p className="mute small">Nikogo jeszcze nie ma w ekipie.</p>}
-                {others.length > 0 && found.length === 0 && <p className="mute small">Nikogo takiego nie ma.</p>}
+                {others.length === 0 && <p className="mute small">{t('Nikogo jeszcze nie ma w ekipie.')}</p>}
+                {others.length > 0 && found.length === 0 && <p className="mute small">{t('Nikogo takiego nie ma.')}</p>}
                 {found.map((p) => (
                   <button key={p.id} className={`list-item ${users.includes(p.id) ? 'picked' : ''}`} onClick={() => toggleUser(p.id)}>
                     <span>{p.name}</span>
@@ -517,7 +526,7 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
       )}
       {!on && (
         <p className="mute small" style={{ margin: '6px 0 0' }}>
-          Pojedyncze ćwiczenie udostępnisz ekipie przez ⋯ przy ćwiczeniu. Rankingi i kalendarz liczą każdy trening.
+          {t('Pojedyncze ćwiczenie udostępnisz ekipie przez ⋯ przy ćwiczeniu. Rankingi i kalendarz liczą każdy trening.')}
         </p>
       )}
     </div>

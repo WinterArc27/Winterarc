@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { LEVELS } from './levels';
+import { tt } from './i18n';
 
 // Sylwetka z obrazków właściciela (public/body): pięć postaci od Nowicjusza do Boga, przód i tył.
 // Do każdej postaci jest mapa partii (*_map.png): kanał czerwony w mapie = numer partii.
@@ -104,7 +105,7 @@ export default function Figure({ level = 1, side = 'front', sex, levels, onPick,
       className={`fg-img ${onPick ? 'pickable' : ''} ${className}`}
       onClick={click}
       role="img"
-      aria-label={side === 'front' ? 'Sylwetka z przodu' : 'Sylwetka z tyłu'}
+      aria-label={tt(side === 'front' ? 'Sylwetka z przodu' : 'Sylwetka z tyłu')}
     />
   );
 }

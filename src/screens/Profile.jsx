@@ -12,6 +12,7 @@ import { useI18n } from '../i18n';
 
 // pole do wpisania własnego koloru HEX (np. #b6ff2e); zapisuje dopiero poprawny kod
 function HexInput({ value, onChange }) {
+  const { t } = useI18n();
   const [txt, setTxt] = useState(value.toUpperCase());
   useEffect(() => setTxt(value.toUpperCase()), [value]);
   return (
@@ -21,7 +22,7 @@ function HexInput({ value, onChange }) {
       maxLength={7}
       spellCheck={false}
       autoCapitalize="characters"
-      aria-label="Kod koloru HEX"
+      aria-label={t('Kod koloru HEX')}
       onChange={(e) => {
         const v = e.target.value.trim();
         setTxt(v);
@@ -71,13 +72,13 @@ export default function Profile({ me, profile, onSaved }) {
       if (old) await supabase.storage.from('avatars').remove([old]); // stare zdjęcie, błąd nie przeszkadza
       onSaved();
     } catch (err) {
-      setMsg('Błąd zdjęcia: ' + (err.message || 'nie udało się wgrać'));
+      setMsg(tr('Błąd zdjęcia: {m}', { m: err.message || tr('nie udało się wgrać') }));
     }
     setUploading(false);
   }
 
   async function removeAvatar() {
-    if (!(await confirmDialog('Usunąć zdjęcie profilowe?', { ok: 'Usuń', danger: true }))) return;
+    if (!(await confirmDialog(tr('Usunąć zdjęcie profilowe?'), { ok: tr('Usuń'), danger: true }))) return;
     const old = profile?.avatar_url?.split('/avatars/')[1];
     await supabase.from('profiles').update({ avatar_url: null }).eq('id', me.id);
     if (old) await supabase.storage.from('avatars').remove([old]);
@@ -149,22 +150,23 @@ export default function Profile({ me, profile, onSaved }) {
     setMsg('');
     const kg = patch.body_weight_kg;
     const { error } = await supabase.from('profiles').update(patch).eq('id', me.id);
-    if (error) return setMsg('Błąd: ' + error.message);
+    if (error) return setMsg(tr('Błąd: {m}', { m: error.message }));
     // nowa waga z Profilu trafia też do dziennika wagi (wpis z dzisiejszym dniem)
     if (kg > 0 && Number(profile?.body_weight_kg) !== kg) {
       const d = new Date();
       const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       await supabase.from('body_weights').upsert({ user_id: me.id, day, weight_kg: kg }, { onConflict: 'user_id,day' });
     }
-    setMsg('Zapisano.');
+    setMsg(tr('Zapisano.'));
     onSaved();
   }
   useEffect(() => {
-    if (msg !== 'Zapisano.') return;
+    if (msg !== tr('Zapisano.')) return;
     const t = setTimeout(() => setMsg(''), 1500);
     return () => clearTimeout(t);
   }, [msg]);
 
+  const isErr = msg.startsWith(tr('Błąd'));
   const names = data ? Object.fromEntries(data.profiles.map((p) => [p.id, p.name])) : {};
 
   if (data && person) {
@@ -200,38 +202,38 @@ export default function Profile({ me, profile, onSaved }) {
   return (
     <>
       <form onSubmit={(e) => e.preventDefault()}>
-        <div className="section-title">Konto</div>
+        <div className="section-title">{tr('Konto')}</div>
         <div className="card">
         <div className="avatar-edit">
           <Avatar profile={profile} size={72} />
           <div>
             <label className="btn small">
-              {uploading ? 'Wgrywam…' : profile?.avatar_url ? 'Zmień zdjęcie' : 'Dodaj zdjęcie'}
+              {uploading ? tr('Wgrywam…') : profile?.avatar_url ? tr('Zmień zdjęcie') : tr('Dodaj zdjęcie')}
               <input type="file" accept="image/*" onChange={uploadAvatar} disabled={uploading} hidden />
             </label>
             {profile?.avatar_url && (
               <button type="button" className="linklike small" style={{ marginLeft: 10 }} onClick={removeAvatar}>
-                usuń
+                {tr('usuń')}
               </button>
             )}
             <div className="mute small" style={{ marginTop: 6 }}>
-              Widoczne dla ekipy.
+              {tr('Widoczne dla ekipy.')}
             </div>
           </div>
         </div>
         <label className="field">
-          Imię lub ksywka
+          {tr('Imię lub ksywka')}
           <input value={name} onChange={(e) => setName(e.target.value)} required />
         </label>
         <label className="field">
-          Masa ciała (kg), potrzebna do rankingu siły
-          <input inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="np. 82,5" />
+          {tr('Masa ciała (kg), potrzebna do rankingu siły')}
+          <input inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder={tr('np. 82,5')} />
         </label>
         <p className="mute small" style={{ marginTop: 0 }}>
-          Twoja waga nie jest nigdzie wyświetlana innym, służy tylko do wyliczenia rankingu.
+          {tr('Twoja waga nie jest nigdzie wyświetlana innym, służy tylko do wyliczenia rankingu.')}
         </p>
         <div className="field">
-          Płeć (do wyrównania rankingów)
+          {tr('Płeć (do wyrównania rankingów)')}
           <div className="tabs" style={{ marginTop: 6 }}>
             {[
               ['m', 'Mężczyzna'],
@@ -239,65 +241,63 @@ export default function Profile({ me, profile, onSaved }) {
               ['', 'Nie podaję'],
             ].map(([k, label]) => (
               <button type="button" key={k || 'none'} className={`chip ${sex === k ? 'on' : ''}`} onClick={() => setSex(k)}>
-                {label}
+                {tr(label)}
               </button>
             ))}
           </div>
         </div>
         <p className="mute small" style={{ marginTop: 0 }}>
-          Przy tej samej masie ciała kobietom trudniej zbudować siłę, najbardziej w klatce, barkach i ramionach, najmniej w
-          pośladkach. Dlatego w rankingach wyniki kobiet są mnożone zależnie od partii, żeby wszyscy rywalizowali uczciwie.
+          {tr('Przy tej samej masie ciała kobietom trudniej zbudować siłę, najbardziej w klatce, barkach i ramionach, najmniej w pośladkach. Dlatego w rankingach wyniki kobiet są mnożone zależnie od partii, żeby wszyscy rywalizowali uczciwie.')}
         </p>
         </div>
 
-        <div className="section-title">Trening</div>
+        <div className="section-title">{tr('Trening')}</div>
         <div className="card">
         <div className="field">
-          Jak wpisujesz wysiłek serii
+          {tr('Jak wpisujesz wysiłek serii')}
           <div className="tabs" style={{ marginTop: 6 }}>
             {[
               ['rpe', 'RPE (6–10)'],
               ['rir', 'RIR (0–4)'],
             ].map(([k, label]) => (
               <button type="button" key={k} className={`chip ${mode === k ? 'on' : ''}`} onClick={() => setMode(k)}>
-                {label}
+                {tr(label)}
               </button>
             ))}
           </div>
         </div>
         <div className="field">
-          Sposób wpisywania
+          {tr('Sposób wpisywania')}
           <div className="tabs" style={{ marginTop: 6 }}>
             {[
               ['select', 'Wybór z listy'],
               ['manual', 'Wpisuję ręcznie'],
             ].map(([k, label]) => (
               <button type="button" key={k} className={`chip ${effortInput === k ? 'on' : ''}`} onClick={() => setEffortInput(k)}>
-                {label}
+                {tr(label)}
               </button>
             ))}
           </div>
         </div>
         <p className="mute small" style={{ marginTop: 0 }}>
-          RPE: jak ciężka była seria (10 = do upadku). RIR: ile powtórzeń zostało w zapasie (0 = do upadku).
-          Strona przelicza jedno na drugie (RPE = 10 − RIR), więc rankingi liczą się tak samo dla wszystkich.
+          {tr('RPE: jak ciężka była seria (10 = do upadku). RIR: ile powtórzeń zostało w zapasie (0 = do upadku). Strona przelicza jedno na drugie (RPE = 10 − RIR), więc rankingi liczą się tak samo dla wszystkich.')}
         </p>
         <div className="field" style={{ marginBottom: 0 }}>
-          Odliczanie przerwy po odhaczeniu serii
+          {tr('Odliczanie przerwy po odhaczeniu serii')}
           <div className="tabs" style={{ marginTop: 6 }}>
             {[
               [true, 'Pokazuj'],
               [false, 'Nie pokazuj'],
             ].map(([k, label]) => (
               <button type="button" key={String(k)} className={`chip ${showRest === k ? 'on' : ''}`} onClick={() => setShowRest(k)}>
-                {label}
+                {tr(label)}
               </button>
             ))}
           </div>
         </div>
         </div>
 
-        <div className="section-title">Wygląd</div>
+        <div className="section-title">{tr('Wygląd')}</div>
         <div className="card">
         <div className="field">
           {tr('Język')}
@@ -311,7 +311,7 @@ export default function Profile({ me, profile, onSaved }) {
           </div>
         </div>
         <div className="field">
-          Motyw
+          {tr('Motyw')}
           <div className="tabs" style={{ marginTop: 6 }}>
             {[
               ['dark', 'Ciemny'],
@@ -319,13 +319,13 @@ export default function Profile({ me, profile, onSaved }) {
               ['system', 'Jak urządzenie'],
             ].map(([k, label]) => (
               <button type="button" key={k} className={`chip ${theme === k ? 'on' : ''}`} onClick={() => setTheme(k)}>
-                {label}
+                {tr(label)}
               </button>
             ))}
           </div>
         </div>
         <div className="field">
-          Kolor akcentu
+          {tr('Kolor akcentu')}
           <div className="swatches" style={{ marginTop: 6 }}>
             {ACCENT_PRESETS.map((c) => (
               <button
@@ -334,7 +334,7 @@ export default function Profile({ me, profile, onSaved }) {
                 className={`swatch ${accent.toLowerCase() === c ? 'on' : ''}`}
                 style={{ background: c }}
                 onClick={() => setAccent(c)}
-                aria-label={`Kolor ${c}`}
+                aria-label={tr('Kolor {c}', { c })}
                 aria-pressed={accent.toLowerCase() === c}
               />
             ))}
@@ -342,7 +342,7 @@ export default function Profile({ me, profile, onSaved }) {
               type="button"
               className={`swatch picker ${wheel ? 'on' : ''}`}
               onClick={() => setWheel(!wheel)}
-              aria-label="Własny kolor z koła barw"
+              aria-label={tr('Własny kolor z koła barw')}
               aria-expanded={wheel}
             />
           </div>
@@ -357,7 +357,7 @@ export default function Profile({ me, profile, onSaved }) {
               <>
                 {' · '}
                 <button type="button" className="linklike" onClick={() => setAccent(DEFAULT_ACCENT)}>
-                  przywróć domyślny
+                  {tr('przywróć domyślny')}
                 </button>
               </>
             )}
@@ -365,23 +365,24 @@ export default function Profile({ me, profile, onSaved }) {
         </div>
         </div>
         <p className="mute small" style={{ marginTop: 0 }}>
-          Zmiany zapisują się automatycznie.{msg && !msg.startsWith('Błąd') ? ` ${msg}` : ''}
+          {tr('Zmiany zapisują się automatycznie.')}
+          {msg && !isErr ? ` ${msg}` : ''}
         </p>
-        {msg.startsWith('Błąd') && <p className="err">{msg}</p>}
+        {isErr && <p className="err">{msg}</p>}
       </form>
 
       {data && !data.error && (
         <>
-          <div className="section-title">Ekipa</div>
+          <div className="section-title">{tr('Ekipa')}</div>
           {data.profiles.map((p) => {
             const n = weekStreak(data.workouts, p.id);
             return (
               <button key={p.id} className={`list-item ${p.id === me.id ? 'picked' : ''}`} onClick={() => setPerson(p.id)}>
                 <span className="who">
                   <Avatar profile={p} size={30} />
-                  {p.id === me.id ? `${p.name} (Ty)` : p.name}
+                  {p.id === me.id ? tr('{name} (Ty)', { name: p.name }) : p.name}
                 </span>
-                <span className="mute small">{n > 0 ? `🔥 ${n} tyg. ›` : '›'}</span>
+                <span className="mute small">{n > 0 ? `🔥 ${n} ${tr('tyg.')} ›` : '›'}</span>
               </button>
             );
           })}
@@ -389,11 +390,11 @@ export default function Profile({ me, profile, onSaved }) {
       )}
 
       <p className="mute small">
-        Sen i kroki dojdą w kolejnym etapie. Wskaźnik regeneracji też.
+        {tr('Sen i kroki dojdą w kolejnym etapie. Wskaźnik regeneracji też.')}
       </p>
 
       <button className="btn danger block" onClick={() => supabase.auth.signOut()}>
-        Wyloguj
+        {tr('Wyloguj')}
       </button>
     </>
   );

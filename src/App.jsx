@@ -137,18 +137,18 @@ export default function App() {
   };
 
   const startWorkout = async (items = []) => {
-    if (draft && items.length && !(await confirmDialog('Masz trwający trening. Zastąpić go?', { ok: 'Zastąp' }))) return;
+    if (draft && items.length && !(await confirmDialog(t('Masz trwający trening. Zastąpić go?'), { ok: t('Zastąp') }))) return;
     setDraft({ startedAt: Date.now(), items });
     setTab('trening');
   };
 
   const editWorkout = async (d) => {
-    if (draft && !(await confirmDialog('Masz trwający trening. Zastąpić go edycją zapisanego treningu?', { ok: 'Zastąp' }))) return;
+    if (draft && !(await confirmDialog(t('Masz trwający trening. Zastąpić go edycją zapisanego treningu?'), { ok: t('Zastąp') }))) return;
     setDraft({ ...d, orig: snap(d) });
     setTab('trening');
   };
 
-  if (session === undefined) return <div className="app center"><p className="mute">Ładuję…</p></div>;
+  if (session === undefined) return <div className="app center"><p className="mute">{t('Ładuję…')}</p></div>;
   if (!session) return <div className="app"><Auth /></div>;
 
   const me = {
@@ -210,9 +210,9 @@ export default function App() {
             />
           ) : (
             <div className="card center-text">
-              <p>Nie masz trwającego treningu.</p>
+              <p>{t('Nie masz trwającego treningu.')}</p>
               <button className="btn primary" onClick={() => startWorkout([])}>
-                Zacznij trening
+                {t('Zacznij trening')}
               </button>
             </div>
           ))}

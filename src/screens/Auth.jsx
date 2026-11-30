@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { supabase, setRemember, getRemember } from '../supabase';
+import { useI18n } from '../i18n';
 
 export default function Auth() {
+  const { t } = useI18n();
   const [remember, setRem] = useState(getRemember());
   const [mode, setMode] = useState('login');
   const [f, setF] = useState({ name: '', email: '', password: '', code: '' });
@@ -33,7 +35,7 @@ export default function Auth() {
       // zły kod zaproszenia kończy się błędem w bazie
       setErr(
         error.message.includes('Database error')
-          ? 'Nieprawidłowy kod zaproszenia.'
+          ? t('Nieprawidłowy kod zaproszenia.')
           : error.message
       );
     }
@@ -43,31 +45,31 @@ export default function Auth() {
     <div className="content" style={{ paddingTop: 48 }}>
       <h1 className="brand">BEYOND</h1>
       <p className="mute center-text" style={{ marginTop: 10 }}>
-        Treningi i progres ekipy.
+        {t('Treningi i progres ekipy.')}
       </p>
 
       <div className="tabs">
         <button className={`chip ${mode === 'login' ? 'on' : ''}`} onClick={() => setMode('login')}>
-          Logowanie
+          {t('Logowanie')}
         </button>
         <button className={`chip ${mode === 'signup' ? 'on' : ''}`} onClick={() => setMode('signup')}>
-          Rejestracja
+          {t('Rejestracja')}
         </button>
       </div>
 
       <form onSubmit={submit}>
         {mode === 'signup' && (
           <label className="field">
-            Imię lub ksywka (widoczne dla ekipy)
+            {t('Imię lub ksywka (widoczne dla ekipy)')}
             <input value={f.name} onChange={set('name')} required autoComplete="nickname" />
           </label>
         )}
         <label className="field">
-          E-mail
+          {t('E-mail')}
           <input type="email" value={f.email} onChange={set('email')} required autoComplete="email" />
         </label>
         <label className="field">
-          Hasło (min. 6 znaków)
+          {t('Hasło (min. 6 znaków)')}
           <input
             type="password"
             value={f.password}
@@ -79,7 +81,7 @@ export default function Auth() {
         </label>
         {mode === 'signup' && (
           <label className="field">
-            Kod zaproszenia (dostajesz go od właściciela)
+            {t('Kod zaproszenia (dostajesz go od właściciela)')}
             <input value={f.code} onChange={set('code')} required autoCapitalize="off" />
           </label>
         )}
@@ -90,11 +92,11 @@ export default function Auth() {
             onChange={(e) => setRem(e.target.checked)}
             style={{ width: 22, height: 22 }}
           />
-          Zapamiętaj mnie na tym urządzeniu
+          {t('Zapamiętaj mnie na tym urządzeniu')}
         </label>
         {err && <p className="err">{err}</p>}
         <button className="btn primary block" disabled={busy}>
-          {busy ? 'Chwila…' : mode === 'login' ? 'Zaloguj' : 'Załóż konto'}
+          {busy ? t('Chwila…') : mode === 'login' ? t('Zaloguj') : t('Załóż konto')}
         </button>
       </form>
     </div>

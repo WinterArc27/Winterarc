@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
-import { fmt, fmtDateLong, fmtDateTime, rpeLabel, sexFactor } from '../lib';
+import { fmt, fmtDateLong, fmtDateTime, rpeLabel, sexFactor, getLocale } from '../lib';
 import Chart from '../Chart';
 import Avatar from '../Avatar';
 import Select from '../Select';
 import { canSee, fullView, visibleExercises, visibleVolume, weekStart, addDays, weekTable, weekStreak, monthChallenge, challengeTable, fetchReactions, fetchComments } from '../socialData';
 import { Reactions, Comments, ExerciseSets, WorkoutDetail, Calendar, DayList, PersonView, Photo } from '../SocialUI';
-import { exLabel } from '../i18n';
+import { useI18n } from '../i18n';
 
 // Ekipa: feed z reakcjami, tydzień, kalendarz, porównanie i wyzwanie miesiąca.
 export default function Crew({ me }) {
+  const { t } = useI18n();
   const [data, setData] = useState(null);
   const [reactions, setReactions] = useState([]);
   const [comments, setComments] = useState([]);
@@ -23,8 +24,8 @@ export default function Crew({ me }) {
     fetchComments().then(setComments);
   }, []);
 
-  if (!data) return <p className="mute">Ładuję…</p>;
-  if (data.error) return <p className="err">Błąd: {data.error.message}</p>;
+  if (!data) return <p className="mute">{t('Ładuję…')}</p>;
+  if (data.error) return <p className="err">{t('Błąd:')} {data.error.message}</p>;
 
   const names = Object.fromEntries(data.profiles.map((p) => [p.id, p.name]));
   const shared = { me, names, reactions, setReactions };
@@ -60,11 +61,11 @@ export default function Crew({ me }) {
     <>
       <div className="tabs scroll">
         {[
-          ['feed', 'Aktywność'],
-          ['tydzien', 'Tydzień'],
-          ['kalendarz', 'Kalendarz'],
-          ['vs', 'Ja vs'],
-          ['wyzwanie', 'Wyzwanie'],
+          ['feed', t('Aktywność')],
+          ['tydzien', t('Tydzień')],
+          ['kalendarz', t('Kalendarz')],
+          ['vs', t('Ja vs')],
+          ['wyzwanie', t('Wyzwanie')],
         ].map(([k, label]) => (
           <button key={k} className={`chip ${view === k ? 'on' : ''}`} onClick={() => setView(k)}>
             {label}
@@ -85,6 +86,7 @@ export default function Crew({ me }) {
 
 // ---------- feed: udostępnione treningi z reakcjami ----------
 function Feed({ data, me, names, reactions, setReactions, comments, setComments, onOpen, onPerson }) {
+  const { t, exName } = useI18n();
   // rekordy: najlepszy szacowany max danej osoby w danym ćwiczeniu do tej pory
   const prsByWorkout = useMemo(() => {
     const best = {};
@@ -104,7 +106,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
     !(w.user_id === me.id && w.visibility === 'private' && !(w.workout_exercises || []).some((we) => we.shared_to_crew));
   const feed = [...data.workouts].reverse().filter(inFeed).slice(0, 30);
   const profilesById = Object.fromEntries(data.profiles.map((p) => [p.id, p]));
-  if (!feed.length) return <p className="mute">Nikt jeszcze nic nie udostępnił. Pierwszy trening wpada tutaj.</p>;
+  if (!feed.length) return <p className="mute">{t('Nikt jeszcze nic nie udostępnił. Pierwszy trening wpada tutaj.')}</p>;
 
   return feed.map((w) => {
     const partial = !fullView(w, me.id);
@@ -112,7 +114,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
     // Pokazujemy od razu całe ćwiczenie (serie, notatka), z reakcjami i komentarzami, bez wchodzenia.
     const exercisePost = partial || (w.user_id === me.id && w.visibility === 'private');
     const vis = visibleExercises(w, me.id).filter((we) => !exercisePost || we.shared_to_crew);
-    const exNames = vis.map((we) => exLabel(we.exercises)).filter(Boolean);
+    const exNames = vis.map((we) => exName(we.exercises)).filter(Boolean);
     const visIds = new Set(vis.map((we) => we.exercise_id));
     const prs = (prsByWorkout[w.id] || []).filter((s) => visIds.has(s.exercise_id));
     const cProps = { comments, setComments, ownerId: w.user_id, me, names, limit: 2 };
@@ -122,7 +124,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
         {w.user_id === me.id ? (
           <span className="who">
             <Avatar profile={profilesById[w.user_id]} size={30} />
-            <b>Ty</b>
+            <b>{t('Ty')}</b>
           </span>
         ) : (
           <button
@@ -145,15 +147,15 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
         <div className={`card ${w.user_id === me.id ? 'hot' : ''}`} key={w.id}>
           {head}
           <div className="mute small" style={{ marginTop: 2 }}>
-            {vis.length === 1 ? 'udostępnione ćwiczenie' : `udostępnione ćwiczenia (${vis.length})`}
+            {vis.length === 1 ? t('udostępnione ćwiczenie') : t('udostępnione ćwiczenia ({n})', { n: vis.length })}
           </div>
           {vis.map((we) => {
             const pr = prs.find((s) => s.exercise_id === we.exercise_id);
             return (
               <div className="feed-ex" key={we.id}>
                 <div className="row between">
-                  <b>{exLabel(we.exercises) || 'Ćwiczenie'}</b>
-                  {pr && <span className="badge">REKORD</span>}
+                  <b>{exName(we.exercises) || t('Ćwiczenie')}</b>
+                  {pr && <span className="badge">{t('REKORD')}</span>}
                 </div>
                 <ExerciseSets we={we} me={me} />
                 <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} weId={we.id} me={me} />
@@ -175,13 +177,13 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
             {exNames.length > 4 ? ` +${exNames.length - 4}` : ''}
           </div>
           <div className="mute small">
-            {w.duration_min ? `${w.duration_min} min · ` : ''}objętość {fmt(visibleVolume(w, me.id), 0)} kg
-            {w.visibility === 'selected' ? ' · dla wybranych' : ''} · <span className="open-hint">szczegóły ›</span>
+            {w.duration_min ? `${w.duration_min} min · ` : ''}{t('objętość')} {fmt(visibleVolume(w, me.id), 0)} kg
+            {w.visibility === 'selected' ? ` · ${t('dla wybranych')}` : ''} · <span className="open-hint">{t('szczegóły ›')}</span>
           </div>
           {prs.map((s, i) => (
             <div key={i} className="small" style={{ marginTop: 6 }}>
-              <span className="badge">REKORD</span>
-              {exLabel(s)}: {fmt(s.best.w)} kg × {s.best.r}
+              <span className="badge">{t('REKORD')}</span>
+              {exName(s)}: {fmt(s.best.w)} kg × {s.best.r}
               {rpeLabel(s.best.rpe, me.effortMode)}
             </div>
           ))}
@@ -196,6 +198,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
 
 // ---------- ranking tygodnia i serie tygodni ----------
 function Week({ data, me, onPerson }) {
+  const { t, tp } = useI18n();
   const [back, setBack] = useState(0);
   const start = addDays(weekStart(new Date()), -7 * back);
   const rows = weekTable(data.workouts, data.profiles, start);
@@ -206,14 +209,14 @@ function Week({ data, me, onPerson }) {
     .map((p) => ({ p, n: weekStreak(data.workouts, p.id) }))
     .filter((r) => r.n > 0)
     .sort((a, b) => b.n - a.n);
-  const label = `${start.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })} – ${addDays(start, 6).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}`;
+  const label = `${start.toLocaleDateString(getLocale(), { day: 'numeric', month: 'short' })} – ${addDays(start, 6).toLocaleDateString(getLocale(), { day: 'numeric', month: 'short' })}`;
 
   const Row = ({ i, p, right }) => (
     <button className={`list-item ${p.id === me.id ? 'picked' : ''}`} onClick={() => onPerson(p.id)}>
       <span className="row">
         <span className="rank-num small-rank">{i + 1}</span>
         <Avatar profile={p} size={28} />
-        {p.id === me.id ? 'Ty' : p.name}
+        {p.id === me.id ? t('Ty') : p.name}
       </span>
       <span className="mute small">{right}</span>
     </button>
@@ -222,11 +225,11 @@ function Week({ data, me, onPerson }) {
   return (
     <>
       <div className="row between" style={{ marginBottom: 6 }}>
-        <button className="btn small" onClick={() => setBack(back + 1)} aria-label="Poprzedni tydzień">
+        <button className="btn small" onClick={() => setBack(back + 1)} aria-label={t('Poprzedni tydzień')}>
           ‹
         </button>
-        <b>{back === 0 ? 'Ten tydzień' : back === 1 ? 'Poprzedni tydzień' : label}</b>
-        <button className="btn small" onClick={() => setBack(back - 1)} disabled={back === 0} aria-label="Następny tydzień">
+        <b>{back === 0 ? t('Ten tydzień') : back === 1 ? t('Poprzedni tydzień') : label}</b>
+        <button className="btn small" onClick={() => setBack(back - 1)} disabled={back === 0} aria-label={t('Następny tydzień')}>
           ›
         </button>
       </div>
@@ -234,33 +237,33 @@ function Week({ data, me, onPerson }) {
         {label}
       </p>
 
-      <div className="section-title">Najwięcej treningów</div>
-      {byCount.length === 0 && <p className="mute">W tym tygodniu jeszcze nikt nie trenował.</p>}
+      <div className="section-title">{t('Najwięcej treningów')}</div>
+      {byCount.length === 0 && <p className="mute">{t('W tym tygodniu jeszcze nikt nie trenował.')}</p>}
       {byCount.map((r, i) => (
-        <Row key={r.p.id} i={i} p={r.p} right={`${r.count} ${r.count === 1 ? 'trening' : 'treningi'}`} />
+        <Row key={r.p.id} i={i} p={r.p} right={`${r.count} ${tp(r.count, 'trening', 'treningi', 'treningów')}`} />
       ))}
 
-      <div className="section-title">Największa objętość</div>
-      {byVolume.length === 0 && <p className="mute">Brak serii roboczych w tym tygodniu.</p>}
+      <div className="section-title">{t('Największa objętość')}</div>
+      {byVolume.length === 0 && <p className="mute">{t('Brak serii roboczych w tym tygodniu.')}</p>}
       {byVolume.map((r, i) => (
         <Row
           key={r.p.id}
           i={i}
           p={r.p}
-          right={anyWomen && r.fair !== r.volume ? `${fmt(r.fair, 0)} pkt (${fmt(r.volume, 0)} kg)` : `${fmt(r.volume, 0)} kg`}
+          right={anyWomen && r.fair !== r.volume ? t('{a} pkt ({b} kg)', { a: fmt(r.fair, 0), b: fmt(r.volume, 0) }) : `${fmt(r.volume, 0)} kg`}
         />
       ))}
       {anyWomen && (
-        <p className="mute small">Objętość kobiet jest liczona z mnożnikiem płci (zależnym od partii), żeby ranking był uczciwy.</p>
+        <p className="mute small">{t('Objętość kobiet jest liczona z mnożnikiem płci (zależnym od partii), żeby ranking był uczciwy.')}</p>
       )}
 
-      <div className="section-title">Serie tygodni</div>
+      <div className="section-title">{t('Serie tygodni')}</div>
       <p className="mute small" style={{ marginTop: 0 }}>
-        Ile tygodni z rzędu ktoś zrobił choć jeden trening. Bieżący tydzień jeszcze trwa, więc nie przerywa serii.
+        {t('Ile tygodni z rzędu ktoś zrobił choć jeden trening. Bieżący tydzień jeszcze trwa, więc nie przerywa serii.')}
       </p>
-      {streaks.length === 0 && <p className="mute">Nikt jeszcze nie ma serii.</p>}
+      {streaks.length === 0 && <p className="mute">{t('Nikt jeszcze nie ma serii.')}</p>}
       {streaks.map((r, i) => (
-        <Row key={r.p.id} i={i} p={r.p} right={`🔥 ${r.n} tyg.`} />
+        <Row key={r.p.id} i={i} p={r.p} right={t('🔥 {n} tyg.', { n: r.n })} />
       ))}
     </>
   );
@@ -268,11 +271,12 @@ function Week({ data, me, onPerson }) {
 
 // ---------- kalendarz ekipy ----------
 function CrewCalendar({ data, me, names, onOpen }) {
+  const { t } = useI18n();
   const [day, setDay] = useState(null);
   return (
     <>
       <Calendar workouts={data.workouts} profiles={data.profiles} me={me} onDay={(d, list) => setDay({ d, list })} />
-      <p className="mute small">Literki to inicjały osób, które trenowały danego dnia. Kliknij dzień, żeby zobaczyć treningi.</p>
+      <p className="mute small">{t('Literki to inicjały osób, które trenowały danego dnia. Kliknij dzień, żeby zobaczyć treningi.')}</p>
       {day && <DayList day={day.d} list={day.list} names={names} me={me} onOpen={onOpen} onClose={() => setDay(null)} />}
     </>
   );
@@ -280,12 +284,13 @@ function CrewCalendar({ data, me, names, onOpen }) {
 
 // ---------- ja kontra znajomy ----------
 function Versus({ data, me }) {
+  const { t } = useI18n();
   const others = data.profiles.filter((p) => p.id !== me.id);
   const [uid, setUid] = useState(others[0]?.id || '');
   const [ex, setEx] = useState('');
   const sess = useMemo(() => sessions(data.workouts), [data]);
 
-  if (!others.length) return <p className="mute">Nie ma jeszcze z kim się porównać.</p>;
+  if (!others.length) return <p className="mute">{t('Nie ma jeszcze z kim się porównać.')}</p>;
 
   const mineNames = new Set(sess.filter((s) => s.user_id === me.id).map((s) => s.name));
   const theirNames = new Set(sess.filter((s) => s.user_id === uid).map((s) => s.name));
@@ -303,24 +308,24 @@ function Versus({ data, me }) {
   return (
     <>
       <div className="field">
-        Z kim się porównujesz
-        <Select value={uid} onChange={setUid} label="Z kim się porównujesz" options={others.map((p) => ({ value: p.id, label: p.name }))} />
+        {t('Z kim się porównujesz')}
+        <Select value={uid} onChange={setUid} label={t('Z kim się porównujesz')} options={others.map((p) => ({ value: p.id, label: p.name }))} />
       </div>
 
       {common.length === 0 ? (
-        <p className="mute">Nie macie jeszcze wspólnego ćwiczenia. Porównanie pojawi się, gdy oboje zrobicie to samo ćwiczenie.</p>
+        <p className="mute">{t('Nie macie jeszcze wspólnego ćwiczenia. Porównanie pojawi się, gdy oboje zrobicie to samo ćwiczenie.')}</p>
       ) : (
         <>
           <div className="field">
-            Ćwiczenie
-            <Select value={cur} onChange={setEx} label="Ćwiczenie" options={common} />
+            {t('Ćwiczenie')}
+            <Select value={cur} onChange={setEx} label={t('Ćwiczenie')} options={common} />
           </div>
           <p className="mute small" style={{ marginTop: 0 }}>
-            Szacowany max na jedno powtórzenie (z uwzględnieniem RPE/RIR).
+            {t('Szacowany max na jedno powtórzenie (z uwzględnieniem RPE/RIR).')}
           </p>
           <div className="vs-grid">
             {[
-              [me.id, 'Ty'],
+              [me.id, t('Ty')],
               [uid, other?.name || '?'],
             ].map(([u, label]) => (
               <div className="card" key={u}>
@@ -329,8 +334,8 @@ function Versus({ data, me }) {
                   <span className="stat small-stat">{fmt(best(u), 1)}</span>
                 </div>
                 <div className="mute small" style={{ marginBottom: 4 }}>
-                  najlepszy wynik, kg
-                  {mixed && ` · ${fmt(fair(u, u === me.id ? meP : other), 1)} pkt z wyrównaniem płci`}
+                  {t('najlepszy wynik, kg')}
+                  {mixed && ` · ${t('{n} pkt z wyrównaniem płci', { n: fmt(fair(u, u === me.id ? meP : other), 1) })}`}
                 </div>
                 <Chart pts={pts(u)} />
               </div>
@@ -344,6 +349,7 @@ function Versus({ data, me }) {
 
 // ---------- wyzwanie miesiąca ----------
 function Challenge({ data, me, onPerson }) {
+  const { t } = useI18n();
   const ch = monthChallenge();
   const table = challengeTable(data.workouts, data.profiles, ch);
   const daysLeft = Math.max(0, Math.ceil((ch.end - Date.now()) / 86400000));
@@ -353,32 +359,31 @@ function Challenge({ data, me, onPerson }) {
     <>
       <div className="card hot">
         <div className="mute small" style={{ textTransform: 'capitalize' }}>
-          {ch.start.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}
+          {ch.start.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })}
         </div>
-        <h3>{ch.title}</h3>
+        <h3>{t(ch.title)}</h3>
         <div className="mute small" style={{ marginTop: 4 }}>
-          {daysLeft <= 1 ? 'Ostatni dzień' : `Zostało ${daysLeft} dni (z dzisiejszym)`} · serie rozgrzewkowe się nie
-          liczą
+          {daysLeft <= 1 ? t('Ostatni dzień') : t('Zostało {n} dni (z dzisiejszym)', { n: daysLeft })} · {t('serie rozgrzewkowe się nie liczą')}
         </div>
       </div>
 
-      {!anyone && <p className="mute">Jeszcze nikt nie ma punktów. Zacznij pierwszy.</p>}
+      {!anyone && <p className="mute">{t('Jeszcze nikt nie ma punktów. Zacznij pierwszy.')}</p>}
       {table.map((r, i) => (
         <button key={r.p.id} className={`list-item ${r.p.id === me.id ? 'picked' : ''}`} onClick={() => onPerson(r.p.id)}>
           <span className="row">
             <span className="rank-num small-rank">{r.score > 0 ? i + 1 : '–'}</span>
             <Avatar profile={r.p} size={28} />
-            {r.p.id === me.id ? 'Ty' : r.p.name}
+            {r.p.id === me.id ? t('Ty') : r.p.name}
           </span>
           <span className="mute small">
-            {fmt(r.score, 0)} {ch.unit}
+            {fmt(r.score, 0)} {t(ch.unit)}
           </span>
         </button>
       ))}
       {['volume', 'reps'].includes(ch.metric) && data.profiles.some((p) => p.sex === 'k') && (
-        <p className="mute small">Wyniki kobiet liczone z mnożnikiem płci zależnym od partii mięśni.</p>
+        <p className="mute small">{t('Wyniki kobiet liczone z mnożnikiem płci zależnym od partii mięśni.')}</p>
       )}
-      <p className="mute small">Wyzwanie zmienia się automatycznie z początkiem każdego miesiąca.</p>
+      <p className="mute small">{t('Wyzwanie zmienia się automatycznie z początkiem każdego miesiąca.')}</p>
     </>
   );
 }

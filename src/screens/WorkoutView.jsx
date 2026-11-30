@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
-import { e1rm, fmt, rpeLabel, setLoad, tagRatio, effKg } from '../lib';
+import { e1rm, fmt, rpeLabel, setLoad, tagRatio, effKg, getLocale } from '../lib';
 import { useI18n, exLabel } from '../i18n';
 import { LEVELS, groupLevels, overallLevel } from '../levels';
 import { weightAt } from '../BodyMap';
 import Figure from '../Figure';
 
-const fmtDay = (iso) => new Date(iso).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+const fmtDay = (iso) => new Date(iso).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
 
 // najlepszy szacowany max ćwiczenia w jednym treningu (bez rozgrzewki)
 const bestE1rm = (we, bw) =>
@@ -15,7 +15,7 @@ const bestE1rm = (we, bw) =>
 // Szczegóły zapisanego treningu (klik w historii na Start): ludzik z siłą z tego treningu
 // (tylko zaangażowane partie), rekordy i ćwiczenia z seriami.
 export default function WorkoutView({ me, workoutId, onBack }) {
-  const { t, exName } = useI18n();
+  const { t, tp, exName, group } = useI18n();
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [reload, setReload] = useState(0);
@@ -49,10 +49,10 @@ export default function WorkoutView({ me, workoutId, onBack }) {
     const old = new Date(view.w.started_at);
     const [y, m, d] = day.split('-').map(Number);
     const next = new Date(y, m - 1, d, old.getHours(), old.getMinutes(), old.getSeconds());
-    if (next.getTime() > Date.now()) return setErr('Data nie może być z przyszłości.');
+    if (next.getTime() > Date.now()) return setErr(t('Data nie może być z przyszłości.'));
     setErr('');
     const { error } = await supabase.from('workouts').update({ started_at: next.toISOString() }).eq('id', view.w.id);
-    if (error) return setErr('Nie udało się zmienić daty: ' + error.message);
+    if (error) return setErr(t('Nie udało się zmienić daty:') + ' ' + error.message);
     setEditDate(false);
     setReload((n) => n + 1);
   }
@@ -102,19 +102,19 @@ export default function WorkoutView({ me, workoutId, onBack }) {
   return (
     <>
       <button className="btn small" onClick={onBack} style={{ marginBottom: 12 }}>
-        ‹ Wróć
+        {t('‹ Wróć')}
       </button>
       {err && <p className="err">{err}</p>}
-      {!data && <p className="mute">Ładuję…</p>}
-      {data && !view && <p className="mute">Nie znaleziono treningu.</p>}
+      {!data && <p className="mute">{t('Ładuję…')}</p>}
+      {data && !view && <p className="mute">{t('Nie znaleziono treningu.')}</p>}
       {view && (
         <>
-          <h2 className="wv-title">{view.w.name || view.groups.join(', ') || 'Trening'}</h2>
+          <h2 className="wv-title">{view.w.name || view.groups.map(group).join(', ') || t('Trening')}</h2>
           <div className="mute small wv-date">
             {fmtDay(view.w.started_at)}
-            {view.w.duration_min ? ` · ${view.w.duration_min} min` : ''}
+            {view.w.duration_min ? ` · ${view.w.duration_min} ${t('min')}` : ''}
             <button className="link-btn" onClick={() => setEditDate(!editDate)}>
-              {editDate ? 'Anuluj' : 'Zmień datę'}
+              {editDate ? t('Anuluj') : t('Zmień datę')}
             </button>
           </div>
           {editDate && (
@@ -124,17 +124,17 @@ export default function WorkoutView({ me, workoutId, onBack }) {
               defaultValue={dayValue(view.w.started_at)}
               max={dayValue(new Date().toISOString())}
               onChange={(e) => changeDate(e.target.value)}
-              aria-label="Nowa data treningu"
+              aria-label={t('Nowa data treningu')}
             />
           )}
           <div className="wv-stats">
             <span>{fmt(view.volume, 0)} kg</span>
-            <span>{view.reps} powt.</span>
-            <span>{view.sets} serii</span>
-            {view.prs.length > 0 && <span className="wv-pr">{view.prs.length} {view.prs.length === 1 ? 'rekord' : view.prs.length < 5 ? 'rekordy' : 'rekordów'}</span>}
+            <span>{view.reps} {t('powt.')}</span>
+            <span>{view.sets} {tp(view.sets, 'seria', 'serie', 'serii')}</span>
+            {view.prs.length > 0 && <span className="wv-pr">{view.prs.length} {view.prs.length === 1 ? t('rekord') : view.prs.length < 5 ? t('rekordy') : t('rekordów')}</span>}
           </div>
 
-          <div className="section-title">Siła w tym treningu</div>
+          <div className="section-title">{t('Siła w tym treningu')}</div>
           <div className="card">
             {view.bw ? (
               <>
@@ -152,7 +152,7 @@ export default function WorkoutView({ me, workoutId, onBack }) {
                     return (
                       <span key={g}>
                         <i style={{ background: l >= 0 ? LEVELS[l].color : 'var(--fill-4)' }} />
-                        {g}: {l >= 0 ? LEVELS[l].name : 'brak danych'}
+                        {group(g)}: {l >= 0 ? t(LEVELS[l].name) : t('brak danych')}
                       </span>
                     );
                   })}
@@ -160,14 +160,14 @@ export default function WorkoutView({ me, workoutId, onBack }) {
               </>
             ) : (
               <p className="mute small" style={{ margin: 0 }}>
-                Wpisz masę ciała w Profilu, żeby policzyć poziom.
+                {t('Wpisz masę ciała w Profilu, żeby policzyć poziom.')}
               </p>
             )}
           </div>
 
           {view.prs.length > 0 && (
             <>
-              <div className="section-title">Rekordy</div>
+              <div className="section-title">{t('Rekordy')}</div>
               {view.prs.map((p) => (
                 <div className="card wv-prow" key={p.name}>
                   <span className="wv-cup" aria-hidden="true">
@@ -177,7 +177,7 @@ export default function WorkoutView({ me, workoutId, onBack }) {
                   </span>
                   <div style={{ flex: 1 }}>
                     <b>{p.name}</b>
-                    <div className="wv-pr small">nowy rekord szac. maksa</div>
+                    <div className="wv-pr small">{t('nowy rekord szac. maksa')}</div>
                   </div>
                   <div className="right-text">
                     <b>{fmt(p.now, 1)} kg</b>

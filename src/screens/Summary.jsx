@@ -5,7 +5,7 @@ import { e1rm, fmt, fmtDateLong, rpeLabel, setLoad } from '../lib';
 import { LEVELS, exerciseScore, groupLevels, overallLevel, progressScore } from '../levels';
 import { weightAt } from '../BodyMap';
 import { volumeOfW } from '../socialData';
-import { exLabel } from '../i18n';
+import { useI18n, exLabel } from '../i18n';
 
 const WEEK = 7 * 864e5;
 
@@ -23,6 +23,7 @@ function bestSet(we, bw) {
 // Podsumowanie po zakończeniu treningu: każde ćwiczenie w skali 0-100 (jak ludzik)
 // i zmiana względem poprzedniego tygodnia (a jak wtedy go nie było: względem ostatniego razu).
 export default function Summary({ me, workoutId, onClose }) {
+  const { t, tp } = useI18n();
   const [data, setData] = useState(null);
   const [weights, setWeights] = useState([]);
 
@@ -50,17 +51,16 @@ export default function Summary({ me, workoutId, onClose }) {
       .sort((a, b) => a.position - b.position)
       .map((we) => {
         const name = we.exercises?.name;
-        const label = exLabel(we.exercises);
         const group = we.exercises?.muscle_group;
         const best = bestSet(we, bwAt(t0));
         const score = best ? exerciseScore(best.e1rm, name, group, bwAt(t0), sex) : null;
         // poprzedni tydzień: najlepszy wynik tego ćwiczenia z 7 dni przed tym treningiem
         let prev = null;
-        let prevLabel = 'tydzień temu';
+        let prevIso = null;
         const same = before.filter((x) => (x.workout_exercises || []).some((e) => e.exercise_id === we.exercise_id));
         const lastWeek = same.filter((x) => t0 - new Date(x.started_at).getTime() <= WEEK);
         const pool = lastWeek.length ? lastWeek : same.slice(-1);
-        if (!lastWeek.length && pool.length) prevLabel = `ostatnio (${fmtDateLong(pool[0].started_at)})`;
+        if (!lastWeek.length && pool.length) prevIso = pool[0].started_at;
         for (const x of pool) {
           for (const e of x.workout_exercises || []) {
             if (e.exercise_id !== we.exercise_id) continue;
@@ -69,7 +69,7 @@ export default function Summary({ me, workoutId, onClose }) {
             if (sc !== null && (prev === null || sc > prev)) prev = sc;
           }
         }
-        return { we, name, label, best, score, prev, prevLabel, hasPrev: pool.length > 0 };
+        return { we, name, best, score, prev, prevIso, hasPrev: pool.length > 0 };
       });
 
     const lvBefore = groupLevels(before, me.id, bwAt, sex);
@@ -86,13 +86,13 @@ export default function Summary({ me, workoutId, onClose }) {
     };
   }, [data, weights, workoutId, me.id]);
 
-  if (!view) return <p className="mute">Liczę podsumowanie…</p>;
+  if (!view) return <p className="mute">{t('Liczę podsumowanie…')}</p>;
   if (view.missing)
     return (
       <div className="card center-text">
-        <p>Trening zakończony.</p>
+        <p>{t('Trening zakończony.')}</p>
         <button className="btn primary" onClick={onClose}>
-          Gotowe
+          {t('Gotowe')}
         </button>
       </div>
     );
@@ -100,7 +100,7 @@ export default function Summary({ me, workoutId, onClose }) {
   const dBody = view.scoreBefore !== null && view.scoreAfter !== null ? view.scoreAfter - view.scoreBefore : null;
   const Delta = ({ d }) =>
     d === null ? (
-      <span className="mute small">nowe</span>
+      <span className="mute small">{t('nowe')}</span>
     ) : (
       <span className={`delta ${d > 0 ? 'up' : d < 0 ? 'down' : 'mute'}`}>{d > 0 ? `+${d}` : d < 0 ? `${d}` : '±0'}</span>
     );
@@ -109,57 +109,57 @@ export default function Summary({ me, workoutId, onClose }) {
     <>
       <div className="card hot center-text">
         <div className="lvl-name" style={{ color: 'var(--accent-text)', margin: '4px 0' }}>
-          Trening zakończony
+          {t('Trening zakończony')}
         </div>
         {view.w.name && <div className="wo-title">{view.w.name}</div>}
         <div className="mute small">{fmtDateLong(view.w.started_at)}</div>
         <div className="detail-stats">
           <div>
             <div className="stat">{view.w.duration_min || '–'}</div>
-            <div className="mute small">min</div>
+            <div className="mute small">{t('min')}</div>
           </div>
           <div>
             <div className="stat">{view.rows.length}</div>
-            <div className="mute small">ćwiczeń</div>
+            <div className="mute small">{tp(view.rows.length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}</div>
           </div>
           <div>
             <div className="stat">{view.sets}</div>
-            <div className="mute small">serii</div>
+            <div className="mute small">{tp(view.sets, 'seria', 'serie', 'serii')}</div>
           </div>
           <div>
             <div className="stat">{fmt(view.volume, 0)}</div>
-            <div className="mute small">kg objętości</div>
+            <div className="mute small">{t('kg objętości')}</div>
           </div>
         </div>
         {view.scoreAfter !== null && (
           <div className="sum-body">
-            <span className="mute small">Sylwetka</span>
+            <span className="mute small">{t('Sylwetka')}</span>
             <b
               className="lvl-tag"
               style={view.lvAfter >= 0 ? { background: LEVELS[view.lvAfter].color, color: LEVELS[view.lvAfter].ink } : {}}
             >
-              {view.lvAfter >= 0 ? LEVELS[view.lvAfter].name : ''} · {view.scoreAfter}/100
+              {view.lvAfter >= 0 ? t(LEVELS[view.lvAfter].name) : ''} · {view.scoreAfter}/100
             </b>
             {dBody !== null && <Delta d={dBody} />}
           </div>
         )}
       </div>
 
-      <div className="section-title">Wynik</div>
+      <div className="section-title">{t('Wynik')}</div>
       {view.rows.map((r) => (
         <div className="card sum-row" key={r.we.id}>
           <div style={{ minWidth: 0 }}>
-            <b>{r.label || r.name}</b>
+            <b>{exLabel(r.we.exercises) || r.name}</b>
             <div className="mute small">
               {r.best ? (
                 <>
-                  najlepiej {fmt(r.best.w)} kg × {r.best.r}
+                  {t('najlepiej')} {fmt(r.best.w)} kg × {r.best.r}
                   {rpeLabel(r.best.rpe, me.effortMode)}
                 </>
               ) : (
-                'bez ciężaru'
+                t('bez ciężaru')
               )}
-              {r.hasPrev && r.prev !== null && ` · ${r.prevLabel}: ${r.prev}`}
+              {r.hasPrev && r.prev !== null && ` · ${r.prevIso ? t('ostatnio ({date})', { date: fmtDateLong(r.prevIso) }) : t('tydzień temu')}: ${r.prev}`}
             </div>
           </div>
           <div className="sum-score">
@@ -170,7 +170,7 @@ export default function Summary({ me, workoutId, onClose }) {
       ))}
 
       <button className="btn primary block" onClick={onClose} style={{ marginTop: 10 }}>
-        Gotowe
+        {t('Gotowe')}
       </button>
     </>
   );

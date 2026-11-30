@@ -3,6 +3,7 @@ import { LEVELS, BANDS, groupLevels, overallLevel, progressScore } from './level
 import { fmt } from './lib';
 import Figure from './Figure';
 import Info from './Info';
+import { useI18n, tt, exLabel } from './i18n';
 
 export const RANGES = [
   [1, '1 mies.'],
@@ -31,16 +32,16 @@ const Badge = ({ level }) => (
     className="lvl-tag"
     style={{ background: level >= 0 ? LEVELS[level].color : 'var(--fill-4)', color: level >= 0 ? LEVELS[level].ink : 'var(--text)' }}
   >
-    {level >= 0 ? LEVELS[level].name : 'brak danych'}
+    {level >= 0 ? tt(LEVELS[level].name) : tt('brak danych')}
   </span>
 );
 
-const monthsLabel = (m) => (m === 1 ? 'miesiąc' : m < 5 ? `${m} miesiące` : `${m} miesięcy`);
+const monthsLabel = (m) => (m === 1 ? tt('miesiąc') : tt('{m} mies.', { m }));
 
 // skala 0-100 z kropką; pięć odcinków w kolorach poziomów
 function Scale({ score }) {
   return (
-    <div className="scale" aria-label={`Wynik ${score ?? 0} na 100`}>
+    <div className="scale" aria-label={tt('Wynik {n} na 100', { n: score ?? 0 })}>
       <div className="scale-bar">
         {LEVELS.map((l, i) => (
           <i key={l.name} style={{ background: l.color, flex: `${BANDS[i + 1] - BANDS[i]} 1 0` }} />
@@ -60,6 +61,7 @@ function Scale({ score }) {
 // Widok główny: stan aktualny (najlepsze wyniki do dziś). Kliknięcie: porównanie
 // „Wcześniej → Teraz”, z suwakiem 1-12 miesięcy wstecz, przód albo tył.
 export default function BodyMap({ workouts, uid, person, weights, isMe, startCompare = false }) {
+  const { t, group } = useI18n();
   const [compare, setCompare] = useState(startCompare);
   const [months, setMonths] = useState(3);
   const [side, setSide] = useState('front');
@@ -80,9 +82,9 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
   if (!bwNow) {
     return (
       <div className="card">
-        <h3>Twoja sylwetka</h3>
+        <h3>{t('Twoja sylwetka')}</h3>
         <p className="mute small">
-          {isMe ? 'Wpisz masę ciała (Profil albo Masa ciała niżej), żeby policzyć poziom.' : 'Ta osoba nie ma wpisanej masy ciała.'}
+          {isMe ? t('Wpisz masę ciała (Profil albo Masa ciała niżej), żeby policzyć poziom.') : t('Ta osoba nie ma wpisanej masy ciała.')}
         </p>
       </div>
     );
@@ -91,7 +93,7 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
   if (!compare) {
     return (
       <div className="card">
-        <button className="fig-pair fig-btn" onClick={() => setCompare(true)} aria-label="Pokaż porównanie wcześniej i teraz">
+        <button className="fig-pair fig-btn" onClick={() => setCompare(true)} aria-label={t('Pokaż porównanie wcześniej i teraz')}>
           <div>
             <Figure sex={person?.sex} level={Math.max(0, lvNow)} side="front" levels={now} />
           </div>
@@ -101,12 +103,12 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
         </button>
         <div className="lvl-name">
           <span style={lvNow >= 0 ? { background: LEVELS[lvNow].color, color: LEVELS[lvNow].ink } : { color: 'var(--mute)' }}>
-            {lvNow >= 0 ? LEVELS[lvNow].name : 'Brak danych'}
+            {lvNow >= 0 ? t(LEVELS[lvNow].name) : t('Brak danych')}
           </span>
         </div>
         <Scale score={scoreNow} />
         <p className="mute small center-text" style={{ margin: '8px 0 0' }}>
-          Dotknij sylwetki, żeby zobaczyć postęp w czasie.
+          {t('Dotknij sylwetki, żeby zobaczyć postęp w czasie.')}
         </p>
       </div>
     );
@@ -119,14 +121,14 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
   return (
     <div className="card">
       <div className="row between">
-        <h3>Postęp</h3>
+        <h3>{t('Postęp')}</h3>
         <button className="btn small" onClick={() => setCompare(false)}>
-          Zamknij
+          {t('Zamknij')}
         </button>
       </div>
 
       <label className="field" style={{ marginTop: 8 }}>
-        Porównaj z: <b style={{ color: 'var(--text)' }}>{monthsLabel(months)} temu</b>
+        {t('Porównaj z:')} <b style={{ color: 'var(--text)' }}>{t('{m} temu', { m: monthsLabel(months) })}</b>
         <input
           type="range"
           className="slider"
@@ -135,26 +137,26 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
           step={1}
           value={months}
           onChange={(e) => setMonths(Number(e.target.value))}
-          aria-label="Ile miesięcy wstecz"
+          aria-label={t('Ile miesięcy wstecz')}
         />
         <span className="slider-ends">
-          <span>1 mies.</span>
-          <span>12 mies.</span>
+          <span>{t('1 mies.')}</span>
+          <span>{t('12 mies.')}</span>
         </span>
       </label>
 
       <div className="tabs">
         <button className={`chip ${side === 'front' ? 'on' : ''}`} onClick={() => setSide('front')}>
-          Przód
+          {t('Przód')}
         </button>
         <button className={`chip ${side === 'back' ? 'on' : ''}`} onClick={() => setSide('back')}>
-          Tył
+          {t('Tył')}
         </button>
       </div>
 
       <div className="fig-pair compare">
         <div>
-          <div className="lbl-top">Wcześniej</div>
+          <div className="lbl-top">{t('Wcześniej')}</div>
           <Figure sex={person?.sex} level={Math.max(0, lvThen)} side={side} levels={then} onPick={pick} picked={picked} />
           <div className="lbl">
             <Badge level={lvThen} />
@@ -165,7 +167,7 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
           →
         </div>
         <div>
-          <div className="lbl-top">Teraz</div>
+          <div className="lbl-top">{t('Teraz')}</div>
           <Figure sex={person?.sex} level={Math.max(0, lvNow)} side={side} levels={now} onPick={pick} picked={picked} />
           <div className="lbl">
             <Badge level={lvNow} />
@@ -176,24 +178,24 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
 
       {diff !== null && (
         <p className={`center-text small ${diff > 0 ? 'up' : diff < 0 ? 'down' : 'mute'}`} style={{ margin: '4px 0 0' }}>
-          {diff > 0 ? `+${diff} pkt postępu` : diff < 0 ? `${diff} pkt` : 'bez zmian'} w {monthsLabel(months)}
+          {diff > 0 ? t('+{n} pkt postępu', { n: diff }) : diff < 0 ? t('{n} pkt', { n: diff }) : t('bez zmian')} {t('w {m}', { m: monthsLabel(months) })}
         </p>
       )}
-      {scoreThen === null && <p className="center-text small mute" style={{ margin: '4px 0 0' }}>Brak treningów sprzed {monthsLabel(months)}.</p>}
+      {scoreThen === null && <p className="center-text small mute" style={{ margin: '4px 0 0' }}>{t('Brak treningów sprzed {m}.', { m: monthsLabel(months) })}</p>}
 
       {p ? (
         <div className="bm-info">
           <div className="row between">
-            <b>{picked}</b>
+            <b>{group(picked)}</b>
             <span className="row" style={{ gap: 4 }}>
               <Badge level={pThen.level} />→<Badge level={p.level} />
             </span>
           </div>
           <div className="mute small" style={{ marginTop: 4 }}>
-            {pThen.best ? `Wcześniej: ${fmt(pThen.ratio, 2)}× masy ciała` : 'Wcześniej: brak danych'}
+            {pThen.best ? t('Wcześniej: {v}× masy ciała', { v: fmt(pThen.ratio, 2) }) : t('Wcześniej: brak danych')}
             {' · '}
-            {p.best ? `teraz: ${fmt(p.ratio, 2)}× (${p.best.name}, szac. max ${fmt(p.best.e1rm, 1)} kg)` : 'teraz: brak danych'}
-            {p.best && p.nextAt ? ` · do poziomu ${LEVELS[p.level + 1].name}: ${fmt(p.nextAt, 2)}×` : ''}
+            {p.best ? t('teraz: {v}× ({name}, szac. max {e} kg)', { v: fmt(p.ratio, 2), name: exLabel(p.best), e: fmt(p.best.e1rm, 1) }) : t('teraz: brak danych')}
+            {p.best && p.nextAt ? ` · ${t('do poziomu {lvl}: {v}×', { lvl: t(LEVELS[p.level + 1].name), v: fmt(p.nextAt, 2) })}` : ''}
           </div>
           {p.best && (
             <div className="lvl-bar">
@@ -203,7 +205,7 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
         </div>
       ) : (
         <p className="mute small center-text" style={{ margin: '6px 0 0' }}>
-          Dotknij partii mięśni, żeby zobaczyć, jak się zmieniła.
+          {t('Dotknij partii mięśni, żeby zobaczyć, jak się zmieniła.')}
         </p>
       )}
 
@@ -211,17 +213,16 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
         {LEVELS.map((l) => (
           <span key={l.name}>
             <i style={{ background: l.color }} />
-            {l.name}
+            {t(l.name)}
           </span>
         ))}
         <span>
           <i style={{ background: 'var(--body-fill)' }} />
-          brak danych
+          {t('brak danych')}
         </span>
       </div>
-      <Info short="Kolor = siła partii względem wagi" style={{ marginTop: 8 }}>
-        Kolor partii to najlepszy szacowany max względem masy ciała (z RPE/RIR i płcią). Sylwetka pokazuje średni poziom wszystkich partii, a wynik
-        0–100 to ten sam średni poziom w skali punktowej. Progi są orientacyjne.
+      <Info short={t('Kolor = siła partii względem wagi')} style={{ marginTop: 8 }}>
+        {t('Kolor partii to najlepszy szacowany max względem masy ciała (z RPE/RIR i płcią). Sylwetka pokazuje średni poziom wszystkich partii, a wynik 0–100 to ten sam średni poziom w skali punktowej. Progi są orientacyjne.')}
       </Info>
     </div>
   );

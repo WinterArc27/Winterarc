@@ -861,6 +861,35 @@ label.field select {
   box-shadow: 0 0 0 1px var(--line);
 }
 
+.scale-names {
+  position: relative;
+  height: 30px;
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 13px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.scale-names span {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.scale-names span.row2 {
+  top: 15px;
+}
+
+.scale-names i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+}
+
 .scale-nums {
   display: flex;
   justify-content: space-between;

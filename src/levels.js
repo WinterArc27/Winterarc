@@ -1,4 +1,5 @@
 import { e1rm, sexFactor, setLoad, MUSCLES } from './lib';
+import { exFactor } from './standards';
 
 // Poziomy siły partii mięśni: od zielonego do czerwonego.
 // Kolory ustalone przez właściciela; ink = kolor napisu na tle danego poziomu.
@@ -10,30 +11,17 @@ export const LEVELS = [
   { name: 'Bóg', color: '#D6B66F', ink: '#111111' },
 ];
 
-// Progi: najlepszy szacowany max w partii ÷ masa ciała, od którego zaczyna się
-// kolejny poziom (Średniozaawansowany, Zaawansowany, Pro, Bóg).
-// Ustalone przez właściciela dla klatki (wyciskanie leżąc): Pro od 1,7, Bóg od 2,0; pozostałe partie
-// przeskalowane w tej samej proporcji co klatka (Średnio ×1,33, Zaaw. ×1,35, Pro ×1,36, Bóg ×1,25). Orientacyjne.
-// Wyniki kobiet są przed porównaniem mnożone przez wyrównanie płci (sexFactor).
-export const THRESHOLDS = {
-  Klatka: [1, 1.35, 1.7, 2], // wyciskanie leżąc
-  Plecy: [1.67, 2.36, 3.06, 3.44], // martwy ciąg
-  Barki: [0.6, 0.88, 1.16, 1.31], // wyciskanie żołnierskie
-  Biceps: [0.4, 0.61, 0.82, 0.94], // uginanie ze sztangą
-  Triceps: [0.8, 1.15, 1.5, 1.69], // wyciskanie wąsko / dipy z obciążeniem
-  Przedramiona: [0.33, 0.54, 0.75, 0.88],
-  Brzuch: [0.27, 0.47, 0.68, 0.88], // ćwiczenia z obciążeniem
-  Czworogłowe: [1.33, 1.89, 2.45, 2.88], // przysiad
-  'Dwugłowe uda': [1.2, 1.76, 2.31, 2.62], // martwy rumuński
-  Pośladki: [1.33, 2.03, 2.72, 3.25], // hip thrust
-  Łydki: [1.07, 1.62, 2.18, 2.5],
-};
+// Progi (ustalone przez właściciela dla wyciskania leżąc): od tego szacowanego maxa ÷ masa ciała
+// zaczyna się kolejny poziom (Średniozaawansowany, Zaawansowany, Pro, Bóg).
+// Każde inne ćwiczenie ma progi w proporcji z norm siły (src/standards.js): progi × mnożnik ćwiczenia.
+// Wyniki kobiet są przed porównaniem mnożone przez wyrównanie płci (sexFactor). Orientacyjne.
+export const BASE = [1, 1.35, 1.7, 2];
 
-// Ludzik i wynik 0–100 (decyzja właściciela): wyciąg liczy się jako 50% ciężaru, maszyna jako 70%,
-// wolny ciężar (sztanga, hantle, masa ciała) bez zmian. Najpierw dzielimy przez układ bloczków
-// (setLoad), potem ten mnożnik. Rekordy, wykresy i objętość zostają w prawdziwych kilogramach.
-export const EQUIP_FACTOR = { wyciąg: 0.5, maszyna: 0.7 };
-export const equipFactor = (equipment) => EQUIP_FACTOR[equipment] ?? 1;
+// progi danego ćwiczenia (null = ćwiczenie nie liczy się do ludzika)
+export function exThresholds(name, group) {
+  const f = exFactor(name, group);
+  return f ? BASE.map((v) => v * f) : null;
+}
 
 // Dla każdej partii: najlepszy wynik względem masy ciała, poziom i postęp do następnego.
 // from/to (ms): tylko treningi z tego okresu (np. ostatnie 3 miesiące albo wszystko przed nimi).
@@ -41,7 +29,7 @@ export const equipFactor = (equipment) => EQUIP_FACTOR[equipment] ?? 1;
 // była porównana z wagą z przeszłości.
 export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity, to = Infinity) {
   const bwAt = typeof bodyWeight === 'function' ? bodyWeight : () => bodyWeight;
-  const out = Object.fromEntries(MUSCLES.map((g) => [g, { g, ratio: 0, best: null, level: -1, next: 0 }]));
+  const out = Object.fromEntries(MUSCLES.map((g) => [g, { g, eq: 0, ratio: 0, f: 1, best: null, level: -1, next: 0 }]));
   if (!bodyWeight) return out;
   for (const w of workouts) {
     if (w.user_id !== userId) continue;
@@ -52,26 +40,31 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
     for (const we of w.workout_exercises || []) {
       const g = we.exercises?.muscle_group;
       if (!out[g]) continue;
+      const f = exFactor(we.exercises?.name, g);
+      if (!f) continue;
       for (const s of we.sets || []) {
         if (s.is_warmup) continue;
-        // wolny ciężar bez zmian; wyciąg/maszyna: ciężar ze stosu ÷ układ bloczków (setLoad)
+        // wyciąg/maszyna: ciężar ze stosu ÷ układ bloczków; masa ciała: + masa ciała (setLoad)
         const raw = e1rm(setLoad(s, we.exercises, bw), s.reps, s.rpe);
         if (!raw) continue;
-        const ratio = (raw * equipFactor(we.exercises?.equipment) * sexFactor(sex, we.exercises?.name, g)) / bw;
-        if (ratio > out[g].ratio) out[g] = { ...out[g], ratio, best: { name: we.exercises?.name, name_en: we.exercises?.name_en, e1rm: raw, date: w.started_at } };
+        const ratio = (raw * sexFactor(sex, we.exercises?.name, g)) / bw;
+        // porównanie między ćwiczeniami w skali wyciskania leżąc (ratio ÷ mnożnik ćwiczenia)
+        const eq = ratio / f;
+        if (eq > out[g].eq) out[g] = { ...out[g], eq, ratio, f, best: { name: we.exercises?.name, name_en: we.exercises?.name_en, e1rm: raw, date: w.started_at } };
       }
     }
   }
   for (const g of MUSCLES) {
     const o = out[g];
     if (!o.best) continue;
-    const t = THRESHOLDS[g];
+    const t = BASE;
     let lvl = 0;
-    while (lvl < t.length && o.ratio >= t[lvl]) lvl += 1;
+    while (lvl < t.length && o.eq >= t[lvl]) lvl += 1;
     o.level = lvl;
     // postęp w obrębie poziomu (0-1)
-    o.next = levelProgress(o.ratio, t, lvl);
-    o.nextAt = lvl >= t.length ? null : t[lvl];
+    o.next = levelProgress(o.eq, t, lvl);
+    // próg następnego poziomu dla najlepszego ćwiczenia (× masy ciała)
+    o.nextAt = lvl >= t.length ? null : t[lvl] * o.f;
   }
   return out;
 }
@@ -113,10 +106,11 @@ export function overallLevel(levels) {
 
 // wynik 0-100 dla jednej serii/ćwiczenia, w tej samej skali co ludzik
 // e1rmKg: szacowany max ćwiczenia (przy wyciągach/maszynach już po układzie bloczków)
-export function exerciseScore(e1rmKg, name, group, bodyWeight, sex, equipment) {
-  const t = THRESHOLDS[group];
-  if (!t || !bodyWeight || !e1rmKg) return null;
-  const ratio = (e1rmKg * equipFactor(equipment) * sexFactor(sex, name, group)) / bodyWeight;
+export function exerciseScore(e1rmKg, name, group, bodyWeight, sex) {
+  const f = exFactor(name, group);
+  const t = BASE;
+  if (!f || !bodyWeight || !e1rmKg) return null;
+  const ratio = (e1rmKg * sexFactor(sex, name, group)) / bodyWeight / f;
   let lvl = 0;
   while (lvl < t.length && ratio >= t[lvl]) lvl += 1;
   return Math.min(100, Math.floor(groupScore(lvl, levelProgress(ratio, t, lvl))));

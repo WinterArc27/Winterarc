@@ -48,6 +48,25 @@ function Scale({ score }) {
         ))}
         {score !== null && <span className="scale-dot" style={{ left: `${score}%` }} />}
       </div>
+      {/* nazwy poziomów pod odcinkami; na przemian w dwóch rzędach, bo Pro i Bóg są wąskie */}
+      <div className="scale-names">
+        {LEVELS.map((l, i) => {
+          const mid = (BANDS[i] + BANDS[i + 1]) / 2;
+          const last = i === LEVELS.length - 1;
+          // Zaawansowany kończy się na końcu swojego odcinka, żeby nie wchodził na Boga
+          const pos = last ? { right: 0 } : i === 2 ? { right: `${100 - BANDS[3]}%` } : { left: `${mid}%`, transform: 'translateX(-50%)' };
+          return (
+            <span
+              key={l.name}
+              className={i % 2 ? 'row2' : ''}
+              style={pos}
+            >
+              <i style={{ background: l.color }} />
+              {tt(l.name)}
+            </span>
+          );
+        })}
+      </div>
       <div className="scale-nums">
         <span>0</span>
         <b>{score ?? '–'}</b>

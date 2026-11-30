@@ -14,3 +14,6 @@ Uruchomienie z katalogu repozytorium (Python z numpy, scipy, scikit-image, Pillo
 
     python3 tools/mapy/assign.py public/body            # wszystkie
     python3 tools/mapy/assign.py public/body front3     # jeden
+
+Po każdej zmianie map uruchom też `python3 tools/mapy/hd.py`: robi wersje 3× większe w `public/body/hd/`
+(obrazek gładko powiększony i lekko wyostrzony, mapa z wygładzonymi granicami). Aplikacja wyświetla wersje HD.

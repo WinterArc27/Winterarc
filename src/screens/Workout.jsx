@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import Exercises from './Exercises';
-import { parseNum } from '../lib';
+import { parseNum, fmtDateLong, RPE_VALUES, effortText, effortName } from '../lib';
 
 const pad = (n) => String(n).padStart(2, '0');
 const mmss = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
 const REST_SECONDS = 90;
+
+// w szkicu trzymamy RPE (także gdy ktoś wybiera RIR); puste = brak
+const rpeValue = (v) => {
+  const n = Number(String(v ?? '').replace(',', '.'));
+  return String(v ?? '').trim() && n >= 6 && n <= 10 ? n : null;
+};
 
 const CheckIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -27,6 +33,8 @@ export default function Workout({ me, draft, setDraft, onDone }) {
   }, []);
 
   const items = draft.items;
+  const editing = Boolean(draft.editingId);
+  const mode = me.effortMode || 'rpe';
   const update = (next) => setDraft({ ...draft, items: next });
   const elapsed = Math.max(0, Math.floor((now - draft.startedAt) / 1000));
   const restLeft = rest ? Math.ceil((rest.end - now) / 1000) : 0;
@@ -34,7 +42,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
   // dodaje ćwiczenie i podpowiada serie z ostatniego razu
   async function addExercise(ex) {
     setPicking(false);
-    let sets = [{ weight: '', reps: '', warm: false, done: false }];
+    let sets = [{ weight: '', reps: '', rpe: '', warm: false, done: false }];
     const { data } = await supabase
       .from('workouts')
       .select('started_at,workout_exercises!inner(exercise_id,sets(set_number,weight_kg,reps,is_warmup))')
@@ -49,6 +57,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
         .map((s) => ({
           weight: String(s.weight_kg).replace('.', ','),
           reps: String(s.reps),
+          rpe: '', // RPE wpisuje się na bieżąco, nie podpowiadamy z ostatniego razu
           warm: s.is_warmup,
           done: false,
         }));
@@ -80,7 +89,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
       items.map((it, a) => {
         if (a !== i) return it;
         const prev = it.sets[it.sets.length - 1] || { weight: '', reps: '' };
-        return { ...it, sets: [...it.sets, { weight: prev.weight, reps: prev.reps, warm: false, done: false }] };
+        return { ...it, sets: [...it.sets, { weight: prev.weight, reps: prev.reps, rpe: '', warm: false, done: false }] };
       })
     );
 
@@ -97,6 +106,8 @@ export default function Workout({ me, draft, setDraft, onDone }) {
       setErr('Wpisz przynajmniej jedną serię z powtórzeniami.');
       return;
     }
+
+    if (editing) return saveEdit(valid);
 
     // serie wypełnione, ale bez ptaszka, mogą być tylko podpowiedzią z ostatniego treningu
     const filled = valid.flatMap((it) => it.sets);
@@ -136,6 +147,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
         set_number: n + 1,
         weight_kg: parseNum(s.weight),
         reps: Math.round(parseNum(s.reps)),
+        rpe: rpeValue(s.rpe),
         is_warmup: s.warm,
       }));
     });
@@ -143,6 +155,31 @@ export default function Workout({ me, draft, setDraft, onDone }) {
     if (e3) return fail(e3, w.id);
 
     setSaving(false);
+    onDone();
+  }
+
+  // edycja zapisanego treningu: podmiana ćwiczeń i serii w jednej transakcji (funkcja w bazie)
+  async function saveEdit(valid) {
+    setSaving(true);
+    setErr('');
+    const payload = valid.map((it) => ({
+      exercise_id: it.exercise.id,
+      sets: it.sets.map((s) => ({
+        weight_kg: parseNum(s.weight),
+        reps: Math.round(parseNum(s.reps)),
+        rpe: rpeValue(s.rpe),
+        is_warmup: s.warm,
+      })),
+    }));
+    const { error } = await supabase.rpc('replace_workout_sets', {
+      p_workout_id: draft.editingId,
+      p_items: payload,
+    });
+    setSaving(false);
+    if (error) {
+      setErr('Nie udało się zapisać zmian: ' + error.message);
+      return;
+    }
     onDone();
   }
 
@@ -154,15 +191,25 @@ export default function Workout({ me, draft, setDraft, onDone }) {
   }
 
   function cancel() {
-    if (window.confirm('Porzucić ten trening? Wpisane serie przepadną.')) onDone();
+    const text = editing
+      ? 'Porzucić zmiany? Zapisany trening zostanie bez zmian.'
+      : 'Porzucić ten trening? Wpisane serie przepadną.';
+    if (window.confirm(text)) onDone();
   }
 
   return (
     <>
-      <div className="clock">
-        <span className="mute">Czas treningu</span>
-        <span className="timer">{mmss(elapsed)}</span>
-      </div>
+      {editing ? (
+        <div className="clock">
+          <span className="mute">Edycja treningu</span>
+          <span className="small">{fmtDateLong(new Date(draft.startedAt).toISOString())}</span>
+        </div>
+      ) : (
+        <div className="clock">
+          <span className="mute">Czas treningu</span>
+          <span className="timer">{mmss(elapsed)}</span>
+        </div>
+      )}
 
       {items.length === 0 && (
         <div className="card center-text">
@@ -185,6 +232,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
             <span>Seria</span>
             <span>kg</span>
             <span>Powt.</span>
+            <span>{effortName(mode)}</span>
             <span />
             <span />
           </div>
@@ -210,6 +258,19 @@ export default function Workout({ me, draft, setDraft, onDone }) {
                 onChange={(e) => setField(i, j, 'reps', e.target.value)}
                 placeholder="0"
               />
+              <select
+                className={`rpe ${rpeValue(s.rpe) === null ? 'empty' : ''}`}
+                value={rpeValue(s.rpe) === null ? '' : String(rpeValue(s.rpe))}
+                onChange={(e) => setField(i, j, 'rpe', e.target.value)}
+                aria-label={`${effortName(mode)} serii`}
+              >
+                <option value="">–</option>
+                {RPE_VALUES.map((v) => (
+                  <option key={v} value={String(v)}>
+                    {effortText(v, mode)}
+                  </option>
+                ))}
+              </select>
               <button
                 className={`check ${s.done ? 'on' : ''}`}
                 onClick={() => toggleDone(i, j)}
@@ -236,10 +297,10 @@ export default function Workout({ me, draft, setDraft, onDone }) {
       {err && <p className="err">{err}</p>}
 
       <button className="btn primary block" onClick={finish} disabled={saving || items.length === 0}>
-        {saving ? 'Zapisuję…' : 'Zakończ trening'}
+        {saving ? 'Zapisuję…' : editing ? 'Zapisz zmiany' : 'Zakończ trening'}
       </button>
       <button className="btn danger block" onClick={cancel} style={{ marginTop: 8 }}>
-        Porzuć trening
+        {editing ? 'Anuluj edycję' : 'Porzuć trening'}
       </button>
 
       {rest && (

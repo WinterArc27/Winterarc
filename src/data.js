@@ -8,7 +8,7 @@ export async function fetchAll() {
     supabase
       .from('workouts')
       .select(
-        'id,user_id,started_at,duration_min,workout_exercises(position,exercise_id,exercises(name,muscle_group),sets(weight_kg,reps,is_warmup))'
+        'id,user_id,started_at,duration_min,workout_exercises(position,exercise_id,exercises(name,muscle_group),sets(weight_kg,reps,rpe,is_warmup))'
       )
       .order('started_at', { ascending: false })
       .limit(1000),
@@ -30,9 +30,9 @@ export function sessions(workouts) {
       let best = null;
       for (const s of we.sets || []) {
         if (s.is_warmup) continue;
-        const e = e1rm(s.weight_kg, s.reps);
+        const e = e1rm(s.weight_kg, s.reps, s.rpe);
         if (e > 0 && (!best || e > best.e1rm)) {
-          best = { e1rm: e, w: Number(s.weight_kg), r: s.reps };
+          best = { e1rm: e, w: Number(s.weight_kg), r: s.reps, rpe: s.rpe };
         }
       }
       if (best) {

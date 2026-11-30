@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
-import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate } from '../lib';
+import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel } from '../lib';
 import Chart from '../Chart';
 
 export default function Results({ me }) {
@@ -63,13 +63,13 @@ function Records({ sess, names, me }) {
             <div className="small" style={{ marginTop: 4 }}>
               Rekord ekipy:{' '}
               <span style={{ color: 'var(--lime)' }}>
-                {fmt(o.top.best.w)} kg × {o.top.best.r}
+                {fmt(o.top.best.w)} kg × {o.top.best.r}{rpeLabel(o.top.best.rpe, me.effortMode)}
               </span>{' '}
               · {names[o.top.user_id] || '?'}
             </div>
             {o.mine && o.mine.user_id !== o.top.user_id && (
               <div className="mute small">
-                Twój: {fmt(o.mine.best.w)} kg × {o.mine.best.r}
+                Twój: {fmt(o.mine.best.w)} kg × {o.mine.best.r}{rpeLabel(o.mine.best.rpe, me.effortMode)}
               </div>
             )}
           </div>
@@ -117,7 +117,9 @@ function Ranking({ sess, profiles, me }) {
     <>
       <p className="mute small" style={{ marginTop: 0 }}>
         Suma szacowanych maksów z wyciskania leżąc, przysiadu i martwego ciągu, podzielona przez masę
-        ciała. Strzałka porównuje z wynikiem sprzed 30 dni.
+        ciała. Max uwzględnia zapas powtórzeń (RIR, czyli 10 − RPE): liczy się jak zrobione powtórzenia,
+        tak samo dla osób wpisujących RPE i RIR.
+        Strzałka porównuje z wynikiem sprzed 30 dni.
       </p>
 
       {rows.length === 0 && (
@@ -213,7 +215,7 @@ function Progress({ sess, profiles, me }) {
               <div className="list-item" key={i}>
                 <span>{fmtDate(s.date)}</span>
                 <span>
-                  {fmt(s.best.w)} kg × {s.best.r}
+                  {fmt(s.best.w)} kg × {s.best.r}{rpeLabel(s.best.rpe, me.effortMode)}
                 </span>
               </div>
             ))}

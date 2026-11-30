@@ -26,13 +26,15 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 ## Co jest zrobione
 
 - Logowanie e-mail + hasło, rejestracja wymaga **kodu zaproszenia** (tabela `app_settings`, klucz `invite_code`), opcja Zapamiętaj mnie.
-- Zakładki: Start (wskaźnik regeneracji i ostatnie treningi z przyciskiem Powtórz), Wyniki (rekordy po partiach mięśni, ranking siły, wykresy progresu), Ćwiczenia, Ekipa (aktywność i rekordy), Profil (imię, masa ciała). Na środku paska zielony przycisk treningu.
-- Ekran treningu: serie z ptaszkiem, seria rozgrzewkowa (kliknięcie numeru), podpowiedzi z ostatniego razu, timer przerwy.
+- Zakładki: Start (wskaźnik regeneracji i ostatnie treningi z przyciskiem Powtórz), Wyniki (rekordy po partiach mięśni, ranking siły, wykresy progresu), Ćwiczenia, Ekipa (aktywność i rekordy), Profil (imię, masa ciała, wybór RPE/RIR). Na środku paska zielony przycisk treningu.
+- Ekran treningu: serie z ptaszkiem, seria rozgrzewkowa (kliknięcie numeru), RPE albo RIR z listy, podpowiedzi z ostatniego razu (bez RPE), timer przerwy.
+- Zapisane treningi można edytować i usuwać (Start → Edytuj / Usuń). Edycja idzie przez funkcję `replace_workout_sets` w bazie (jedna transakcja).
 - Baza ćwiczeń: 132 wspólne ćwiczenia w 11 partiach, własne ćwiczenia każdego.
 
 ## Ważne reguły obliczeń
 
-- **Szacowany max (1RM):** wzór Epleya, `ciężar * (1 + powtórzenia / 30)`. Serie rozgrzewkowe się nie liczą.
+- **Szacowany max (1RM):** wzór Epleya, `ciężar * (1 + powtórzenia / 30)`, gdzie powtórzenia = zrobione + zapas (RIR = 10 − RPE). Seria bez RPE liczy się jak RPE 10. Serie rozgrzewkowe się nie liczą.
+- **RPE i RIR:** w bazie (`sets.rpe`) zawsze RPE 6–10 co 0,5. Kto w profilu wybrał RIR (`profiles.effort_mode`), wpisuje 0–4, a aplikacja zapisuje 10 − RIR. Wyniki pokazują wysiłek w skali oglądającego.
 - **Ranking siły:** suma szacowanych maksów z wyciskania leżąc, przysiadu i martwego ciągu podzielona przez masę ciała. Strzałka porównuje z wynikiem sprzed 30 dni. Waga nie jest pokazywana innym.
 - **Regeneracja** (`src/screens/Recovery.jsx`): orientacyjny czas zależny od partii i liczby serii, ćwiczenia złożone obciążają też partie pomocnicze. To szacunek, nie nauka, i tak jest opisany w aplikacji.
 

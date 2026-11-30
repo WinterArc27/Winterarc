@@ -95,10 +95,16 @@ export default function App() {
     setTab('trening');
   };
 
+  const editWorkout = (d) => {
+    if (draft && !window.confirm('Masz trwający trening. Zastąpić go edycją zapisanego treningu?')) return;
+    setDraft(d);
+    setTab('trening');
+  };
+
   if (session === undefined) return <div className="app center"><p className="mute">Ładuję…</p></div>;
   if (!session) return <div className="app"><Auth /></div>;
 
-  const me = { id: session.user.id, name: profile?.name || '' };
+  const me = { id: session.user.id, name: profile?.name || '', effortMode: profile?.effort_mode || 'rpe' };
 
   return (
     <div className="app" style={{ '--photo': `url(/bg/${BG[tab]}.jpg)` }}>
@@ -116,6 +122,7 @@ export default function App() {
             draft={draft}
             onResume={() => setTab('trening')}
             onRepeat={(items) => startWorkout(items)}
+            onEdit={editWorkout}
           />
         )}
         {tab === 'wyniki' && <Results me={me} />}

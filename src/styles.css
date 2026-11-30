@@ -303,7 +303,8 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-label.field {
+label.field,
+div.field {
   display: block;
   margin-bottom: 12px;
   font-size: 14px;
@@ -396,7 +397,7 @@ label.field select {
 .set-head,
 .set-row {
   display: grid;
-  grid-template-columns: 40px 1fr 1fr 52px 26px;
+  grid-template-columns: 40px 1fr 1fr 0.8fr 52px 26px;
   gap: 8px;
   align-items: center;
 }
@@ -429,6 +430,29 @@ label.field select {
   font-size: 24px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+
+.set-row select.rpe {
+  height: 50px;
+  padding: 0 2px;
+  text-align: center;
+  text-align-last: center;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.set-row select.rpe.empty {
+  color: var(--mute);
+}
+
+.set-row.done select.rpe {
+  color: var(--lime);
+  border-color: transparent;
+  background: transparent;
 }
 
 .set-row.done input {

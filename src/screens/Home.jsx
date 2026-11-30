@@ -4,7 +4,8 @@ import { fmt, fmtDateLong } from '../lib';
 import Recovery from './Recovery';
 
 // zamienia zapisany trening na listę ćwiczeń do nowej sesji (z ciężarami z ostatniego razu)
-const toItems = (w) =>
+// edit = true: wczytuje trening do edycji (z RPE, serie oznaczone jako zrobione)
+const toItems = (w, edit = false) =>
   [...(w.workout_exercises || [])]
     .sort((a, b) => a.position - b.position)
     .map((we) => ({
@@ -14,24 +15,36 @@ const toItems = (w) =>
         .map((s) => ({
           weight: String(s.weight_kg).replace('.', ','),
           reps: String(s.reps),
+          rpe: edit && s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '',
           warm: s.is_warmup,
+          done: edit,
         })),
     }));
 
-export default function Home({ me, draft, onResume, onRepeat }) {
+export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
   const [list, setList] = useState(null);
+  const [reload, setReload] = useState(0);
+  const [err, setErr] = useState('');
+
+  async function remove(w) {
+    if (!window.confirm(`Usunąć trening z ${fmtDateLong(w.started_at)}? Tego nie da się cofnąć.`)) return;
+    setErr('');
+    const { error } = await supabase.from('workouts').delete().eq('id', w.id);
+    if (error) setErr('Nie udało się usunąć: ' + error.message);
+    else setReload((n) => n + 1);
+  }
 
   useEffect(() => {
     supabase
       .from('workouts')
       .select(
-        'id,started_at,duration_min,workout_exercises(position,exercise_id,exercises(id,name,muscle_group),sets(set_number,weight_kg,reps,is_warmup))'
+        'id,started_at,duration_min,workout_exercises(position,exercise_id,exercises(id,name,muscle_group),sets(set_number,weight_kg,reps,rpe,is_warmup))'
       )
       .eq('user_id', me.id)
       .order('started_at', { ascending: false })
       .limit(8)
       .then(({ data, error }) => setList(error ? [] : data));
-  }, [me.id]);
+  }, [me.id, reload]);
 
   return (
     <>
@@ -39,7 +52,7 @@ export default function Home({ me, draft, onResume, onRepeat }) {
         <div className="card hot">
           <div className="row between">
             <div>
-              <b>Trwa trening</b>
+              <b>{draft.editingId ? 'Trwa edycja treningu' : 'Trwa trening'}</b>
               <div className="mute small">{draft.items.length} ćwiczeń w sesji</div>
             </div>
             <button className="btn primary" onClick={onResume}>
@@ -52,6 +65,7 @@ export default function Home({ me, draft, onResume, onRepeat }) {
       <Recovery me={me} />
 
       <div className="section-title">Ostatnie treningi</div>
+      {err && <p className="err">{err}</p>}
 
       {list === null && <p className="mute">Ładuję…</p>}
       {list && list.length === 0 && (
@@ -90,6 +104,23 @@ export default function Home({ me, draft, onResume, onRepeat }) {
             </div>
             <div className="mute small" style={{ marginTop: 6 }}>
               {(w.workout_exercises || []).length} ćwiczeń · {sets} serii · objętość {fmt(volume, 0)} kg
+            </div>
+            <div className="row" style={{ marginTop: 10, gap: 8 }}>
+              <button
+                className="btn small"
+                onClick={() =>
+                  onEdit({
+                    editingId: w.id,
+                    startedAt: new Date(w.started_at).getTime(),
+                    items: toItems(w, true),
+                  })
+                }
+              >
+                Edytuj
+              </button>
+              <button className="btn small danger" onClick={() => remove(w)}>
+                Usuń
+              </button>
             </div>
           </div>
         );

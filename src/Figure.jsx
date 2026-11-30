@@ -5,11 +5,11 @@ import { tt } from './i18n';
 // Sylwetka z obrazków właściciela (public/body): pięć postaci od Nowicjusza do Boga, przód i tył.
 // Do każdej postaci jest mapa partii (*_map.png): kanał czerwony w mapie = numer partii.
 // Na canvasie kolorujemy partie kolorem ich poziomu, zachowując cienie i linie mięśni z obrazka.
-const GROUPS = ['Klatka', 'Plecy', 'Barki', 'Biceps', 'Triceps', 'Przedramiona', 'Brzuch', 'Czworogłowe', 'Dwugłowe uda', 'Pośladki', 'Łydki'];
+export const GROUPS = ['Klatka', 'Plecy', 'Barki', 'Biceps', 'Triceps', 'Przedramiona', 'Brzuch', 'Czworogłowe', 'Dwugłowe uda', 'Pośladki', 'Łydki'];
 // wersje HD (3× większe, tools/mapy/hd.py), żeby na telefonie nie było widać pikseli
 const W = 990;
 const H = 1671;
-const groupAt = (r) => {
+export const groupAt = (r) => {
   const i = Math.round((r - 10) / 20);
   return i >= 0 && i < GROUPS.length ? GROUPS[i] : null;
 };

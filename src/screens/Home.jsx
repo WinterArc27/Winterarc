@@ -4,6 +4,8 @@ import { fmt, fmtDateLong , setKg } from '../lib';
 import Recovery from './Recovery';
 import { confirmDialog } from '../Confirm';
 import WorkoutView from './WorkoutView';
+import MiniFigure from '../MiniFigure';
+import PlanWeek from './Plan';
 import { useI18n } from '../i18n';
 
 // zamienia zapisany trening na listę ćwiczeń do nowej sesji (z ciężarami z ostatniego razu)
@@ -33,7 +35,7 @@ const toItems = (w, edit = false) =>
       key: `k${we.position}${Date.now()}`,
     }));
 
-export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
+export default function Home({ me, draft, onResume, onRepeat, onEdit, sex }) {
   const { t, tp, group } = useI18n();
   const [list, setList] = useState(null);
   const [reload, setReload] = useState(0);
@@ -45,8 +47,26 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
     setErr('');
     const { error } = await supabase.from('workouts').delete().eq('id', w.id);
     if (error) setErr(t('Nie udało się usunąć:') + ' ' + error.message);
-    else setReload((n) => n + 1);
+    else {
+      setViewing(null);
+      setReload((n) => n + 1);
+    }
   }
+
+  const edit = (w) =>
+    onEdit({
+      editingId: w.id,
+      startedAt: new Date(w.started_at).getTime(),
+      items: toItems(w, true),
+      photo_path: w.photo_path || null,
+      name: w.name || '',
+      hadPhoto: Boolean(w.photo_path),
+      share: {
+        on: (w.visibility || 'crew') !== 'private',
+        visibility: w.visibility === 'selected' ? 'selected' : 'crew',
+        users: (w.workout_shares || []).map((x) => x.user_id),
+      },
+    });
 
   useEffect(() => {
     supabase
@@ -60,7 +80,11 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
       .then(({ data, error }) => setList(error ? [] : data));
   }, [me.id, reload]);
 
-  if (viewing) return <WorkoutView me={me} workoutId={viewing} onBack={() => setViewing(null)} />;
+  if (viewing) {
+    const w = list?.find((x) => x.id === viewing);
+    const actions = w && { onRepeat: () => onRepeat(toItems(w), w.name || ''), onEdit: () => edit(w), onDelete: () => remove(w) };
+    return <WorkoutView me={me} workoutId={viewing} onBack={() => setViewing(null)} actions={actions} />;
+  }
 
   return (
     <>
@@ -77,6 +101,8 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
           </div>
         </div>
       )}
+
+      <PlanWeek me={me} recent={list || []} onStart={onRepeat} />
 
       <Recovery me={me} />
 
@@ -104,49 +130,36 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
             }
           }
         }
+        const raw = [...new Set((w.workout_exercises || []).map((x) => x.exercises?.muscle_group))].filter(Boolean);
+        const n = (w.workout_exercises || []).length;
         return (
-          <div className="card" key={w.id}>
-            <div className="row between">
-              <button className="wo-open" onClick={() => setViewing(w.id)} aria-label={t('Pokaż szczegóły treningu')}>
-                <b>{w.name || groups.join(', ') || t('Trening')}</b>
-                <div className="mute small">
-                  {fmtDateLong(w.started_at)}
-                  {w.duration_min ? ` · ${w.duration_min} ${t('min')}` : ''}
-                </div>
-              </button>
-              <button className="btn small" onClick={() => onRepeat(toItems(w))}>
-                {t('Powtórz')}
-              </button>
-            </div>
-            <div className="mute small" style={{ marginTop: 6 }}>
-              {(w.workout_exercises || []).length} {tp((w.workout_exercises || []).length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')} · {sets} {tp(sets, 'seria', 'serie', 'serii')} · {t('objętość')} {fmt(volume, 0)} kg
-            </div>
-            <div className="row" style={{ marginTop: 10, gap: 8 }}>
-              <button
-                className="btn small"
-                onClick={() =>
-                  onEdit({
-                    editingId: w.id,
-                    startedAt: new Date(w.started_at).getTime(),
-                    items: toItems(w, true),
-                    photo_path: w.photo_path || null,
-                    name: w.name || '',
-                    hadPhoto: Boolean(w.photo_path),
-                    share: {
-                      on: (w.visibility || 'crew') !== 'private',
-                      visibility: w.visibility === 'selected' ? 'selected' : 'crew',
-                      users: (w.workout_shares || []).map((x) => x.user_id),
-                    },
-                  })
-                }
-              >
-                {t('Edytuj')}
-              </button>
-              <button className="btn small danger" onClick={() => remove(w)}>
-                {t('Usuń')}
-              </button>
-            </div>
-          </div>
+          <button className="card wo-card" key={w.id} onClick={() => setViewing(w.id)} aria-label={t('Pokaż szczegóły treningu')}>
+            <span className="wo-card-main">
+              <b className="wo-card-name">{w.name || groups.join(', ') || t('Trening')}</b>
+              <span className="mute small">
+                {fmtDateLong(w.started_at)}
+                {w.duration_min ? ` · ${w.duration_min} ${t('min')}` : ''}
+              </span>
+              <span className="wo-card-stats">
+                <span>
+                  <b>{n}</b>
+                  <small>{tp(n, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}</small>
+                </span>
+                <span>
+                  <b>{sets}</b>
+                  <small>{tp(sets, 'seria', 'serie', 'serii')}</small>
+                </span>
+                <span>
+                  <b>{fmt(volume, 0)} kg</b>
+                  <small>{t('objętość')}</small>
+                </span>
+              </span>
+            </span>
+            <span className="wo-card-figs" aria-hidden="true">
+              <MiniFigure side="front" sex={sex} groups={raw} />
+              <MiniFigure side="back" sex={sex} groups={raw} />
+            </span>
+          </button>
         );
       })}
     </>

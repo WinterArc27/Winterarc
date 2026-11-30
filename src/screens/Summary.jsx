@@ -53,7 +53,7 @@ export default function Summary({ me, workoutId, onClose }) {
         const name = we.exercises?.name;
         const group = we.exercises?.muscle_group;
         const best = bestSet(we, bwAt(t0));
-        const score = best ? exerciseScore(best.e1rm, name, group, bwAt(t0), sex) : null;
+        const score = best ? exerciseScore(best.e1rm, name, group, bwAt(t0), sex, we.exercises?.equipment) : null;
         // poprzedni tydzień: najlepszy wynik tego ćwiczenia z 7 dni przed tym treningiem
         let prev = null;
         let prevIso = null;
@@ -65,7 +65,7 @@ export default function Summary({ me, workoutId, onClose }) {
           for (const e of x.workout_exercises || []) {
             if (e.exercise_id !== we.exercise_id) continue;
             const b = bestSet(e, bwAt(new Date(x.started_at).getTime()));
-            const sc = b ? exerciseScore(b.e1rm, name, group, bwAt(new Date(x.started_at).getTime()), sex) : null;
+            const sc = b ? exerciseScore(b.e1rm, name, group, bwAt(new Date(x.started_at).getTime()), sex, we.exercises?.equipment) : null;
             if (sc !== null && (prev === null || sc > prev)) prev = sc;
           }
         }

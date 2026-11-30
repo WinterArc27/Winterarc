@@ -28,6 +28,12 @@ export const THRESHOLDS = {
   Łydki: [0.8, 1.2, 1.6, 2.0],
 };
 
+// Ludzik i wynik 0–100 (decyzja właściciela): wyciąg liczy się jako 50% ciężaru, maszyna jako 70%,
+// wolny ciężar (sztanga, hantle, masa ciała) bez zmian. Najpierw dzielimy przez układ bloczków
+// (setLoad), potem ten mnożnik. Rekordy, wykresy i objętość zostają w prawdziwych kilogramach.
+export const EQUIP_FACTOR = { wyciąg: 0.5, maszyna: 0.7 };
+export const equipFactor = (equipment) => EQUIP_FACTOR[equipment] ?? 1;
+
 // Dla każdej partii: najlepszy wynik względem masy ciała, poziom i postęp do następnego.
 // from/to (ms): tylko treningi z tego okresu (np. ostatnie 3 miesiące albo wszystko przed nimi).
 // bodyWeight: liczba albo funkcja (czas) => waga z tamtego dnia, żeby siła z przeszłości
@@ -50,7 +56,7 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
         // wolny ciężar bez zmian; wyciąg/maszyna: ciężar ze stosu ÷ układ bloczków (setLoad)
         const raw = e1rm(setLoad(s, we.exercises, bw), s.reps, s.rpe);
         if (!raw) continue;
-        const ratio = (raw * sexFactor(sex, we.exercises?.name, g)) / bw;
+        const ratio = (raw * equipFactor(we.exercises?.equipment) * sexFactor(sex, we.exercises?.name, g)) / bw;
         if (ratio > out[g].ratio) out[g] = { ...out[g], ratio, best: { name: we.exercises?.name, name_en: we.exercises?.name_en, e1rm: raw, date: w.started_at } };
       }
     }
@@ -106,10 +112,10 @@ export function overallLevel(levels) {
 
 // wynik 0-100 dla jednej serii/ćwiczenia, w tej samej skali co ludzik
 // e1rmKg: szacowany max ćwiczenia (przy wyciągach/maszynach już po układzie bloczków)
-export function exerciseScore(e1rmKg, name, group, bodyWeight, sex) {
+export function exerciseScore(e1rmKg, name, group, bodyWeight, sex, equipment) {
   const t = THRESHOLDS[group];
   if (!t || !bodyWeight || !e1rmKg) return null;
-  const ratio = (e1rmKg * sexFactor(sex, name, group)) / bodyWeight;
+  const ratio = (e1rmKg * equipFactor(equipment) * sexFactor(sex, name, group)) / bodyWeight;
   let lvl = 0;
   while (lvl < t.length && ratio >= t[lvl]) lvl += 1;
   return Math.min(100, Math.floor(groupScore(lvl, levelProgress(ratio, t, lvl))));

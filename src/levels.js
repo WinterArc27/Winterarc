@@ -1,4 +1,5 @@
-import { e1rm, sexFactor, MUSCLES } from './lib';
+import { sexFactor, MUSCLES } from './lib';
+import { strengthE1rm, isFreeWeight } from './strength';
 
 // Poziomy siły partii mięśni: od zielonego do czerwonego.
 // Kolory ustalone przez właściciela; ink = kolor napisu na tle danego poziomu.
@@ -36,6 +37,9 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
   const bwAt = typeof bodyWeight === 'function' ? bodyWeight : () => bodyWeight;
   const out = Object.fromEntries(MUSCLES.map((g) => [g, { g, ratio: 0, best: null, level: -1, next: 0 }]));
   if (!bodyWeight) return out;
+  // osobno najlepszy wynik z wolnego ciężaru i z maszyn/wyciągów; jeśli ktoś ma w partii
+  // wolny ciężar, to on jest podstawą (maszyny się różnią), inaczej liczą się maszyny bez kary
+  const machine = Object.fromEntries(MUSCLES.map((g) => [g, { ratio: 0, best: null }]));
   for (const w of workouts) {
     if (w.user_id !== userId) continue;
     const t = new Date(w.started_at).getTime();
@@ -45,17 +49,25 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
     for (const we of w.workout_exercises || []) {
       const g = we.exercises?.muscle_group;
       if (!out[g]) continue;
+      const slot = isFreeWeight(we.exercises?.equipment) ? out[g] : machine[g];
       for (const s of we.sets || []) {
         if (s.is_warmup) continue;
-        const raw = e1rm(s.weight_kg, s.reps, s.rpe);
-        if (!raw) continue;
-        const ratio = (raw * sexFactor(sex, we.exercises?.name, g)) / bw;
-        if (ratio > out[g].ratio) out[g] = { ...out[g], ratio, best: { name: we.exercises?.name, e1rm: raw, date: w.started_at } };
+        const eq = strengthE1rm(we.exercises, s, bw);
+        if (!eq) continue;
+        const ratio = (eq * sexFactor(sex, we.exercises?.name, g)) / bw;
+        if (ratio > slot.ratio) {
+          slot.ratio = ratio;
+          slot.best = { name: we.exercises?.name, w: Number(s.weight_kg) || 0, r: s.reps, date: w.started_at };
+        }
       }
     }
   }
   for (const g of MUSCLES) {
     const o = out[g];
+    if (!o.best && machine[g].best) {
+      o.ratio = machine[g].ratio;
+      o.best = machine[g].best;
+    }
     if (!o.best) continue;
     const t = THRESHOLDS[g];
     let lvl = 0;
@@ -85,6 +97,7 @@ export function progressScore(levels) {
 }
 
 // wynik 0-100 dla jednej serii/ćwiczenia, w tej samej skali co ludzik
+// e1rmKg: szacowany max już przeliczony na główne ćwiczenie partii (strengthE1rm)
 export function exerciseScore(e1rmKg, name, group, bodyWeight, sex) {
   const t = THRESHOLDS[group];
   if (!t || !bodyWeight || !e1rmKg) return null;

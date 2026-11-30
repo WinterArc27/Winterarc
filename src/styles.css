@@ -187,6 +187,7 @@ body {
 .content {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 14px 16px 24px;
   -webkit-overflow-scrolling: touch;
 }
@@ -535,10 +536,6 @@ label.field select {
   font-variant-numeric: tabular-nums;
 }
 
-.set-row.prefill input,
-.set-row.prefill .sel-btn {
-  opacity: 0.42;
-}
 
 .set-row.done input {
   color: var(--accent-text);
@@ -651,6 +648,11 @@ label.field select {
 .modal {
   position: fixed;
   inset: 0;
+  /* przy otwartej klawiaturze okno zajmuje tylko widoczną część ekranu (src/main.jsx ustawia --vv-*),
+     żeby dało się przewinąć do samego dołu listy */
+  top: var(--vv-top, 0px);
+  bottom: auto;
+  height: var(--vv-h, 100dvh);
   z-index: 10;
   background: var(--bg);
   max-width: 520px;
@@ -675,7 +677,9 @@ label.field select {
 .modal-body {
   flex: 1;
   overflow-y: auto;
-  padding: 8px 16px 24px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px 16px calc(40px + env(safe-area-inset-bottom));
 }
 
 .list-item {
@@ -1070,6 +1074,7 @@ label.field select {
 }
 
 .sel-list {
+  overscroll-behavior: contain;
   position: absolute;
   left: 0;
   right: 0;
@@ -1871,4 +1876,58 @@ textarea.note:focus {
   font-weight: 600;
   font-size: 14px;
   color: var(--mute);
+}
+
+/* gdy otwarte jest okno (wybór ćwiczenia itp.), tło się nie przewija */
+body:has(.modal) .content {
+  overflow: hidden;
+}
+
+/* ---------- krótki opis z „?” ---------- */
+.info-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.info-q {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--fill);
+  color: var(--mute);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+
+.info-q.on {
+  background: var(--lime);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+
+.info-full {
+  margin-top: 6px;
+  line-height: 1.45;
+}
+
+/* podpowiedź z ostatniego razu: obrys + przygaszony tekst, znika przy pisaniu */
+.set-row input.hinted::placeholder {
+  color: var(--text);
+  opacity: 0.38;
+}
+
+.set-row input.hinted,
+.set-row .sel-btn.hinted {
+  border-style: dashed;
+}
+
+.set-row .sel-btn.hinted {
+  opacity: 0.45;
 }

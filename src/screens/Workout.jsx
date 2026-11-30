@@ -129,15 +129,21 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       .limit(1);
     const last = data?.[0]?.workout_exercises?.[0]?.sets;
     if (last?.length) {
+      // podpowiedź z ostatniego razu: pola są puste, w środku przygaszony ciężar/powtórzenia/RPE.
+      // Wpisanie czegoś zastępuje podpowiedź, a ptaszek przy pustym polu przepisuje ją do serii.
       sets = [...last]
         .sort((a, b) => a.set_number - b.set_number)
         .map((s) => ({
-          weight: String(s.weight_kg).replace('.', ','),
-          reps: String(s.reps),
-          rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '', // jak ostatnio
+          weight: '',
+          reps: '',
+          rpe: '',
           warm: s.is_warmup,
           done: false,
-          prefill: true, // podpowiedź z ostatniego razu: przygaszona, dopóki jej nie ruszysz
+          hint: {
+            weight: String(s.weight_kg).replace('.', ','),
+            reps: String(s.reps),
+            rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '',
+          },
         }));
     }
     update([...items, { exercise: ex, sets, note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
@@ -146,19 +152,21 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const setSetFields = (i, j, patch) =>
     update(items.map((it, a) => (a !== i ? it : { ...it, sets: it.sets.map((s, b) => (b !== j ? s : { ...s, ...patch })) })));
 
-  // każda zmiana serii (wpisanie, ptaszek) zdejmuje przygaszenie podpowiedzi
-  const setField = (i, j, field, value) =>
-    update(
-      items.map((it, a) =>
-        a !== i ? it : { ...it, sets: it.sets.map((s, b) => (b !== j ? s : { ...s, [field]: value, prefill: false })) }
-      )
-    );
+  const setField = (i, j, field, value) => setSetFields(i, j, { [field]: value });
 
-  // odhaczenie serii uruchamia przerwę (dla serii rozgrzewkowych krótszą)
+  // odhaczenie serii uruchamia przerwę (dla serii rozgrzewkowych krótszą);
+  // puste pola biorą wtedy wartości z podpowiedzi
   function toggleDone(i, j) {
     const s = items[i].sets[j];
     const next = !s.done;
-    setField(i, j, 'done', next);
+    const h = s.hint || {};
+    setSetFields(
+      i,
+      j,
+      next
+        ? { done: true, weight: s.weight || h.weight || '', reps: s.reps || h.reps || '', rpe: s.rpe === '' || s.rpe == null ? h.rpe || '' : s.rpe }
+        : { done: false }
+    );
     if (next) {
       const len = s.warm ? 45 : REST_SECONDS;
       setRest({ end: Date.now() + len * 1000, len });
@@ -170,10 +178,12 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     update(
       items.map((it, a) => {
         if (a !== i) return it;
-        const prev = it.sets[it.sets.length - 1] || { weight: '', reps: '' };
+        const prev = it.sets[it.sets.length - 1] || {};
+        const hw = prev.weight || prev.hint?.weight || '';
+        const hr = prev.reps || prev.hint?.reps || '';
         return {
           ...it,
-          sets: [...it.sets, { weight: prev.weight, reps: prev.reps, rpe: '', warm: false, done: false, prefill: Boolean(prev.weight || prev.reps) }],
+          sets: [...it.sets, { weight: '', reps: '', rpe: '', warm: false, done: false, hint: hw || hr ? { weight: hw, reps: hr, rpe: '' } : undefined }],
         };
       })
     );
@@ -440,7 +450,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           </div>
 
           {it.sets.map((s, j) => (
-            <div className={`set-row ${s.done ? 'done' : ''} ${s.prefill && !s.done ? 'prefill' : ''}`} key={j}>
+            <div className={`set-row ${s.done ? 'done' : ''}`} key={j}>
               <button
                 className={`setnum ${s.warm ? 'warm' : ''}`}
                 onClick={() => setField(i, j, 'warm', !s.warm)}
@@ -452,22 +462,26 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 inputMode="decimal"
                 value={s.weight}
                 onChange={(e) => setField(i, j, 'weight', e.target.value)}
-                placeholder="0"
+                placeholder={s.hint?.weight || '0'}
+                className={!s.weight && s.hint?.weight ? 'hinted' : ''}
+                aria-label="Ciężar (kg)"
               />
               <input
                 inputMode="numeric"
                 value={s.reps}
                 onChange={(e) => setField(i, j, 'reps', e.target.value)}
-                placeholder="0"
+                placeholder={s.hint?.reps || '0'}
+                className={!s.reps && s.hint?.reps ? 'hinted' : ''}
+                aria-label="Powtórzenia"
               />
               {manual ? (
                 <input
-                  className="rpe"
+                  className={`rpe ${rpeValue(s.rpe) === null && !s.rpeRaw && rpeValue(s.hint?.rpe) !== null ? 'hinted' : ''}`}
                   inputMode="decimal"
                   value={s.rpeRaw ?? (rpeValue(s.rpe) === null ? '' : effortText(rpeValue(s.rpe), mode))}
-                  onChange={(e) => setSetFields(i, j, { rpeRaw: e.target.value, rpe: parseEffort(e.target.value, mode), prefill: false })}
+                  onChange={(e) => setSetFields(i, j, { rpeRaw: e.target.value, rpe: parseEffort(e.target.value, mode) })}
                   onBlur={() => setSetFields(i, j, { rpeRaw: undefined })}
-                  placeholder="–"
+                  placeholder={rpeValue(s.hint?.rpe) !== null ? effortText(rpeValue(s.hint.rpe), mode) : '–'}
                   aria-label={`${effortName(mode)} serii (${mode === 'rir' ? '0–4' : '6–10'})`}
                 />
               ) : (
@@ -475,7 +489,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 compact
                 className="rpe"
                 value={rpeValue(s.rpe) === null ? '' : String(rpeValue(s.rpe))}
-                onChange={(v) => setSetFields(i, j, { rpe: v, prefill: false })}
+                onChange={(v) => setSetFields(i, j, { rpe: v })}
+                hint={rpeValue(s.hint?.rpe) !== null ? effortText(rpeValue(s.hint.rpe), mode) : ''}
                 label={`${effortName(mode)} serii`}
                 options={[{ value: '', label: '–' }, ...RPE_VALUES.map((v) => ({ value: String(v), label: effortText(v, mode) }))]}
               />

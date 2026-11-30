@@ -6,6 +6,7 @@ import BodyMap, { RANGES, sinceMonths, weightAt } from '../BodyMap';
 import Avatar from '../Avatar';
 import Select from '../Select';
 import { confirmDialog } from '../Confirm';
+import Info from '../Info';
 import Chart from '../Chart';
 
 export default function Results({ me, onProfileSaved }) {
@@ -121,13 +122,13 @@ function Ranking({ sess, profiles, me }) {
 
   return (
     <>
-      <p className="mute small" style={{ marginTop: 0 }}>
+      <Info short="Trójbój ÷ masa ciała" style={{ marginBottom: 10 }}>
         Suma szacowanych maksów z wyciskania leżąc, przysiadu i martwego ciągu, podzielona przez masę
         ciała. Max uwzględnia zapas powtórzeń (RIR, czyli 10 − RPE): liczy się jak zrobione powtórzenia,
         tak samo dla osób wpisujących RPE i RIR. Wyniki kobiet są mnożone (wyciskanie ×1,85, przysiad ×1,5,
         martwy ×1,48), bo przy tej samej masie ciała trudniej im zbudować siłę, zwłaszcza w górnych partiach.
         Strzałka porównuje z wynikiem sprzed 30 dni.
-      </p>
+      </Info>
 
       {rows.length === 0 && (
         <p className="mute">Brak danych. Potrzebna jest waga w profilu i trening z którymś z trzech bojów.</p>
@@ -276,9 +277,9 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
   return (
     <>
       <div className="section-title">Progres ćwiczeń · 3 mies.</div>
-      <p className="mute small" style={{ marginTop: 0 }}>
+      <Info short="Zmiana maksa w 3 mies." style={{ marginBottom: 10 }}>
         Zmiana szacowanego maksa od pierwszego do ostatniego treningu z ostatnich 3 miesięcy. Kliknij ćwiczenie, żeby zobaczyć wykres.
-      </p>
+      </Info>
       {list.length === 0 && <p className="mute">Brak treningów z ciężarem w ostatnich 3 miesiącach.</p>}
       {list.map((x) => (
         <button className="list-item" key={x.name} onClick={() => setOpen(x.name)}>

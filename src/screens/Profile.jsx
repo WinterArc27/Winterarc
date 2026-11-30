@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabase';
 import { parseNum } from '../lib';
 import { fetchAll } from '../data';
@@ -74,8 +74,11 @@ export default function Profile({ me, profile, onSaved }) {
     fetchReactions().then(setReactions);
   }, []);
 
+  // pola wypełniamy z profilu tylko raz, żeby autozapis nie nadpisywał tego, co ktoś właśnie wpisuje
+  const loaded = useRef(false);
   useEffect(() => {
-    if (!profile) return;
+    if (!profile || loaded.current) return;
+    loaded.current = true;
     setName(profile.name || '');
     setWeight(profile.body_weight_kg ? String(profile.body_weight_kg).replace('.', ',') : '');
     setMode(profile.effort_mode || 'rpe');
@@ -85,22 +88,33 @@ export default function Profile({ me, profile, onSaved }) {
     setAccent(profile.accent || DEFAULT_ACCENT);
   }, [profile]);
 
-  async function save(e) {
-    e.preventDefault();
-    setMsg('');
+  // Autozapis: chwilę po ostatniej zmianie (bez przycisku Zapisz)
+  useEffect(() => {
+    if (!loaded.current || !profile) return;
     const kg = parseNum(weight);
-    const { error } = await supabase
-      .from('profiles')
-      .update({
-        name: name.trim(),
-        body_weight_kg: kg > 0 ? kg : null,
-        effort_mode: mode,
-        effort_input: effortInput,
-        sex: sex || null,
-        theme,
-        accent: accent.toLowerCase() === DEFAULT_ACCENT ? null : accent.toLowerCase(),
-      })
-      .eq('id', me.id);
+    const patch = {
+      effort_mode: mode,
+      effort_input: effortInput,
+      sex: sex || null,
+      theme,
+      accent: accent.toLowerCase() === DEFAULT_ACCENT ? null : accent.toLowerCase(),
+    };
+    if (name.trim()) patch.name = name.trim(); // puste imię się nie zapisuje
+    if (weight.trim() === '') patch.body_weight_kg = null;
+    else if (kg >= 20 && kg <= 400) patch.body_weight_kg = kg; // niedokończona liczba (np. „8”) czeka
+    const same = Object.entries(patch).every(([k, v]) =>
+      k === 'body_weight_kg' ? Number(profile[k] || 0) === Number(v || 0) : (profile[k] ?? null) === v || (k === 'effort_input' && !profile[k] && v === 'select') || (k === 'effort_mode' && !profile[k] && v === 'rpe') || (k === 'theme' && !profile[k] && v === 'dark')
+    );
+    if (same) return;
+    const t = setTimeout(() => save(patch), 700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name, weight, mode, sex, effortInput, theme, accent]);
+
+  async function save(patch) {
+    setMsg('');
+    const kg = patch.body_weight_kg;
+    const { error } = await supabase.from('profiles').update(patch).eq('id', me.id);
     if (error) return setMsg('Błąd: ' + error.message);
     // nowa waga z Profilu trafia też do dziennika wagi (wpis z dzisiejszym dniem)
     if (kg > 0 && Number(profile?.body_weight_kg) !== kg) {
@@ -111,6 +125,11 @@ export default function Profile({ me, profile, onSaved }) {
     setMsg('Zapisano.');
     onSaved();
   }
+  useEffect(() => {
+    if (msg !== 'Zapisano.') return;
+    const t = setTimeout(() => setMsg(''), 1500);
+    return () => clearTimeout(t);
+  }, [msg]);
 
   const names = data ? Object.fromEntries(data.profiles.map((p) => [p.id, p.name])) : {};
 
@@ -146,7 +165,7 @@ export default function Profile({ me, profile, onSaved }) {
 
   return (
     <>
-      <form className="card" onSubmit={save}>
+      <form className="card" onSubmit={(e) => e.preventDefault()}>
         <div className="avatar-edit">
           <Avatar profile={profile} size={72} />
           <div>
@@ -277,10 +296,9 @@ export default function Profile({ me, profile, onSaved }) {
           </div>
         </div>
         <p className="mute small" style={{ marginTop: 0 }}>
-          Zmiany widać od razu. Kliknij Zapisz, żeby zostały na stałe (także na innych urządzeniach).
+          Zmiany zapisują się automatycznie.{msg && !msg.startsWith('Błąd') ? ` ${msg}` : ''}
         </p>
-        {msg && <p className={msg.startsWith('Błąd') ? 'err' : 'mute'}>{msg}</p>}
-        <button className="btn primary block">Zapisz</button>
+        {msg.startsWith('Błąd') && <p className="err">{msg}</p>}
       </form>
 
       {data && !data.error && (

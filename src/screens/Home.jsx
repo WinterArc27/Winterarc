@@ -13,14 +13,15 @@ const toItems = (w, edit = false) =>
       exercise: we.exercises,
       sets: [...(we.sets || [])]
         .sort((a, b) => a.set_number - b.set_number)
-        .map((s) => ({
-          weight: String(s.weight_kg).replace('.', ','),
-          reps: String(s.reps),
-          rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '',
-          warm: s.is_warmup,
-          done: edit,
-          prefill: !edit,
-        })),
+        .map((s) => {
+          const v = {
+            weight: String(s.weight_kg).replace('.', ','),
+            reps: String(s.reps),
+            rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '',
+          };
+          // Powtórz: wartości jako przygaszona podpowiedź; edycja: prawdziwe wartości
+          return edit ? { ...v, warm: s.is_warmup, done: true } : { weight: '', reps: '', rpe: '', hint: v, warm: s.is_warmup, done: false };
+        }),
       note: edit ? we.note || '' : '',
       shared: edit ? Boolean(we.shared_to_crew) : false,
       photo_path: edit ? we.photo_path || '' : '',

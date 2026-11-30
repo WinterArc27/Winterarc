@@ -15,7 +15,7 @@ const toItems = (w, edit = false) =>
         .map((s) => ({
           weight: String(s.weight_kg).replace('.', ','),
           reps: String(s.reps),
-          rpe: edit && s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '',
+          rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '',
           warm: s.is_warmup,
           done: edit,
         })),

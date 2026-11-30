@@ -10,6 +10,16 @@ const mmss = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
 const REST_SECONDS = 90;
 
 // w szkicu trzymamy RPE (także gdy ktoś wybiera RIR); puste = brak
+// ręczne wpisanie: liczba w skali użytkownika → RPE (zaokrąglone do 0,5, w zakresie 6-10)
+const parseEffort = (text, mode) => {
+  const t = String(text ?? '').trim().replace(',', '.');
+  if (!t) return '';
+  const n = Number(t);
+  if (!Number.isFinite(n)) return '';
+  const rpe = mode === 'rir' ? 10 - n : n;
+  return String(Math.min(10, Math.max(6, Math.round(rpe * 2) / 2)));
+};
+
 const rpeValue = (v) => {
   const n = Number(String(v ?? '').replace(',', '.'));
   return String(v ?? '').trim() && n >= 6 && n <= 10 ? n : null;
@@ -51,6 +61,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
   const setShare = (v) => setDraft({ ...draft, share: v });
   const visibility = share.on ? share.visibility : 'private';
   const mode = me.effortMode || 'rpe';
+  const manual = me.effortInput === 'manual';
   const update = (next) => setDraft({ ...draft, items: next });
   const elapsed = Math.max(0, Math.floor((now - draft.startedAt) / 1000));
   const restLeft = rest ? Math.ceil((rest.end - now) / 1000) : 0;
@@ -61,7 +72,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
     let sets = [{ weight: '', reps: '', rpe: '', warm: false, done: false }];
     const { data } = await supabase
       .from('workouts')
-      .select('started_at,workout_exercises!inner(exercise_id,sets(set_number,weight_kg,reps,is_warmup))')
+      .select('started_at,workout_exercises!inner(exercise_id,sets(set_number,weight_kg,reps,rpe,is_warmup))')
       .eq('user_id', me.id)
       .eq('workout_exercises.exercise_id', ex.id)
       .order('started_at', { ascending: false })
@@ -73,13 +84,16 @@ export default function Workout({ me, draft, setDraft, onDone }) {
         .map((s) => ({
           weight: String(s.weight_kg).replace('.', ','),
           reps: String(s.reps),
-          rpe: '', // RPE wpisuje się na bieżąco, nie podpowiadamy z ostatniego razu
+          rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '', // jak ostatnio
           warm: s.is_warmup,
           done: false,
         }));
     }
     update([...items, { exercise: ex, sets, note: '', shared: false }]);
   }
+
+  const setSetFields = (i, j, patch) =>
+    update(items.map((it, a) => (a !== i ? it : { ...it, sets: it.sets.map((s, b) => (b !== j ? s : { ...s, ...patch })) })));
 
   const setField = (i, j, field, value) =>
     update(
@@ -345,6 +359,17 @@ export default function Workout({ me, draft, setDraft, onDone }) {
                 onChange={(e) => setField(i, j, 'reps', e.target.value)}
                 placeholder="0"
               />
+              {manual ? (
+                <input
+                  className="rpe"
+                  inputMode="decimal"
+                  value={s.rpeRaw ?? (rpeValue(s.rpe) === null ? '' : effortText(rpeValue(s.rpe), mode))}
+                  onChange={(e) => setSetFields(i, j, { rpeRaw: e.target.value, rpe: parseEffort(e.target.value, mode) })}
+                  onBlur={() => setSetFields(i, j, { rpeRaw: undefined })}
+                  placeholder="–"
+                  aria-label={`${effortName(mode)} serii (${mode === 'rir' ? '0–4' : '6–10'})`}
+                />
+              ) : (
               <select
                 className={`rpe ${rpeValue(s.rpe) === null ? 'empty' : ''}`}
                 value={rpeValue(s.rpe) === null ? '' : String(rpeValue(s.rpe))}
@@ -358,6 +383,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
                   </option>
                 ))}
               </select>
+              )}
               <button
                 className={`check ${s.done ? 'on' : ''}`}
                 onClick={() => toggleDone(i, j)}

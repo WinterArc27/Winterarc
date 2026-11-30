@@ -24,7 +24,6 @@
   --chart-grid: rgba(255, 255, 255, 0.12);
   --chart-text: #9a9a9a;
   --body-fill: #3a3a3a;
-  --body-line: #0e0e0e;
   --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --body: 'Barlow', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color-scheme: dark;
@@ -49,8 +48,7 @@
   --shade-2: rgba(244, 244, 241, 0.95);
   --chart-grid: rgba(0, 0, 0, 0.1);
   --chart-text: #6b6b66;
-  --body-fill: #c9c9c5;
-  --body-line: #2a2a28;
+  --body-fill: #9a9a96;
   color-scheme: light;
 }
 
@@ -825,46 +823,17 @@ label.field select {
   border-radius: 3px;
 }
 
-/* ---------- sylwetka zależna od poziomu ---------- */
-.fg-svg {
+/* ---------- sylwetka z obrazków (public/body) ---------- */
+.fg-img {
   width: 100%;
   height: auto;
   display: block;
-  max-height: 320px;
+  max-height: 340px;
+  object-fit: contain;
 }
 
-.fg-body {
-  fill: var(--body-fill);
-}
-
-.fg-regions {
-  opacity: 0.9;
-}
-
-.fg-part {
+.fg-img.pickable {
   cursor: pointer;
-}
-
-.fg-part.on {
-  stroke: var(--text);
-  stroke-width: 1.4;
-}
-
-.fg-stroke {
-  fill: none;
-  stroke: var(--body-line);
-  stroke-width: 1.2;
-  stroke-linejoin: round;
-  pointer-events: none;
-}
-
-.fg-lines {
-  fill: none;
-  stroke: var(--body-line);
-  stroke-opacity: 0.85;
-  stroke-width: 0.8;
-  stroke-linecap: round;
-  pointer-events: none;
 }
 
 .fig-pair {
@@ -997,6 +966,13 @@ label.field select {
 }
 
 /* ---------- masa ciała i dni ćwiczeń ---------- */
+.tempo {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 6px 0 4px;
+}
+
 .weight-form {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -441,6 +441,16 @@ function WeightLog({ me, weights, reload, onProfileSaved }) {
   const pts = inRange.filter((w) => w.weight_kg).map((w) => ({ x: new Date(w.day).getTime(), y: Number(w.weight_kg) }));
   const first = pts[0]?.y;
   const last = pts[pts.length - 1]?.y;
+  // tempo zmian: nachylenie prostej dopasowanej do wpisów (najmniejsze kwadraty), w kg na tydzień
+  let perWeek = null;
+  if (pts.length >= 2) {
+    const xs = pts.map((p) => p.x / (7 * 864e5));
+    const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+    const my = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+    const sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+    if (sxx > 0) perWeek = xs.reduce((a, x, i) => a + (x - mx) * (pts[i].y - my), 0) / sxx;
+  }
+  const monthsLabel = (m) => (m === 1 ? 'miesiąc' : m < 5 ? `${m} miesiące` : `${m} miesięcy`);
 
   return (
     <>
@@ -468,23 +478,48 @@ function WeightLog({ me, weights, reload, onProfileSaved }) {
         </p>
       </form>
 
-      <div className="tabs">
-        {RANGES.map(([m, label]) => (
-          <button key={m} className={`chip ${range === m ? 'on' : ''}`} onClick={() => setRange(m)}>
-            {label}
-          </button>
-        ))}
-      </div>
       <div className="card">
-        <div className="row between" style={{ marginBottom: 6 }}>
-          <span className="mute small">Masa ciała</span>
-          {pts.length >= 2 && (
-            <span className="small mute">
-              {last >= first ? '+' : '−'}
-              {fmt(Math.abs(last - first), 1)} kg
-            </span>
-          )}
+        <label className="field" style={{ marginBottom: 6 }}>
+          Okres: <b style={{ color: 'var(--text)' }}>ostatni {range === 1 ? 'miesiąc' : monthsLabel(range)}</b>
+          <input
+            type="range"
+            className="slider"
+            min={1}
+            max={12}
+            step={1}
+            value={range}
+            onChange={(e) => setRange(Number(e.target.value))}
+            aria-label="Okres w miesiącach"
+          />
+          <span className="slider-ends">
+            <span>1 mies.</span>
+            <span>12 mies.</span>
+          </span>
+        </label>
+
+        <div className="tempo">
+          <div>
+            <div className="mute small">Tempo zmian</div>
+            <div className={`stat ${perWeek === null ? '' : Math.abs(perWeek) < 0.05 ? '' : perWeek > 0 ? 'up' : 'down'}`}>
+              {perWeek === null ? '–' : `${perWeek > 0 ? '+' : perWeek < 0 ? '−' : ''}${fmt(Math.abs(perWeek), 2)}`}
+              <span className="small mute"> kg/tydz.</span>
+            </div>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div className="mute small">Zmiana w okresie</div>
+            <div className="stat">
+              {pts.length >= 2 ? `${last >= first ? '+' : '−'}${fmt(Math.abs(last - first), 1)}` : '–'}
+              <span className="small mute"> kg</span>
+            </div>
+          </div>
         </div>
+        {perWeek !== null && (
+          <p className="mute small" style={{ margin: '4px 0 8px' }}>
+            {Math.abs(perWeek) < 0.05
+              ? 'Waga stabilna.'
+              : `${perWeek > 0 ? 'Przybierasz' : 'Chudniesz'} średnio ${fmt(Math.abs(perWeek), 2)} kg na tydzień (liczone z linii trendu wszystkich wpisów w okresie).`}
+          </p>
+        )}
         <Chart pts={pts} unit="kg" />
       </div>
 

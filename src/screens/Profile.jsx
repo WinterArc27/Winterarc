@@ -13,6 +13,7 @@ export default function Profile({ me, profile, onSaved }) {
   const [weight, setWeight] = useState('');
   const [mode, setMode] = useState('rpe');
   const [sex, setSex] = useState('');
+  const [effortInput, setEffortInput] = useState('select');
   const [theme, setTheme] = useState(profile?.theme || 'dark');
   const [accent, setAccent] = useState(profile?.accent || DEFAULT_ACCENT);
   const [wheel, setWheel] = useState(false);
@@ -78,6 +79,7 @@ export default function Profile({ me, profile, onSaved }) {
     setWeight(profile.body_weight_kg ? String(profile.body_weight_kg).replace('.', ',') : '');
     setMode(profile.effort_mode || 'rpe');
     setSex(profile.sex || '');
+    setEffortInput(profile.effort_input || 'select');
     setTheme(profile.theme || 'dark');
     setAccent(profile.accent || DEFAULT_ACCENT);
   }, [profile]);
@@ -92,16 +94,21 @@ export default function Profile({ me, profile, onSaved }) {
         name: name.trim(),
         body_weight_kg: kg > 0 ? kg : null,
         effort_mode: mode,
+        effort_input: effortInput,
         sex: sex || null,
         theme,
         accent: accent.toLowerCase() === DEFAULT_ACCENT ? null : accent.toLowerCase(),
       })
       .eq('id', me.id);
-    if (error) setMsg('Błąd: ' + error.message);
-    else {
-      setMsg('Zapisano.');
-      onSaved();
+    if (error) return setMsg('Błąd: ' + error.message);
+    // nowa waga z Profilu trafia też do dziennika wagi (wpis z dzisiejszym dniem)
+    if (kg > 0 && Number(profile?.body_weight_kg) !== kg) {
+      const d = new Date();
+      const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      await supabase.from('body_weights').upsert({ user_id: me.id, day, weight_kg: kg }, { onConflict: 'user_id,day' });
     }
+    setMsg('Zapisano.');
+    onSaved();
   }
 
   const names = data ? Object.fromEntries(data.profiles.map((p) => [p.id, p.name])) : {};
@@ -193,6 +200,19 @@ export default function Profile({ me, profile, onSaved }) {
               ['rir', 'RIR (0–4)'],
             ].map(([k, label]) => (
               <button type="button" key={k} className={`chip ${mode === k ? 'on' : ''}`} onClick={() => setMode(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="field">
+          Sposób wpisywania
+          <div className="tabs" style={{ marginTop: 6 }}>
+            {[
+              ['select', 'Wybór z listy'],
+              ['manual', 'Wpisuję ręcznie'],
+            ].map(([k, label]) => (
+              <button type="button" key={k} className={`chip ${effortInput === k ? 'on' : ''}`} onClick={() => setEffortInput(k)}>
                 {label}
               </button>
             ))}

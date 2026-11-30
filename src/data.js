@@ -8,11 +8,11 @@ export async function fetchAll() {
     supabase
       .from('workouts')
       .select(
-        'id,user_id,started_at,duration_min,workout_exercises(position,exercise_id,exercises(name,muscle_group),sets(weight_kg,reps,is_warmup))'
+        'id,user_id,name,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(id,position,exercise_id,note,shared_to_crew,photo_path,exercises(name,muscle_group),sets(set_number,weight_kg,reps,rpe,is_warmup))'
       )
       .order('started_at', { ascending: false })
       .limit(1000),
-    supabase.from('profiles').select('id,name,body_weight_kg,weight_hidden'),
+    supabase.from('profiles').select('id,name,body_weight_kg,weight_hidden,sex,avatar_url'),
   ]);
   return {
     workouts: (w.data || []).slice().reverse(), // od najstarszego do najnowszego
@@ -30,9 +30,9 @@ export function sessions(workouts) {
       let best = null;
       for (const s of we.sets || []) {
         if (s.is_warmup) continue;
-        const e = e1rm(s.weight_kg, s.reps);
+        const e = e1rm(s.weight_kg, s.reps, s.rpe);
         if (e > 0 && (!best || e > best.e1rm)) {
-          best = { e1rm: e, w: Number(s.weight_kg), r: s.reps };
+          best = { e1rm: e, w: Number(s.weight_kg), r: s.reps, rpe: s.rpe };
         }
       }
       if (best) {

@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
-import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate } from '../lib';
+import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel, sexFactor, e1rm, parseNum } from '../lib';
+import { supabase } from '../supabase';
+import BodyMap, { RANGES, sinceMonths, weightAt } from '../BodyMap';
+import Avatar from '../Avatar';
+import Select from '../Select';
+import { confirmDialog } from '../Confirm';
 import Chart from '../Chart';
 
-export default function Results({ me }) {
+export default function Results({ me, onProfileSaved }) {
   const [data, setData] = useState(null);
   const [view, setView] = useState('rekordy');
 
@@ -34,7 +39,7 @@ export default function Results({ me }) {
 
       {view === 'rekordy' && <Records sess={sess} names={names} me={me} />}
       {view === 'ranking' && <Ranking sess={sess} profiles={data.profiles} me={me} />}
-      {view === 'progres' && <Progress sess={sess} profiles={data.profiles} me={me} />}
+      {view === 'progres' && <Progress workouts={data.workouts} profiles={data.profiles} me={me} onProfileSaved={onProfileSaved} />}
     </>
   );
 }
@@ -62,14 +67,14 @@ function Records({ sess, names, me }) {
             <b>{o.name}</b>
             <div className="small" style={{ marginTop: 4 }}>
               Rekord ekipy:{' '}
-              <span style={{ color: 'var(--lime)' }}>
-                {fmt(o.top.best.w)} kg × {o.top.best.r}
+              <span style={{ color: 'var(--accent-text)' }}>
+                {fmt(o.top.best.w)} kg × {o.top.best.r}{rpeLabel(o.top.best.rpe, me.effortMode)}
               </span>{' '}
               · {names[o.top.user_id] || '?'}
             </div>
             {o.mine && o.mine.user_id !== o.top.user_id && (
               <div className="mute small">
-                Twój: {fmt(o.mine.best.w)} kg × {o.mine.best.r}
+                Twój: {fmt(o.mine.best.w)} kg × {o.mine.best.r}{rpeLabel(o.mine.best.rpe, me.effortMode)}
               </div>
             )}
           </div>
@@ -88,7 +93,8 @@ function Records({ sess, names, me }) {
 function Ranking({ sess, profiles, me }) {
   const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
 
-  const bests = (uid, before) => {
+  // szacowany max z mnożnikiem płci (dla kobiet), żeby można było rywalizować razem
+  const bests = (uid, before, sex) => {
     const out = {};
     for (const lift of MAIN_LIFTS) {
       let best = 0;
@@ -97,15 +103,15 @@ function Ranking({ sess, profiles, me }) {
         if (before && new Date(s.date).getTime() >= before) continue;
         best = Math.max(best, s.best.e1rm);
       }
-      out[lift] = best;
+      out[lift] = best * sexFactor(sex, lift);
     }
     return out;
   };
   const total = (o) => MAIN_LIFTS.reduce((a, l) => a + o[l], 0);
 
   const all = profiles.map((p) => {
-    const now = bests(p.id);
-    const old = bests(p.id, cutoff);
+    const now = bests(p.id, null, p.sex);
+    const old = bests(p.id, cutoff, p.sex);
     const bw = Number(p.body_weight_kg) || 0;
     return { p, now, bw, sum: total(now), ratio: bw ? total(now) / bw : 0, oldRatio: bw ? total(old) / bw : 0 };
   });
@@ -117,7 +123,10 @@ function Ranking({ sess, profiles, me }) {
     <>
       <p className="mute small" style={{ marginTop: 0 }}>
         Suma szacowanych maksów z wyciskania leżąc, przysiadu i martwego ciągu, podzielona przez masę
-        ciała. Strzałka porównuje z wynikiem sprzed 30 dni.
+        ciała. Max uwzględnia zapas powtórzeń (RIR, czyli 10 − RPE): liczy się jak zrobione powtórzenia,
+        tak samo dla osób wpisujących RPE i RIR. Wyniki kobiet są mnożone (wyciskanie ×1,85, przysiad ×1,5,
+        martwy ×1,48), bo przy tej samej masie ciała trudniej im zbudować siłę, zwłaszcza w górnych partiach.
+        Strzałka porównuje z wynikiem sprzed 30 dni.
       </p>
 
       {rows.length === 0 && (
@@ -136,6 +145,7 @@ function Ranking({ sess, profiles, me }) {
           <div className={`card ${r.p.id === me.id ? 'hot' : ''}`} key={r.p.id}>
             <div className="row">
               <span className="rank-num">{i + 1}</span>
+              <Avatar profile={r.p} size={34} />
               <div style={{ flex: 1 }}>
                 <b>{r.p.name}</b>
                 <div className="mute small">
@@ -143,7 +153,7 @@ function Ranking({ sess, profiles, me }) {
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ color: 'var(--lime)', fontWeight: 800, fontSize: 18 }}>{fmt(r.ratio, 2)}×</div>
+                <div style={{ color: 'var(--accent-text)', fontWeight: 800, fontSize: 18 }}>{fmt(r.ratio, 2)}×</div>
                 {trend}
               </div>
             </div>
@@ -160,65 +170,374 @@ function Ranking({ sess, profiles, me }) {
   );
 }
 
-// ---------- Wykres progresu dla dowolnego ćwiczenia ----------
-function Progress({ sess, profiles, me }) {
+// ---------- Progres: ludzik z poziomami, ćwiczenia i masa ciała ----------
+function Progress({ workouts, profiles, me, onProfileSaved }) {
   const [uid, setUid] = useState(me.id);
-  const [ex, setEx] = useState('');
+  const [tab, setTab] = useState('cwiczenia');
+  const [weights, setWeights] = useState([]); // własne wpisy wagi (tylko dla mnie)
+  const person = profiles.find((p) => p.id === uid);
+  const isMe = uid === me.id;
 
-  const mine = sess.filter((s) => s.user_id === uid && s.name);
-  const exNames = [...new Set(mine.map((s) => s.name))].sort((a, b) => a.localeCompare(b, 'pl'));
-  const cur = exNames.includes(ex) ? ex : exNames[0];
-  const rows = mine.filter((s) => s.name === cur);
-  const pts = rows.map((s) => ({ x: new Date(s.date).getTime(), y: s.best.e1rm }));
+  const loadWeights = () =>
+    supabase
+      .from('body_weights')
+      .select('id,day,weight_kg,note')
+      .order('day')
+      .then(({ data }) => setWeights(data || []));
+  useEffect(() => {
+    loadWeights();
+  }, []);
+
 
   return (
     <>
-      <label className="field">
+      <div className="field">
         Osoba
-        <select value={uid} onChange={(e) => setUid(e.target.value)}>
-          {profiles.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-              {p.id === me.id ? ' (Ty)' : ''}
-            </option>
+        <Select
+          value={uid}
+          onChange={(v) => {
+            setUid(v);
+            setTab('cwiczenia');
+          }}
+          label="Osoba"
+          options={profiles.map((p) => ({ value: p.id, label: `${p.name}${p.id === me.id ? ' (Ty)' : ''}` }))}
+        />
+      </div>
+
+      <BodyMap workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} />
+
+      {isMe && (
+        <div className="tabs" style={{ marginTop: 4 }}>
+          {[
+            ['cwiczenia', 'Ćwiczenia'],
+            ['waga', 'Masa ciała'],
+          ].map(([k, label]) => (
+            <button key={k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>
+              {label}
+            </button>
           ))}
-        </select>
-      </label>
-
-      {exNames.length === 0 ? (
-        <p className="mute">Ta osoba nie ma jeszcze zapisanych treningów.</p>
-      ) : (
-        <>
-          <label className="field">
-            Ćwiczenie
-            <select value={cur} onChange={(e) => setEx(e.target.value)}>
-              {exNames.map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </label>
-
-          <div className="card">
-            <div className="mute small" style={{ marginBottom: 6 }}>
-              Szacowany max na jedno powtórzenie
-            </div>
-            <Chart pts={pts} />
-          </div>
-
-          <div className="section-title">Ostatnie wpisy</div>
-          {[...rows]
-            .reverse()
-            .slice(0, 8)
-            .map((s, i) => (
-              <div className="list-item" key={i}>
-                <span>{fmtDate(s.date)}</span>
-                <span>
-                  {fmt(s.best.w)} kg × {s.best.r}
-                </span>
-              </div>
-            ))}
-        </>
+        </div>
       )}
+
+      {tab === 'waga' && isMe ? (
+        <WeightLog me={me} weights={weights} reload={loadWeights} onProfileSaved={onProfileSaved} />
+      ) : (
+        <ExerciseProgress key={uid} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} />
+      )}
+    </>
+  );
+}
+
+// każdy trening z danym ćwiczeniem: najlepsza seria (szac. max) i notatka
+function exerciseRows(workouts, uid) {
+  const out = [];
+  for (const w of workouts) {
+    if (w.user_id !== uid) continue;
+    for (const we of w.workout_exercises || []) {
+      let best = null;
+      for (const s of we.sets || []) {
+        if (s.is_warmup) continue;
+        const e = e1rm(s.weight_kg, s.reps, s.rpe);
+        if (e > 0 && (!best || e > best.e1rm)) best = { e1rm: e, w: Number(s.weight_kg), r: s.reps, rpe: s.rpe };
+      }
+      if (we.exercises?.name && (best || we.note))
+        out.push({ name: we.exercises.name, date: w.started_at, best, note: we.note, sets: (we.sets || []).filter((s) => !s.is_warmup).length });
+    }
+  }
+  return out;
+}
+
+// Lista ćwiczeń z ostatnich 3 miesięcy, od największego progresu do regresu.
+function ExerciseProgress({ workouts, uid, me, person, weights }) {
+  const [open, setOpen] = useState(null);
+  const rowsAll = useMemo(() => exerciseRows(workouts, uid), [workouts, uid]);
+
+  const list = useMemo(() => {
+    const from = sinceMonths(3);
+    const by = {};
+    for (const r of rowsAll) {
+      if (!r.best || new Date(r.date).getTime() < from) continue;
+      (by[r.name] ||= []).push(r);
+    }
+    return Object.entries(by)
+      .map(([name, rs]) => {
+        rs.sort((a, b) => new Date(a.date) - new Date(b.date));
+        const first = rs[0].best.e1rm;
+        const last = rs[rs.length - 1].best.e1rm;
+        return { name, n: rs.length, first, last, pct: rs.length >= 2 ? ((last - first) / first) * 100 : null };
+      })
+      .sort((a, b) => (b.pct ?? -1e9) - (a.pct ?? -1e9) || a.name.localeCompare(b.name, 'pl'));
+  }, [rowsAll]);
+
+  if (open) {
+    return <ExerciseDetail name={open} rowsAll={rowsAll} me={me} person={person} weights={weights} onBack={() => setOpen(null)} />;
+  }
+
+  return (
+    <>
+      <div className="section-title">Progres ćwiczeń · 3 mies.</div>
+      <p className="mute small" style={{ marginTop: 0 }}>
+        Zmiana szacowanego maksa od pierwszego do ostatniego treningu z ostatnich 3 miesięcy. Kliknij ćwiczenie, żeby zobaczyć wykres.
+      </p>
+      {list.length === 0 && <p className="mute">Brak treningów z ciężarem w ostatnich 3 miesiącach.</p>}
+      {list.map((x) => (
+        <button className="list-item" key={x.name} onClick={() => setOpen(x.name)}>
+          <span>
+            {x.name}
+            <span className="mute small"> · {x.n} {x.n === 1 ? 'trening' : 'tren.'}</span>
+          </span>
+          <span className={`pct ${x.pct === null ? 'mute' : x.pct > 0.05 ? 'up' : x.pct < -0.05 ? 'down' : 'mute'}`}>
+            {x.pct === null ? 'nowe' : `${x.pct > 0 ? '+' : ''}${fmt(x.pct, 1)}%`} ›
+          </span>
+        </button>
+      ))}
+    </>
+  );
+}
+
+function ExerciseDetail({ name, rowsAll, me, person, weights, onBack }) {
+  const [range, setRange] = useState(3);
+  const [mode, setMode] = useState('kg'); // 'kg' sucha siła, 'bw' względem masy ciała
+  const from = sinceMonths(range);
+  const rows = rowsAll.filter((r) => r.name === name && new Date(r.date).getTime() >= from);
+  const canBw = mode === 'bw';
+  const val = (r) => {
+    if (!r.best) return null;
+    if (!canBw) return r.best.e1rm;
+    const bw = weightAt(weights, new Date(r.date).getTime(), person?.body_weight_kg);
+    return bw ? r.best.e1rm / bw : null;
+  };
+  const pts = rows.filter((r) => val(r) !== null).map((r) => ({ x: new Date(r.date).getTime(), y: val(r) }));
+  const first = pts[0]?.y;
+  const last = pts[pts.length - 1]?.y;
+  const noBw = canBw && !person?.body_weight_kg && !weights.some((x) => x.weight_kg);
+
+  return (
+    <>
+      <div className="row between" style={{ margin: '14px 0 8px' }}>
+        <b style={{ fontSize: 18 }}>{name}</b>
+        <button className="btn small" onClick={onBack}>
+          ‹ Lista
+        </button>
+      </div>
+
+      <div className="tabs">
+        {RANGES.map(([m, label]) => (
+          <button key={m} className={`chip ${range === m ? 'on' : ''}`} onClick={() => setRange(m)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="tabs">
+        <button className={`chip ${mode === 'kg' ? 'on' : ''}`} onClick={() => setMode('kg')}>
+          Sucha siła (kg)
+        </button>
+        <button className={`chip ${mode === 'bw' ? 'on' : ''}`} onClick={() => setMode('bw')}>
+          Względem masy ciała
+        </button>
+      </div>
+
+      <div className="card">
+        <div className="row between" style={{ marginBottom: 6 }}>
+          <span className="mute small">{canBw ? 'Szacowany max ÷ masa ciała' : 'Szacowany max na jedno powtórzenie'}</span>
+          {pts.length >= 2 && (
+            <span className={`small ${last >= first ? 'up' : 'down'}`}>
+              {last >= first ? '▲' : '▼'} {fmt(Math.abs(last - first), canBw ? 2 : 1)}
+              {canBw ? '×' : ' kg'} ({last >= first ? '+' : '−'}
+              {fmt(Math.abs(((last - first) / first) * 100), 1)}%)
+            </span>
+          )}
+        </div>
+        {noBw ? <p className="mute">Brak masy ciała. Wpisz ją w zakładce Masa ciała albo w Profilu.</p> : <Chart pts={pts} unit={canBw ? '× masy' : 'kg'} />}
+      </div>
+
+      <div className="section-title">Dni z tym ćwiczeniem</div>
+      {rows.length === 0 && <p className="mute">Brak wpisów w tym okresie.</p>}
+      {[...rows].reverse().map((r, i) => (
+        <div className="card day-entry" key={i}>
+          <div className="row between">
+            <b>{fmtDate(r.date)}</b>
+            <span className="small">
+              {r.best ? (
+                <>
+                  {fmt(r.best.w)} kg × {r.best.r}
+                  <span className="mute">{rpeLabel(r.best.rpe, me.effortMode)}</span>
+                </>
+              ) : (
+                <span className="mute">bez ciężaru</span>
+              )}
+            </span>
+          </div>
+          <div className="mute small">
+            {r.sets} {r.sets === 1 ? 'seria' : r.sets >= 2 && r.sets <= 4 ? 'serie' : 'serii'}
+            {r.best ? ` · szac. max ${fmt(r.best.e1rm, 1)} kg` : ''}
+          </div>
+          {r.note && <p className="note-view">{r.note}</p>}
+        </div>
+      ))}
+    </>
+  );
+}
+
+const todayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+function WeightLog({ me, weights, reload, onProfileSaved }) {
+  const [day, setDay] = useState(todayStr());
+  const [kg, setKg] = useState('');
+  const [note, setNote] = useState('');
+  const [range, setRange] = useState(3);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  // po wyborze dnia, który już ma wpis, wczytaj go do edycji
+  useEffect(() => {
+    const x = weights.find((w) => w.day === day);
+    setKg(x?.weight_kg ? String(x.weight_kg).replace('.', ',') : '');
+    setNote(x?.note || '');
+  }, [day, weights]);
+
+  async function save(e) {
+    e.preventDefault();
+    const v = parseNum(kg);
+    if (!v && !note.trim()) return setMsg('Wpisz wagę albo notatkę.');
+    if (v && (v <= 20 || v >= 400)) return setMsg('Podaj wagę w kilogramach, np. 82,5.');
+    setBusy(true);
+    setMsg('');
+    const { error } = await supabase
+      .from('body_weights')
+      .upsert({ user_id: me.id, day, weight_kg: v || null, note: note.trim() || null }, { onConflict: 'user_id,day' });
+    if (error) {
+      setBusy(false);
+      return setMsg('Błąd: ' + error.message);
+    }
+    // najnowsza waga trafia do profilu (ranking siły)
+    const latest = [...weights.filter((w) => w.day !== day && w.weight_kg), ...(v ? [{ day, weight_kg: v }] : [])].sort((a, b) =>
+      a.day.localeCompare(b.day)
+    ).pop();
+    if (latest) {
+      await supabase.from('profiles').update({ body_weight_kg: latest.weight_kg }).eq('id', me.id);
+      onProfileSaved && onProfileSaved();
+    }
+    await reload();
+    setBusy(false);
+    setMsg('Zapisano.');
+  }
+
+  async function remove(x) {
+    if (!(await confirmDialog(`Usunąć wpis z ${x.day}?`, { ok: 'Usuń', danger: true }))) return;
+    const { error } = await supabase.from('body_weights').delete().eq('id', x.id);
+    if (error) return setMsg('Błąd: ' + error.message);
+    reload();
+  }
+
+  const from = sinceMonths(range);
+  const inRange = weights.filter((w) => new Date(w.day).getTime() >= from);
+  const pts = inRange.filter((w) => w.weight_kg).map((w) => ({ x: new Date(w.day).getTime(), y: Number(w.weight_kg) }));
+  const first = pts[0]?.y;
+  const last = pts[pts.length - 1]?.y;
+  // tempo zmian: nachylenie prostej dopasowanej do wpisów (najmniejsze kwadraty), w kg na tydzień
+  let perWeek = null;
+  if (pts.length >= 2) {
+    const xs = pts.map((p) => p.x / (7 * 864e5));
+    const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+    const my = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+    const sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+    if (sxx > 0) perWeek = xs.reduce((a, x, i) => a + (x - mx) * (pts[i].y - my), 0) / sxx;
+  }
+  const monthsLabel = (m) => (m === 1 ? 'miesiąc' : m < 5 ? `${m} miesiące` : `${m} miesięcy`);
+
+  return (
+    <>
+      <form className="card" onSubmit={save}>
+        <div className="weight-form">
+          <label className="field">
+            Dzień
+            <input type="date" value={day} max={todayStr()} onChange={(e) => setDay(e.target.value)} />
+          </label>
+          <label className="field">
+            Waga (kg)
+            <input inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} placeholder="np. 82,5" />
+          </label>
+        </div>
+        <label className="field">
+          Notatka z dnia
+          <textarea className="note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="np. po wolnym, słabo spałem" maxLength={500} />
+        </label>
+        {msg && <p className={msg.startsWith('Błąd') || msg.startsWith('Wpisz') || msg.startsWith('Podaj') ? 'err' : 'mute'}>{msg}</p>}
+        <button className="btn primary block" disabled={busy}>
+          {busy ? 'Zapisuję…' : 'Zapisz'}
+        </button>
+        <p className="mute small" style={{ margin: '8px 0 0' }}>
+          Waga jest widoczna tylko dla Ciebie. Najnowszy wpis służy do rankingu siły.
+        </p>
+      </form>
+
+      <div className="card">
+        <label className="field" style={{ marginBottom: 6 }}>
+          Okres: <b style={{ color: 'var(--text)' }}>ostatni {range === 1 ? 'miesiąc' : monthsLabel(range)}</b>
+          <input
+            type="range"
+            className="slider"
+            min={1}
+            max={12}
+            step={1}
+            value={range}
+            onChange={(e) => setRange(Number(e.target.value))}
+            aria-label="Okres w miesiącach"
+          />
+          <span className="slider-ends">
+            <span>1 mies.</span>
+            <span>12 mies.</span>
+          </span>
+        </label>
+
+        <div className="tempo">
+          <div>
+            <div className="mute small">Tempo zmian</div>
+            <div className={`stat ${perWeek === null ? '' : Math.abs(perWeek) < 0.05 ? '' : perWeek > 0 ? 'up' : 'down'}`}>
+              {perWeek === null ? '–' : `${perWeek > 0 ? '+' : perWeek < 0 ? '−' : ''}${fmt(Math.abs(perWeek), 2)}`}
+              <span className="small mute"> kg/tydz.</span>
+            </div>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div className="mute small">Zmiana w okresie</div>
+            <div className="stat">
+              {pts.length >= 2 ? `${last >= first ? '+' : '−'}${fmt(Math.abs(last - first), 1)}` : '–'}
+              <span className="small mute"> kg</span>
+            </div>
+          </div>
+        </div>
+        {perWeek !== null && (
+          <p className="mute small" style={{ margin: '4px 0 8px' }}>
+            {Math.abs(perWeek) < 0.05
+              ? 'Waga stabilna.'
+              : `${perWeek > 0 ? 'Przybierasz' : 'Chudniesz'} średnio ${fmt(Math.abs(perWeek), 2)} kg na tydzień (liczone z linii trendu wszystkich wpisów w okresie).`}
+          </p>
+        )}
+        <Chart pts={pts} unit="kg" />
+      </div>
+
+      <div className="section-title">Wpisy</div>
+      {inRange.length === 0 && <p className="mute">Brak wpisów w tym okresie.</p>}
+      {[...inRange].reverse().map((x) => (
+        <div className="card day-entry" key={x.id}>
+          <div className="row between">
+            <button className="linklike" onClick={() => setDay(x.day)}>
+              <b>{fmtDate(x.day)}</b>
+            </button>
+            <span className="row">
+              <span className="stat small-stat">{x.weight_kg ? `${fmt(x.weight_kg, 1)} kg` : '–'}</span>
+              <button className="x" onClick={() => remove(x)} aria-label="Usuń wpis">
+                ×
+              </button>
+            </span>
+          </div>
+          {x.note && <p className="note-view">{x.note}</p>}
+        </div>
+      ))}
     </>
   );
 }

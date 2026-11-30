@@ -1,0 +1,524 @@
+import { useEffect, useMemo, useState } from 'react';
+import { fmt, fmtDateLong, fmtDateTime, rpeLabel } from './lib';
+import Avatar from './Avatar';
+import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleReaction, dayKey, weekStreak, addDays, fetchComments, addComment, deleteComment, photoUrls, uploadPhoto } from './socialData';
+import { fitJpeg } from './Avatar';
+import { confirmDialog } from './Confirm';
+
+// ---------- reakcje (ogień, mięsień) ----------
+export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
+  const [busy, setBusy] = useState(false);
+  const here = reactions.filter((r) => r.workout_id === workoutId && (r.workout_exercise_id || null) === weId);
+
+  async function toggle(kind) {
+    if (busy) return;
+    setBusy(true);
+    setReactions(await toggleReaction(reactions, { workoutId, weId, meId: me.id, kind }));
+    setBusy(false);
+  }
+
+  return (
+    <div className={`reacts ${compact ? 'compact' : ''}`} onClick={(e) => e.stopPropagation()}>
+      {REACTIONS.map((r) => {
+        const n = here.filter((x) => x.kind === r.kind).length;
+        const mine = here.some((x) => x.kind === r.kind && x.user_id === me.id);
+        return (
+          <button
+            key={r.kind}
+            className={`react ${mine ? 'on' : ''}`}
+            onClick={() => toggle(r.kind)}
+            aria-label={`${r.label}${mine ? ', kliknij by cofnąć' : ''}`}
+            aria-pressed={mine}
+          >
+            <span aria-hidden="true">{r.emoji}</span>
+            {n > 0 && <b>{n}</b>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---------- zdjęcie z prywatnego koszyka (link ważny godzinę) ----------
+export function Photo({ path, className = '' }) {
+  const [url, setUrl] = useState(null);
+  const [big, setBig] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    photoUrls([path]).then((m) => alive && setUrl(m[path] || null));
+    return () => {
+      alive = false;
+    };
+  }, [path]);
+  if (!path) return null;
+  return url ? (
+    <img
+      className={`post-photo ${big ? 'big' : ''} ${className}`}
+      src={url}
+      alt="Zdjęcie"
+      loading="lazy"
+      onClick={(e) => {
+        e.stopPropagation();
+        setBig(!big);
+      }}
+    />
+  ) : (
+    <div className={`post-photo ph ${className}`} />
+  );
+}
+
+// ---------- komentarze ----------
+// comments/setComments: wspólna lista (wszystkie komentarze z feedu albo z jednego treningu)
+export function Comments({ comments, setComments, workoutId, weId = null, ownerId, me, names, limit = 0 }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [all, setAll] = useState(false);
+  const here = comments.filter((c) => c.workout_id === workoutId && (c.workout_exercise_id || null) === weId);
+  const shown = limit && !all ? here.slice(-limit) : here;
+
+  async function send(e, photoPath = null) {
+    e?.preventDefault?.();
+    if ((!text.trim() && !photoPath) || busy) return;
+    setBusy(true);
+    setErr('');
+    const { data, error } = await addComment({ workoutId, weId, meId: me.id, body: text, photoPath });
+    setBusy(false);
+    if (error) return setErr('Nie udało się dodać komentarza.');
+    setComments([...comments, data]);
+    setText('');
+  }
+
+  // odpowiedź zdjęciem: wgraj do c/<trening>/<ja>/, potem komentarz z tym zdjęciem (i tekstem, jeśli wpisany)
+  async function sendPhoto(file) {
+    if (!file || busy) return;
+    setBusy(true);
+    setErr('');
+    try {
+      const blob = await fitJpeg(file);
+      const path = `c/${workoutId}/${me.id}/${Date.now()}.jpg`;
+      if (await uploadPhoto(path, blob)) throw new Error();
+      setBusy(false);
+      await send(null, path);
+    } catch {
+      setBusy(false);
+      setErr('Nie udało się dodać zdjęcia.');
+    }
+  }
+
+  async function remove(c) {
+    if (!(await confirmDialog('Usunąć komentarz?', { ok: 'Usuń', danger: true }))) return;
+    if (!(await deleteComment(c.id))) setComments(comments.filter((x) => x.id !== c.id));
+  }
+
+  return (
+    <div className="comments" onClick={(e) => e.stopPropagation()}>
+      {limit > 0 && here.length > limit && !all && (
+        <button className="linklike small mute-link" onClick={() => setAll(true)}>
+          Pokaż wszystkie komentarze ({here.length})
+        </button>
+      )}
+      {shown.map((c) => (
+        <div className="comment" key={c.id}>
+          <span style={{ minWidth: 0 }}>
+            <b>{c.user_id === me.id ? 'Ty' : names[c.user_id] || '?'}</b> {c.body}
+            {c.photo_path && <Photo path={c.photo_path} className="in-comment" />}
+          </span>
+          {(c.user_id === me.id || ownerId === me.id) && (
+            <button className="x small-x" onClick={() => remove(c)} aria-label="Usuń komentarz">
+              ×
+            </button>
+          )}
+        </div>
+      ))}
+      <form className="comment-form" onSubmit={send}>
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Dodaj komentarz…"
+          maxLength={500}
+          aria-label="Treść komentarza"
+        />
+        <label className="btn small icon-btn" aria-label="Odpowiedz zdjęciem" title="Odpowiedz zdjęciem">
+          📷
+          <input
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              sendPhoto(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+        </label>
+        <button className="btn small primary" disabled={busy || !text.trim()}>
+          {busy ? '…' : 'Wyślij'}
+        </button>
+      </form>
+      {err && <p className="err">{err}</p>}
+    </div>
+  );
+}
+
+// ---------- serie ćwiczenia (używane w szczegółach i w feedzie) ----------
+export function ExerciseSets({ we, me }) {
+  return (
+    <>
+      {we.note && <p className="note-view">{we.note}</p>}
+      {we.photo_path && <Photo path={we.photo_path} />}
+      {[...(we.sets || [])]
+        .sort((a, b) => a.set_number - b.set_number)
+        .map((s, i) => (
+          <div className="detail-set" key={i}>
+            <span className={`setnum-mini ${s.is_warmup ? 'warm' : ''}`}>{s.is_warmup ? 'R' : s.set_number}</span>
+            <span>
+              {fmt(s.weight_kg)} kg × {s.reps}
+              <span className="mute">{rpeLabel(s.rpe, me.effortMode)}</span>
+            </span>
+          </div>
+        ))}
+    </>
+  );
+}
+
+// ---------- szczegóły treningu ----------
+export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, onPerson }) {
+  const [comments, setComments] = useState([]);
+  useEffect(() => {
+    fetchComments(w.id).then(setComments);
+  }, [w.id]);
+  const who = w.user_id === me.id ? 'Ty' : names[w.user_id] || '?';
+  const exercises = visibleExercises(w, me.id);
+  const partial = !fullView(w, me.id);
+  const sets = exercises.reduce((a, we) => a + (we.sets || []).filter((s) => !s.is_warmup).length, 0);
+
+  return (
+    <div className="modal">
+      <div className="modal-head">
+        <span>Trening</span>
+        <button className="btn small" onClick={onClose}>
+          Zamknij
+        </button>
+      </div>
+      <div className="modal-body">
+        <div className="card">
+          <div className="row between">
+            {onPerson && w.user_id !== me.id ? (
+              <button className="linklike" onClick={() => onPerson(w.user_id)}>
+                <b>{who}</b>
+              </button>
+            ) : (
+              <b>{who}</b>
+            )}
+            <span className="mute small">{fmtDateTime(w.started_at)}</span>
+          </div>
+          {w.name && !partial && <div className="wo-title">{w.name}</div>}
+          <div className="detail-stats">
+            <div>
+              <div className="stat">{w.duration_min ? `${w.duration_min}` : '–'}</div>
+              <div className="mute small">min</div>
+            </div>
+            <div>
+              <div className="stat">{exercises.length}</div>
+              <div className="mute small">ćwiczeń</div>
+            </div>
+            <div>
+              <div className="stat">{sets}</div>
+              <div className="mute small">serii</div>
+            </div>
+            <div>
+              <div className="stat">{fmt(visibleVolume(w, me.id), 0)}</div>
+              <div className="mute small">kg objętości</div>
+            </div>
+          </div>
+          {!partial && w.photo_path && <Photo path={w.photo_path} />}
+          {partial && <div className="mute small">Udostępnione wybrane ćwiczenia z treningu</div>}
+          {!partial && w.visibility === 'selected' && <div className="mute small">Udostępniony wybranym osobom</div>}
+          {w.user_id === me.id && w.visibility === 'private' && (
+            <div className="mute small">Trening nieudostępniony{exercises.some((we) => we.shared_to_crew) ? ' (część ćwiczeń udostępniona)' : ''}</div>
+          )}
+          <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} me={me} />
+          {!partial && (
+            <Comments comments={comments} setComments={setComments} workoutId={w.id} ownerId={w.user_id} me={me} names={names} />
+          )}
+        </div>
+
+        {exercises.map((we) => (
+          <div className="card" key={we.id}>
+            <div className="row between">
+              <b>{we.exercises?.name || 'Ćwiczenie'}</b>
+              <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} weId={we.id} me={me} compact />
+            </div>
+            <ExerciseSets we={we} me={me} />
+            {(partial || we.shared_to_crew) && (
+            <Comments
+              comments={comments}
+              setComments={setComments}
+              workoutId={w.id}
+              weId={we.id}
+              ownerId={w.user_id}
+              me={me}
+              names={names}
+            />
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------- kalendarz miesiąca ----------
+// Pokazuje, kto trenował w które dni (liczy wszystkie treningi).
+// onDay(dzień, treningi tego dnia) po kliknięciu w dzień.
+export function Calendar({ workouts, profiles, me, onlyUser = null, onDay }) {
+  const [offset, setOffset] = useState(0);
+  const now = new Date();
+  const month = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  const first = new Date(month);
+  first.setDate(1 - ((month.getDay() + 6) % 7)); // poniedziałek przed 1. dniem miesiąca
+
+  const byDay = useMemo(() => {
+    const m = {};
+    for (const w of workouts) {
+      if (onlyUser && w.user_id !== onlyUser) continue;
+      (m[dayKey(w.started_at)] ||= []).push(w);
+    }
+    return m;
+  }, [workouts, onlyUser]);
+
+  // dwie litery, żeby odróżnić np. „Ku” i „Ka”; przy powtórce dokładamy kolejną literę
+  const initials = {};
+  const used = new Set();
+  for (const p of profiles) {
+    const name = (p.name || '?').trim() || '?';
+    let len = Math.min(2, name.length);
+    let ini = name.slice(0, len);
+    while (used.has(ini.toLowerCase()) && len < name.length) ini = name.slice(0, ++len);
+    used.add(ini.toLowerCase());
+    initials[p.id] = ini.charAt(0).toUpperCase() + ini.slice(1).toLowerCase();
+  }
+  const days = Array.from({ length: 42 }, (_, i) => addDays(first, i));
+  const lastRowNeeded = days.slice(35).some((d) => d.getMonth() === month.getMonth());
+  const shown = lastRowNeeded ? days : days.slice(0, 35);
+  const today = dayKey(now);
+
+  return (
+    <div className="card cal">
+      <div className="row between" style={{ marginBottom: 8 }}>
+        <button className="btn small" onClick={() => setOffset(offset - 1)} aria-label="Poprzedni miesiąc">
+          ‹
+        </button>
+        <b style={{ textTransform: 'capitalize' }}>
+          {month.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}
+        </b>
+        <button className="btn small" onClick={() => setOffset(offset + 1)} disabled={offset >= 0} aria-label="Następny miesiąc">
+          ›
+        </button>
+      </div>
+      <div className="cal-grid">
+        {['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'].map((d) => (
+          <div key={d} className="cal-head">
+            {d}
+          </div>
+        ))}
+        {shown.map((d) => {
+          const k = dayKey(d);
+          const list = byDay[k] || [];
+          const users = [...new Set(list.map((w) => w.user_id))];
+          const inMonth = d.getMonth() === month.getMonth();
+          return (
+            <button
+              key={k}
+              className={`cal-day ${inMonth ? '' : 'out'} ${k === today ? 'today' : ''} ${list.length ? 'has' : ''}`}
+              onClick={() => list.length && onDay && onDay(d, list)}
+              disabled={!list.length}
+              aria-label={`${d.getDate()}: ${list.length ? `${users.length} os.` : 'brak treningów'}`}
+            >
+              <span className="cal-num">{d.getDate()}</span>
+              <span className="cal-dots">
+                {onlyUser
+                  ? list.length > 0 && <i className="dot me" />
+                  : users.slice(0, 4).map((u) => (
+                      <i key={u} className={`ini ${u === me.id ? 'me' : ''}`}>
+                        {initials[u] || '?'}
+                      </i>
+                    ))}
+                {!onlyUser && users.length > 4 && <i className="ini">+</i>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// lista treningów z wybranego dnia (po kliknięciu w kalendarz)
+export function DayList({ day, list, names, me, onOpen, onClose }) {
+  return (
+    <div className="card">
+      <div className="row between">
+        <b>{fmtDateLong(day.toISOString())}</b>
+        <button className="x" onClick={onClose} aria-label="Zamknij">
+          ×
+        </button>
+      </div>
+      {list.map((w) => {
+        const visible = canSee(w, me.id);
+        return (
+          <button className="list-item" key={w.id} onClick={() => visible && onOpen(w)} disabled={!visible}>
+            <span>{w.user_id === me.id ? 'Ty' : names[w.user_id] || '?'}</span>
+            <span className="mute small">
+              {visible ? `${(w.workout_exercises || []).length} ćw. · ${w.duration_min || '–'} min ›` : 'nieudostępniony'}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---------- profil osoby z ekipy ----------
+export function PersonView({ userId, workouts, profiles, me, reactions, setReactions, onClose }) {
+  const [open, setOpen] = useState(null);
+  const [day, setDay] = useState(null);
+  const names = Object.fromEntries(profiles.map((p) => [p.id, p.name]));
+  const p = profiles.find((x) => x.id === userId);
+  const theirs = workouts.filter((w) => w.user_id === userId);
+  const visible = [...theirs].reverse().filter((w) => canSee(w, me.id));
+  const streak = weekStreak(workouts, userId);
+  const monthCount = theirs.filter((w) => new Date(w.started_at) >= new Date(new Date().getFullYear(), new Date().getMonth(), 1)).length;
+
+  if (open) {
+    return (
+      <WorkoutDetail w={open} names={names} me={me} reactions={reactions} setReactions={setReactions} onClose={() => setOpen(null)} />
+    );
+  }
+
+  return (
+    <div className="modal">
+      <div className="modal-head">
+        <span className="who">
+          <Avatar profile={p} size={40} />
+          {userId === me.id ? 'Ty' : p?.name || '?'}
+        </span>
+        <button className="btn small" onClick={onClose}>
+          Zamknij
+        </button>
+      </div>
+      <div className="modal-body">
+        <div className="card detail-stats">
+          <div>
+            <div className="stat">{streak}</div>
+            <div className="mute small">tyg. z rzędu</div>
+          </div>
+          <div>
+            <div className="stat">{monthCount}</div>
+            <div className="mute small">treningów w tym mies.</div>
+          </div>
+          <div>
+            <div className="stat">{theirs.length}</div>
+            <div className="mute small">wszystkich</div>
+          </div>
+        </div>
+
+        <Calendar workouts={workouts} profiles={profiles} me={me} onlyUser={userId} onDay={(d, list) => setDay({ d, list })} />
+        {day && <DayList day={day.d} list={day.list} names={names} me={me} onOpen={setOpen} onClose={() => setDay(null)} />}
+
+        <div className="section-title">Treningi</div>
+        {visible.length === 0 && <p className="mute">Brak udostępnionych treningów.</p>}
+        {visible.slice(0, 20).map((w) => (
+          <button className="list-item" key={w.id} onClick={() => setOpen(w)}>
+            <span>
+              {fmtDateLong(w.started_at)}
+              <span className="mute small"> · {(w.workout_exercises || []).length} ćw.</span>
+            </span>
+            <span className="mute small">{fmt(visibleVolume(w, me.id), 0)} kg ›</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------- udostępnianie treningu (pole nad „Zakończ trening”) ----------
+// Bez odhaczenia trening nie jest udostępniany. Odhaczenie: cała ekipa albo wybrane osoby (z wyszukiwarką).
+export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDropPhoto }) {
+  const [q, setQ] = useState('');
+  const others = profiles.filter((p) => p.id !== me.id);
+  const { on, visibility, users } = value;
+  const set = (patch) => onChange({ ...value, ...patch });
+  const toggleUser = (id) => set({ users: users.includes(id) ? users.filter((u) => u !== id) : [...users, id] });
+  const found = others.filter((p) => (p.name || '').toLowerCase().includes(q.trim().toLowerCase()));
+
+  return (
+    <div className={`card share-box ${on ? 'hot' : ''}`}>
+      <label className="check-row">
+        <input type="checkbox" checked={on} onChange={(e) => set({ on: e.target.checked })} />
+        <span>
+          <b>Udostępnij trening</b>
+          <span className="mute small"> · {on ? 'pojawi się w feedzie Ekipy' : 'tylko dla Ciebie'}</span>
+        </span>
+      </label>
+
+      {on && onPhoto && (
+        <div className="photo-row">
+          {photo ? (
+            <div className="photo-pending">
+              {photo === 'saved' ? <span className="mute small">zdjęcie dodane wcześniej</span> : <img src={photo} alt="" />}
+              <button className="x" onClick={onDropPhoto} aria-label="Usuń zdjęcie treningu">
+                ×
+              </button>
+            </div>
+          ) : (
+            <label className="btn small">
+              📷 Dodaj zdjęcie do treningu
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  onPhoto(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          )}
+        </div>
+      )}
+      {on && (
+        <div style={{ marginTop: 10 }}>
+          <div className="tabs">
+            <button className={`chip ${visibility === 'crew' ? 'on' : ''}`} onClick={() => set({ visibility: 'crew' })}>
+              Cała ekipa
+            </button>
+            <button className={`chip ${visibility === 'selected' ? 'on' : ''}`} onClick={() => set({ visibility: 'selected' })}>
+              Wybrane osoby{users.length ? ` (${users.length})` : ''}
+            </button>
+          </div>
+          {visibility === 'selected' && (
+            <>
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Szukaj osoby…" aria-label="Szukaj osoby" />
+              <div style={{ marginTop: 8 }}>
+                {others.length === 0 && <p className="mute small">Nikogo jeszcze nie ma w ekipie.</p>}
+                {others.length > 0 && found.length === 0 && <p className="mute small">Nikogo takiego nie ma.</p>}
+                {found.map((p) => (
+                  <button key={p.id} className={`list-item ${users.includes(p.id) ? 'picked' : ''}`} onClick={() => toggleUser(p.id)}>
+                    <span>{p.name}</span>
+                    <span aria-hidden="true">{users.includes(p.id) ? '✓' : ''}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      {!on && (
+        <p className="mute small" style={{ margin: '6px 0 0' }}>
+          Pojedyncze ćwiczenie udostępnisz ekipie przez ⋯ przy ćwiczeniu. Rankingi i kalendarz liczą każdy trening.
+        </p>
+      )}
+    </div>
+  );
+}

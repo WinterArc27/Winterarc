@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
 import { MUSCLES } from '../lib';
+import Select from '../Select';
 
 // Lista ćwiczeń z filtrem po partii mięśni i sprzęcie.
 // Tryb wyboru (pick): kliknięcie ćwiczenia wywołuje onPick(ćwiczenie).
@@ -58,14 +59,14 @@ export default function Exercises({ me, pick = false, onPick }) {
         ))}
       </div>
 
-      <select value={equip} onChange={(e) => setEquip(e.target.value)} style={{ marginBottom: 12 }}>
-        <option value="">Cały sprzęt</option>
-        {equipments.map((x) => (
-          <option key={x} value={x}>
-            {x}
-          </option>
-        ))}
-      </select>
+      <div style={{ marginBottom: 12 }}>
+        <Select
+          value={equip}
+          onChange={setEquip}
+          label="Sprzęt"
+          options={[{ value: '', label: 'Cały sprzęt' }, ...equipments.map((x) => ({ value: x, label: x }))]}
+        />
+      </div>
 
       {MUSCLES.map((m) => {
         const rows = filtered.filter((e) => e.muscle_group === m);
@@ -104,29 +105,31 @@ export default function Exercises({ me, pick = false, onPick }) {
             Nazwa
             <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
           </label>
-          <label className="field">
+          <div className="field">
             Partia mięśni
-            <select value={form.muscle_group} onChange={(e) => setForm({ ...form, muscle_group: e.target.value })}>
-              {MUSCLES.map((m) => (
-                <option key={m}>{m}</option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
+            <Select value={form.muscle_group} onChange={(v) => setForm({ ...form, muscle_group: v })} label="Partia mięśni" options={MUSCLES} />
+          </div>
+          <div className="field">
             Sprzęt
-            <select value={form.equipment} onChange={(e) => setForm({ ...form, equipment: e.target.value })}>
-              {['sztanga', 'hantle', 'maszyna', 'wyciąg', 'masa ciała'].map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
+            <Select
+              value={form.equipment}
+              onChange={(v) => setForm({ ...form, equipment: v })}
+              label="Sprzęt"
+              options={['sztanga', 'hantle', 'maszyna', 'wyciąg', 'masa ciała']}
+            />
+          </div>
+          <div className="field">
             Typ
-            <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
-              <option value="zlozone">złożone</option>
-              <option value="izolowane">izolowane</option>
-            </select>
-          </label>
+            <Select
+              value={form.kind}
+              onChange={(v) => setForm({ ...form, kind: v })}
+              label="Typ ćwiczenia"
+              options={[
+                { value: 'zlozone', label: 'złożone' },
+                { value: 'izolowane', label: 'izolowane' },
+              ]}
+            />
+          </div>
           {err && <p className="err">{err}</p>}
           <div className="row">
             <button className="btn primary">Zapisz</button>

@@ -7,6 +7,10 @@ import Exercises from './screens/Exercises';
 import Results from './screens/Results';
 import Crew from './screens/Crew';
 import Profile from './screens/Profile';
+import Summary from './screens/Summary';
+import { applyTheme } from './theme';
+import { ConfirmHost, confirmDialog } from './Confirm';
+import Avatar from './Avatar';
 
 const DRAFT_KEY = 'silownia_draft_v1';
 
@@ -62,6 +66,7 @@ export default function App() {
   const [profile, setProfile] = useState(null);
   const [tab, setTab] = useState('start');
   const [draft, setDraftState] = useState(loadDraft);
+  const [summary, setSummary] = useState(null); // id zapisanego treningu do podsumowania
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -79,6 +84,11 @@ export default function App() {
     else setProfile(null);
   }, [session?.user?.id]);
 
+  // motyw i kolor akcentu z profilu
+  useEffect(() => {
+    if (profile) applyTheme(profile.theme, profile.accent);
+  }, [profile?.theme, profile?.accent]);
+
   const setDraft = (d) => {
     setDraftState(d);
     try {
@@ -89,23 +99,37 @@ export default function App() {
     }
   };
 
-  const startWorkout = (items = []) => {
-    if (draft && items.length && !window.confirm('Masz trwający trening. Zastąpić go?')) return;
+  const startWorkout = async (items = []) => {
+    if (draft && items.length && !(await confirmDialog('Masz trwający trening. Zastąpić go?', { ok: 'Zastąp' }))) return;
     setDraft({ startedAt: Date.now(), items });
+    setTab('trening');
+  };
+
+  const editWorkout = async (d) => {
+    if (draft && !(await confirmDialog('Masz trwający trening. Zastąpić go edycją zapisanego treningu?', { ok: 'Zastąp' }))) return;
+    setDraft(d);
     setTab('trening');
   };
 
   if (session === undefined) return <div className="app center"><p className="mute">Ładuję…</p></div>;
   if (!session) return <div className="app"><Auth /></div>;
 
-  const me = { id: session.user.id, name: profile?.name || '' };
+  const me = {
+    id: session.user.id,
+    name: profile?.name || '',
+    effortMode: profile?.effort_mode || 'rpe',
+    effortInput: profile?.effort_input || 'select',
+  };
 
   return (
     <div className="app" style={{ '--photo': `url(/bg/${BG[tab]}.jpg)` }}>
       <header className="header">
-        <h1>{TITLES[tab]}</h1>
+        <div className="row hdr-left">
+          <img className="hdr-logo" src="/logo.jpg" alt="BEYOND" width="40" height="40" />
+          <h1>{TITLES[tab]}</h1>
+        </div>
         <button className="avatar" onClick={() => setTab('profil')} aria-label="Profil">
-          {(me.name || '?').slice(0, 1).toUpperCase()}
+          <Avatar profile={profile} size={40} />
         </button>
       </header>
 
@@ -116,10 +140,22 @@ export default function App() {
             draft={draft}
             onResume={() => setTab('trening')}
             onRepeat={(items) => startWorkout(items)}
+            onEdit={editWorkout}
           />
         )}
-        {tab === 'wyniki' && <Results me={me} />}
+        {tab === 'wyniki' && <Results me={me} onProfileSaved={() => loadProfile(me.id)} />}
+        {tab === 'trening' && summary && (
+          <Summary
+            me={me}
+            workoutId={summary}
+            onClose={() => {
+              setSummary(null);
+              setTab('start');
+            }}
+          />
+        )}
         {tab === 'trening' &&
+          !summary &&
           (draft ? (
             <Workout
               me={me}
@@ -128,6 +164,10 @@ export default function App() {
               onDone={() => {
                 setDraft(null);
                 setTab('start');
+              }}
+              onSaved={(id) => {
+                setDraft(null);
+                setSummary(id);
               }}
             />
           ) : (
@@ -143,6 +183,7 @@ export default function App() {
         {tab === 'profil' && <Profile me={me} profile={profile} onSaved={() => loadProfile(me.id)} />}
       </main>
 
+      <ConfirmHost />
       <nav className="nav">
         <button className={tab === 'start' ? 'on' : ''} onClick={() => setTab('start')}>
           <Icon name="start" />

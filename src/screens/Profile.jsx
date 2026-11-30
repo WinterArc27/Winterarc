@@ -1,16 +1,88 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { parseNum } from '../lib';
+import { fetchAll } from '../data';
+import { fetchReactions, weekStreak } from '../socialData';
+import { Calendar, DayList, WorkoutDetail, PersonView } from '../SocialUI';
+import { applyTheme, DEFAULT_ACCENT, ACCENT_PRESETS } from '../theme';
+import ColorWheel from '../ColorWheel';
+import { confirmDialog } from '../Confirm';
+import Avatar, { squareJpeg } from '../Avatar';
 
 export default function Profile({ me, profile, onSaved }) {
   const [name, setName] = useState('');
   const [weight, setWeight] = useState('');
+  const [mode, setMode] = useState('rpe');
+  const [sex, setSex] = useState('');
+  const [effortInput, setEffortInput] = useState('select');
+  const [theme, setTheme] = useState(profile?.theme || 'dark');
+  const [accent, setAccent] = useState(profile?.accent || DEFAULT_ACCENT);
+  const [wheel, setWheel] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  // zdjęcie profilowe: zmniejszamy do 320×320 i wgrywamy do własnego folderu
+  async function uploadAvatar(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    setMsg('');
+    try {
+      const blob = await squareJpeg(file);
+      const path = `${me.id}/${Date.now()}.jpg`;
+      const { error } = await supabase.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg' });
+      if (error) throw error;
+      const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+      const old = profile?.avatar_url?.split('/avatars/')[1];
+      const { error: e2 } = await supabase.from('profiles').update({ avatar_url: data.publicUrl }).eq('id', me.id);
+      if (e2) throw e2;
+      if (old) await supabase.storage.from('avatars').remove([old]); // stare zdjęcie, błąd nie przeszkadza
+      onSaved();
+    } catch (err) {
+      setMsg('Błąd zdjęcia: ' + (err.message || 'nie udało się wgrać'));
+    }
+    setUploading(false);
+  }
+
+  async function removeAvatar() {
+    if (!(await confirmDialog('Usunąć zdjęcie profilowe?', { ok: 'Usuń', danger: true }))) return;
+    const old = profile?.avatar_url?.split('/avatars/')[1];
+    await supabase.from('profiles').update({ avatar_url: null }).eq('id', me.id);
+    if (old) await supabase.storage.from('avatars').remove([old]);
+    onSaved();
+  }
   const [msg, setMsg] = useState('');
+  const [data, setData] = useState(null);
+  const [reactions, setReactions] = useState([]);
+  const [day, setDay] = useState(null);
+  const [open, setOpen] = useState(null);
+  const [person, setPerson] = useState(null);
+
+  // podgląd na żywo; bez zapisu po wyjściu z Profilu wraca zapisany motyw
+  useEffect(() => {
+    applyTheme(theme, accent, false);
+  }, [theme, accent]);
+  useEffect(
+    () => () => {
+      if (profile) applyTheme(profile.theme, profile.accent);
+    },
+    [profile]
+  );
+
+  useEffect(() => {
+    fetchAll().then(setData);
+    fetchReactions().then(setReactions);
+  }, []);
 
   useEffect(() => {
     if (!profile) return;
     setName(profile.name || '');
     setWeight(profile.body_weight_kg ? String(profile.body_weight_kg).replace('.', ',') : '');
+    setMode(profile.effort_mode || 'rpe');
+    setSex(profile.sex || '');
+    setEffortInput(profile.effort_input || 'select');
+    setTheme(profile.theme || 'dark');
+    setAccent(profile.accent || DEFAULT_ACCENT);
   }, [profile]);
 
   async function save(e) {
@@ -19,18 +91,79 @@ export default function Profile({ me, profile, onSaved }) {
     const kg = parseNum(weight);
     const { error } = await supabase
       .from('profiles')
-      .update({ name: name.trim(), body_weight_kg: kg > 0 ? kg : null })
+      .update({
+        name: name.trim(),
+        body_weight_kg: kg > 0 ? kg : null,
+        effort_mode: mode,
+        effort_input: effortInput,
+        sex: sex || null,
+        theme,
+        accent: accent.toLowerCase() === DEFAULT_ACCENT ? null : accent.toLowerCase(),
+      })
       .eq('id', me.id);
-    if (error) setMsg('Błąd: ' + error.message);
-    else {
-      setMsg('Zapisano.');
-      onSaved();
+    if (error) return setMsg('Błąd: ' + error.message);
+    // nowa waga z Profilu trafia też do dziennika wagi (wpis z dzisiejszym dniem)
+    if (kg > 0 && Number(profile?.body_weight_kg) !== kg) {
+      const d = new Date();
+      const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      await supabase.from('body_weights').upsert({ user_id: me.id, day, weight_kg: kg }, { onConflict: 'user_id,day' });
     }
+    setMsg('Zapisano.');
+    onSaved();
+  }
+
+  const names = data ? Object.fromEntries(data.profiles.map((p) => [p.id, p.name])) : {};
+
+  if (data && person) {
+    return (
+      <PersonView
+        userId={person}
+        workouts={data.workouts}
+        profiles={data.profiles}
+        me={me}
+        reactions={reactions}
+        setReactions={setReactions}
+        onClose={() => setPerson(null)}
+      />
+    );
+  }
+  if (open) {
+    return (
+      <WorkoutDetail
+        w={open}
+        names={names}
+        me={me}
+        reactions={reactions}
+        setReactions={setReactions}
+        onClose={() => setOpen(null)}
+        onPerson={(id) => {
+          setOpen(null);
+          setPerson(id);
+        }}
+      />
+    );
   }
 
   return (
     <>
       <form className="card" onSubmit={save}>
+        <div className="avatar-edit">
+          <Avatar profile={profile} size={72} />
+          <div>
+            <label className="btn small">
+              {uploading ? 'Wgrywam…' : profile?.avatar_url ? 'Zmień zdjęcie' : 'Dodaj zdjęcie'}
+              <input type="file" accept="image/*" onChange={uploadAvatar} disabled={uploading} hidden />
+            </label>
+            {profile?.avatar_url && (
+              <button type="button" className="linklike small" style={{ marginLeft: 10 }} onClick={removeAvatar}>
+                usuń
+              </button>
+            )}
+            <div className="mute small" style={{ marginTop: 6 }}>
+              Widoczne dla ekipy.
+            </div>
+          </div>
+        </div>
         <label className="field">
           Imię lub ksywka
           <input value={name} onChange={(e) => setName(e.target.value)} required />
@@ -42,9 +175,135 @@ export default function Profile({ me, profile, onSaved }) {
         <p className="mute small" style={{ marginTop: 0 }}>
           Twoja waga nie jest nigdzie wyświetlana innym, służy tylko do wyliczenia rankingu.
         </p>
+        <div className="field">
+          Płeć (do wyrównania rankingów)
+          <div className="tabs" style={{ marginTop: 6 }}>
+            {[
+              ['m', 'Mężczyzna'],
+              ['k', 'Kobieta'],
+              ['', 'Nie podaję'],
+            ].map(([k, label]) => (
+              <button type="button" key={k || 'none'} className={`chip ${sex === k ? 'on' : ''}`} onClick={() => setSex(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="mute small" style={{ marginTop: 0 }}>
+          Przy tej samej masie ciała kobietom trudniej zbudować siłę, najbardziej w klatce, barkach i ramionach, najmniej w
+          pośladkach. Dlatego w rankingach wyniki kobiet są mnożone zależnie od partii, żeby wszyscy rywalizowali uczciwie.
+        </p>
+        <div className="field">
+          Jak wpisujesz wysiłek serii
+          <div className="tabs" style={{ marginTop: 6 }}>
+            {[
+              ['rpe', 'RPE (6–10)'],
+              ['rir', 'RIR (0–4)'],
+            ].map(([k, label]) => (
+              <button type="button" key={k} className={`chip ${mode === k ? 'on' : ''}`} onClick={() => setMode(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="field">
+          Sposób wpisywania
+          <div className="tabs" style={{ marginTop: 6 }}>
+            {[
+              ['select', 'Wybór z listy'],
+              ['manual', 'Wpisuję ręcznie'],
+            ].map(([k, label]) => (
+              <button type="button" key={k} className={`chip ${effortInput === k ? 'on' : ''}`} onClick={() => setEffortInput(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="mute small" style={{ marginTop: 0 }}>
+          RPE: jak ciężka była seria (10 = do upadku). RIR: ile powtórzeń zostało w zapasie (0 = do upadku).
+          Strona przelicza jedno na drugie (RPE = 10 − RIR), więc rankingi liczą się tak samo dla wszystkich.
+        </p>
+        <div className="field">
+          Motyw
+          <div className="tabs" style={{ marginTop: 6 }}>
+            {[
+              ['dark', 'Ciemny'],
+              ['light', 'Jasny'],
+              ['system', 'Jak urządzenie'],
+            ].map(([k, label]) => (
+              <button type="button" key={k} className={`chip ${theme === k ? 'on' : ''}`} onClick={() => setTheme(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="field">
+          Kolor akcentu
+          <div className="swatches" style={{ marginTop: 6 }}>
+            {ACCENT_PRESETS.map((c) => (
+              <button
+                type="button"
+                key={c}
+                className={`swatch ${accent.toLowerCase() === c ? 'on' : ''}`}
+                style={{ background: c }}
+                onClick={() => setAccent(c)}
+                aria-label={`Kolor ${c}`}
+                aria-pressed={accent.toLowerCase() === c}
+              />
+            ))}
+            <button
+              type="button"
+              className={`swatch picker ${wheel ? 'on' : ''}`}
+              onClick={() => setWheel(!wheel)}
+              aria-label="Własny kolor z koła barw"
+              aria-expanded={wheel}
+            />
+          </div>
+          {wheel && (
+            <div className="wheel-box">
+              <ColorWheel value={accent} onChange={setAccent} />
+            </div>
+          )}
+          <div className="mute small" style={{ marginTop: 6 }}>
+            {accent.toUpperCase()}
+            {accent.toLowerCase() !== DEFAULT_ACCENT && (
+              <>
+                {' · '}
+                <button type="button" className="linklike" onClick={() => setAccent(DEFAULT_ACCENT)}>
+                  przywróć domyślny
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+        <p className="mute small" style={{ marginTop: 0 }}>
+          Zmiany widać od razu. Kliknij Zapisz, żeby zostały na stałe (także na innych urządzeniach).
+        </p>
         {msg && <p className={msg.startsWith('Błąd') ? 'err' : 'mute'}>{msg}</p>}
         <button className="btn primary block">Zapisz</button>
       </form>
+
+      {data && !data.error && (
+        <>
+          <div className="section-title">Kto kiedy trenował</div>
+          <Calendar workouts={data.workouts} profiles={data.profiles} me={me} onDay={(d, list) => setDay({ d, list })} />
+          {day && <DayList day={day.d} list={day.list} names={names} me={me} onOpen={setOpen} onClose={() => setDay(null)} />}
+
+          <div className="section-title">Ekipa</div>
+          {data.profiles.map((p) => {
+            const n = weekStreak(data.workouts, p.id);
+            return (
+              <button key={p.id} className={`list-item ${p.id === me.id ? 'picked' : ''}`} onClick={() => setPerson(p.id)}>
+                <span className="who">
+                  <Avatar profile={p} size={30} />
+                  {p.id === me.id ? `${p.name} (Ty)` : p.name}
+                </span>
+                <span className="mute small">{n > 0 ? `🔥 ${n} tyg. ›` : '›'}</span>
+              </button>
+            );
+          })}
+        </>
+      )}
 
       <p className="mute small">
         Sen i kroki dojdą w kolejnym etapie. Wskaźnik regeneracji też.

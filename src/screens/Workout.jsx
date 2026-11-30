@@ -1,11 +1,32 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import Exercises from './Exercises';
-import { parseNum } from '../lib';
+import { ShareBox } from '../SocialUI';
+import Select from '../Select';
+import { confirmDialog } from '../Confirm';
+import { saveSharing, uploadPhoto } from '../socialData';
+import { fitJpeg } from '../Avatar';
+import { parseNum, fmtDateLong, RPE_VALUES, effortText, effortName } from '../lib';
 
 const pad = (n) => String(n).padStart(2, '0');
 const mmss = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
 const REST_SECONDS = 90;
+
+// w szkicu trzymamy RPE (także gdy ktoś wybiera RIR); puste = brak
+// ręczne wpisanie: liczba w skali użytkownika → RPE (zaokrąglone do 0,5, w zakresie 6-10)
+const parseEffort = (text, mode) => {
+  const t = String(text ?? '').trim().replace(',', '.');
+  if (!t) return '';
+  const n = Number(t);
+  if (!Number.isFinite(n)) return '';
+  const rpe = mode === 'rir' ? 10 - n : n;
+  return String(Math.min(10, Math.max(6, Math.round(rpe * 2) / 2)));
+};
+
+const rpeValue = (v) => {
+  const n = Number(String(v ?? '').replace(',', '.'));
+  return String(v ?? '').trim() && n >= 6 && n <= 10 ? n : null;
+};
 
 const CheckIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -13,13 +34,70 @@ const CheckIcon = () => (
   </svg>
 );
 
-export default function Workout({ me, draft, setDraft, onDone }) {
+export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
   const [now, setNow] = useState(Date.now());
   // przerwa nie trafia do szkicu: to chwilowy stan, nie dane treningu
   const [rest, setRest] = useState(null); // { end, len }
+  const [profiles, setProfiles] = useState([]);
+  const [menu, setMenu] = useState(null); // indeks ćwiczenia z otwartym menu ⋯
+  // nowe zdjęcia do wgrania po zapisie: klucz 'workout' albo klucz ćwiczenia → { blob, url }
+  const [photos, setPhotos] = useState({});
+
+  // starsze szkice nie mają kluczy ćwiczeń: nadaj je raz
+  useEffect(() => {
+    if (draft.items.some((it) => !it.key))
+      setDraft({ ...draft, items: draft.items.map((it, n) => (it.key ? it : { ...it, key: `k${n}${Date.now()}` })) });
+  }, []);
+
+  async function pickPhoto(key, file) {
+    if (!file) return;
+    const blob = await fitJpeg(file);
+    setPhotos((p) => {
+      if (p[key]) URL.revokeObjectURL(p[key].url);
+      return { ...p, [key]: { blob, url: URL.createObjectURL(blob) } };
+    });
+  }
+  const dropPhoto = (key) =>
+    setPhotos((p) => {
+      const n = { ...p };
+      if (n[key]) URL.revokeObjectURL(n[key].url);
+      delete n[key];
+      return n;
+    });
+
+  // po zapisie treningu: wgraj zdjęcia i dopisz ich ścieżki (błąd zdjęcia nie psuje zapisu serii)
+  async function uploadPhotos(wid, wes) {
+    const stamp = Date.now();
+    if (photos.workout) {
+      const path = `w/${wid}/t${stamp}.jpg`;
+      if (!(await uploadPhoto(path, photos.workout.blob))) await supabase.from('workouts').update({ photo_path: path }).eq('id', wid);
+    }
+    const valid = items.filter((it) => it.sets.some((s) => parseNum(s.reps) > 0));
+    let rows = wes;
+    if (!rows && valid.some((it) => photos[it.key])) {
+      const { data } = await supabase.from('workout_exercises').select('id,position').eq('workout_id', wid);
+      rows = data || [];
+    }
+    for (let pos = 0; pos < valid.length; pos++) {
+      const ph = photos[valid[pos].key];
+      if (!ph) continue;
+      const row = rows?.find((x) => x.position === pos);
+      if (!row) continue;
+      const path = `w/${wid}/e${stamp}_${pos}.jpg`;
+      if (!(await uploadPhoto(path, ph.blob))) await supabase.from('workout_exercises').update({ photo_path: path }).eq('id', row.id);
+    }
+  }
+
+  useEffect(() => {
+    supabase
+      .from('profiles')
+      .select('id,name')
+      .order('name')
+      .then(({ data }) => setProfiles(data || []));
+  }, []);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -27,6 +105,13 @@ export default function Workout({ me, draft, setDraft, onDone }) {
   }, []);
 
   const items = draft.items;
+  const editing = Boolean(draft.editingId);
+  // domyślnie trening nie jest udostępniany; odhaczenie pola „Udostępnij trening” go udostępnia
+  const share = { on: false, visibility: 'crew', users: [], ...(draft.share || {}) };
+  const setShare = (v) => setDraft({ ...draft, share: v });
+  const visibility = share.on ? share.visibility : 'private';
+  const mode = me.effortMode || 'rpe';
+  const manual = me.effortInput === 'manual';
   const update = (next) => setDraft({ ...draft, items: next });
   const elapsed = Math.max(0, Math.floor((now - draft.startedAt) / 1000));
   const restLeft = rest ? Math.ceil((rest.end - now) / 1000) : 0;
@@ -34,10 +119,10 @@ export default function Workout({ me, draft, setDraft, onDone }) {
   // dodaje ćwiczenie i podpowiada serie z ostatniego razu
   async function addExercise(ex) {
     setPicking(false);
-    let sets = [{ weight: '', reps: '', warm: false, done: false }];
+    let sets = [{ weight: '', reps: '', rpe: '', warm: false, done: false }];
     const { data } = await supabase
       .from('workouts')
-      .select('started_at,workout_exercises!inner(exercise_id,sets(set_number,weight_kg,reps,is_warmup))')
+      .select('started_at,workout_exercises!inner(exercise_id,sets(set_number,weight_kg,reps,rpe,is_warmup))')
       .eq('user_id', me.id)
       .eq('workout_exercises.exercise_id', ex.id)
       .order('started_at', { ascending: false })
@@ -49,17 +134,23 @@ export default function Workout({ me, draft, setDraft, onDone }) {
         .map((s) => ({
           weight: String(s.weight_kg).replace('.', ','),
           reps: String(s.reps),
+          rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '', // jak ostatnio
           warm: s.is_warmup,
           done: false,
+          prefill: true, // podpowiedź z ostatniego razu: przygaszona, dopóki jej nie ruszysz
         }));
     }
-    update([...items, { exercise: ex, sets }]);
+    update([...items, { exercise: ex, sets, note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
   }
 
+  const setSetFields = (i, j, patch) =>
+    update(items.map((it, a) => (a !== i ? it : { ...it, sets: it.sets.map((s, b) => (b !== j ? s : { ...s, ...patch })) })));
+
+  // każda zmiana serii (wpisanie, ptaszek) zdejmuje przygaszenie podpowiedzi
   const setField = (i, j, field, value) =>
     update(
       items.map((it, a) =>
-        a !== i ? it : { ...it, sets: it.sets.map((s, b) => (b !== j ? s : { ...s, [field]: value })) }
+        a !== i ? it : { ...it, sets: it.sets.map((s, b) => (b !== j ? s : { ...s, [field]: value, prefill: false })) }
       )
     );
 
@@ -80,7 +171,10 @@ export default function Workout({ me, draft, setDraft, onDone }) {
       items.map((it, a) => {
         if (a !== i) return it;
         const prev = it.sets[it.sets.length - 1] || { weight: '', reps: '' };
-        return { ...it, sets: [...it.sets, { weight: prev.weight, reps: prev.reps, warm: false, done: false }] };
+        return {
+          ...it,
+          sets: [...it.sets, { weight: prev.weight, reps: prev.reps, rpe: '', warm: false, done: false, prefill: Boolean(prev.weight || prev.reps) }],
+        };
       })
     );
 
@@ -88,6 +182,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
     update(items.map((it, a) => (a !== i ? it : { ...it, sets: it.sets.filter((_, b) => b !== j) })));
 
   const removeExercise = (i) => update(items.filter((_, a) => a !== i));
+  const setItem = (i, patch) => update(items.map((it, a) => (a !== i ? it : { ...it, ...patch })));
 
   async function finish() {
     const valid = items
@@ -98,19 +193,26 @@ export default function Workout({ me, draft, setDraft, onDone }) {
       return;
     }
 
-    // serie wypełnione, ale bez ptaszka, mogą być tylko podpowiedzią z ostatniego treningu
-    const filled = valid.flatMap((it) => it.sets);
-    const unticked = filled.filter((s) => !s.done).length;
-    if (unticked > 0) {
-      const text =
-        unticked === filled.length
-          ? 'Żadna seria nie jest odhaczona. Zapisać wszystkie wypełnione serie?'
-          : `${unticked} wypełnionych serii nie ma ptaszka. Zapisać je też?`;
-      if (!window.confirm(text)) return;
+    if (!editing) {
+      // serie wypełnione, ale bez ptaszka, mogą być tylko podpowiedzią z ostatniego treningu
+      const filled = valid.flatMap((it) => it.sets);
+      const unticked = filled.filter((s) => !s.done).length;
+      if (unticked > 0) {
+        const text =
+          unticked === filled.length
+            ? 'Żadna seria nie jest odhaczona. Zapisać wszystkie wypełnione serie?'
+            : `${unticked} wypełnionych serii nie ma ptaszka. Zapisać je też?`;
+        if (!(await confirmDialog(text, { ok: 'Zapisz' }))) return;
+      }
     }
 
-    setSaving(true);
+    if (share.on && share.visibility === 'selected' && share.users.length === 0) {
+      setErr('Wybierz przynajmniej jedną osobę albo udostępnij całej ekipie.');
+      return;
+    }
     setErr('');
+    if (editing) return saveEdit(valid);
+    setSaving(true);
 
     const { data: w, error: e1 } = await supabase
       .from('workouts')
@@ -118,6 +220,8 @@ export default function Workout({ me, draft, setDraft, onDone }) {
         user_id: me.id,
         started_at: new Date(draft.startedAt).toISOString(),
         duration_min: Math.max(1, Math.round((Date.now() - draft.startedAt) / 60000)),
+        visibility: visibility,
+        name: (draft.name || '').trim() || null,
       })
       .select()
       .single();
@@ -125,7 +229,15 @@ export default function Workout({ me, draft, setDraft, onDone }) {
 
     const { data: wes, error: e2 } = await supabase
       .from('workout_exercises')
-      .insert(valid.map((it, pos) => ({ workout_id: w.id, exercise_id: it.exercise.id, position: pos })))
+      .insert(
+        valid.map((it, pos) => ({
+          workout_id: w.id,
+          exercise_id: it.exercise.id,
+          position: pos,
+          note: (it.note || '').trim() || null,
+          shared_to_crew: Boolean(it.shared),
+        }))
+      )
       .select();
     if (e2) return fail(e2, w.id);
 
@@ -136,14 +248,58 @@ export default function Workout({ me, draft, setDraft, onDone }) {
         set_number: n + 1,
         weight_kg: parseNum(s.weight),
         reps: Math.round(parseNum(s.reps)),
+        rpe: rpeValue(s.rpe),
         is_warmup: s.warm,
       }));
     });
     const { error: e3 } = await supabase.from('sets').insert(rows);
     if (e3) return fail(e3, w.id);
 
+    if (visibility === 'selected') {
+      const e4 = await saveSharing(w.id, 'selected', share.users);
+      if (e4) return fail(e4, w.id);
+    }
+
+    await uploadPhotos(w.id, wes);
     setSaving(false);
-    onDone();
+    onSaved ? onSaved(w.id) : onDone();
+  }
+
+  // edycja zapisanego treningu: podmiana ćwiczeń i serii w jednej transakcji (funkcja w bazie)
+  async function saveEdit(valid) {
+    setSaving(true);
+    setErr('');
+    const payload = valid.map((it) => ({
+      exercise_id: it.exercise.id,
+      note: it.note || '',
+      shared_to_crew: Boolean(it.shared),
+      photo_path: it.photo_path || '',
+      sets: it.sets.map((s) => ({
+        weight_kg: parseNum(s.weight),
+        reps: Math.round(parseNum(s.reps)),
+        rpe: rpeValue(s.rpe),
+        is_warmup: s.warm,
+      })),
+    }));
+    const { error } = await supabase.rpc('replace_workout_sets', {
+      p_workout_id: draft.editingId,
+      p_items: payload,
+    });
+    if (error) {
+      setSaving(false);
+      setErr('Nie udało się zapisać zmian: ' + error.message);
+      return;
+    }
+    if (!draft.photo_path && draft.hadPhoto) await supabase.from('workouts').update({ photo_path: null }).eq('id', draft.editingId);
+    await supabase.from('workouts').update({ name: (draft.name || '').trim() || null }).eq('id', draft.editingId);
+    const e2 = await saveSharing(draft.editingId, visibility, share.users);
+    setSaving(false);
+    if (e2) {
+      setErr('Serie zapisane, ale nie udało się zmienić udostępnienia: ' + e2.message);
+      return;
+    }
+    await uploadPhotos(draft.editingId, null);
+    onSaved ? onSaved(draft.editingId) : onDone();
   }
 
   async function fail(error, workoutId) {
@@ -153,16 +309,35 @@ export default function Workout({ me, draft, setDraft, onDone }) {
     setErr('Nie udało się zapisać: ' + error.message);
   }
 
-  function cancel() {
-    if (window.confirm('Porzucić ten trening? Wpisane serie przepadną.')) onDone();
+  async function cancel() {
+    const text = editing
+      ? 'Porzucić zmiany? Zapisany trening zostanie bez zmian.'
+      : 'Porzucić ten trening? Wpisane serie przepadną.';
+    if (await confirmDialog(text, { ok: editing ? 'Porzuć zmiany' : 'Porzuć', danger: true })) onDone();
   }
 
   return (
     <>
-      <div className="clock">
-        <span className="mute">Czas treningu</span>
-        <span className="timer">{mmss(elapsed)}</span>
-      </div>
+      {editing ? (
+        <div className="clock">
+          <span className="mute">Edycja treningu</span>
+          <span className="small">{fmtDateLong(new Date(draft.startedAt).toISOString())}</span>
+        </div>
+      ) : (
+        <div className="clock">
+          <span className="mute">Czas treningu</span>
+          <span className="timer">{mmss(elapsed)}</span>
+        </div>
+      )}
+
+      <input
+        className="wo-name"
+        value={draft.name || ''}
+        onChange={(e) => setDraft({ ...draft, name: e.target.value.slice(0, 60) })}
+        placeholder="Nazwa treningu (opcjonalnie)"
+        aria-label="Nazwa treningu"
+        maxLength={60}
+      />
 
       {items.length === 0 && (
         <div className="card center-text">
@@ -175,22 +350,97 @@ export default function Workout({ me, draft, setDraft, onDone }) {
       {items.map((it, i) => (
         <div className="card" key={i}>
           <div className="ex-head">
-            <h3>{it.exercise.name}</h3>
-            <button className="x" onClick={() => removeExercise(i)} aria-label="Usuń ćwiczenie">
-              ×
-            </button>
+            <h3>
+              {it.exercise.name}
+              {it.shared && (
+                <span className="shared-wrap">
+                  <span className="shared-tag">udostępnione</span>
+                  <label className="cam-btn" aria-label={photos[it.key] || it.photo_path ? 'Zmień zdjęcie ćwiczenia' : 'Dodaj zdjęcie do ćwiczenia'}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" />
+                      <circle cx="12" cy="13" r="3.6" />
+                    </svg>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      onChange={(e) => {
+                        pickPhoto(it.key, e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </span>
+              )}
+            </h3>
+            <div className="menu-wrap">
+              <button
+                className="dots"
+                onClick={() => setMenu(menu === i ? null : i)}
+                aria-label="Więcej opcji ćwiczenia"
+                aria-expanded={menu === i}
+              >
+                ⋯
+              </button>
+              {menu === i && (
+                <div className="menu" role="menu">
+                  <button
+                    role="menuitemcheckbox"
+                    aria-checked={Boolean(it.shared)}
+                    onClick={() => {
+                      setItem(i, { shared: !it.shared });
+                      setMenu(null);
+                    }}
+                  >
+                    {it.shared ? '✓ Udostępnione ekipie (cofnij)' : 'Udostępnij ćwiczenie ekipie'}
+                  </button>
+                  <button
+                    role="menuitem"
+                    className="danger-text"
+                    onClick={async () => {
+                      setMenu(null);
+                      if (await confirmDialog(`Usunąć ${it.exercise.name} z treningu?`, { ok: 'Usuń', danger: true })) removeExercise(i);
+                    }}
+                  >
+                    Usuń ćwiczenie
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
+
+          <textarea
+            className="note"
+            rows={1}
+            value={it.note || ''}
+            onChange={(e) => setItem(i, { note: e.target.value })}
+            placeholder="Notatka (np. ustawienie siedzenia, jak poszło)"
+            aria-label={`Notatka do ćwiczenia ${it.exercise.name}`}
+          />
+          {(photos[it.key] || it.photo_path) && (
+            <div className="photo-pending">
+              {photos[it.key] ? <img src={photos[it.key].url} alt="" /> : <span className="mute small">zdjęcie dodane wcześniej</span>}
+              <button
+                className="x"
+                onClick={() => (photos[it.key] ? dropPhoto(it.key) : setItem(i, { photo_path: '' }))}
+                aria-label="Usuń zdjęcie ćwiczenia"
+              >
+                ×
+              </button>
+            </div>
+          )}
 
           <div className="set-head">
             <span>Seria</span>
             <span>kg</span>
             <span>Powt.</span>
+            <span>{effortName(mode)}</span>
             <span />
             <span />
           </div>
 
           {it.sets.map((s, j) => (
-            <div className={`set-row ${s.done ? 'done' : ''}`} key={j}>
+            <div className={`set-row ${s.done ? 'done' : ''} ${s.prefill && !s.done ? 'prefill' : ''}`} key={j}>
               <button
                 className={`setnum ${s.warm ? 'warm' : ''}`}
                 onClick={() => setField(i, j, 'warm', !s.warm)}
@@ -210,6 +460,26 @@ export default function Workout({ me, draft, setDraft, onDone }) {
                 onChange={(e) => setField(i, j, 'reps', e.target.value)}
                 placeholder="0"
               />
+              {manual ? (
+                <input
+                  className="rpe"
+                  inputMode="decimal"
+                  value={s.rpeRaw ?? (rpeValue(s.rpe) === null ? '' : effortText(rpeValue(s.rpe), mode))}
+                  onChange={(e) => setSetFields(i, j, { rpeRaw: e.target.value, rpe: parseEffort(e.target.value, mode), prefill: false })}
+                  onBlur={() => setSetFields(i, j, { rpeRaw: undefined })}
+                  placeholder="–"
+                  aria-label={`${effortName(mode)} serii (${mode === 'rir' ? '0–4' : '6–10'})`}
+                />
+              ) : (
+              <Select
+                compact
+                className="rpe"
+                value={rpeValue(s.rpe) === null ? '' : String(rpeValue(s.rpe))}
+                onChange={(v) => setSetFields(i, j, { rpe: v, prefill: false })}
+                label={`${effortName(mode)} serii`}
+                options={[{ value: '', label: '–' }, ...RPE_VALUES.map((v) => ({ value: String(v), label: effortText(v, mode) }))]}
+              />
+              )}
               <button
                 className={`check ${s.done ? 'on' : ''}`}
                 onClick={() => toggleDone(i, j)}
@@ -233,13 +503,23 @@ export default function Workout({ me, draft, setDraft, onDone }) {
         + Dodaj ćwiczenie
       </button>
 
+      <ShareBox
+        profiles={profiles}
+        me={me}
+        value={share}
+        onChange={setShare}
+        photo={photos.workout?.url || (draft.photo_path ? 'saved' : null)}
+        onPhoto={(f) => pickPhoto('workout', f)}
+        onDropPhoto={() => (photos.workout ? dropPhoto('workout') : setDraft({ ...draft, photo_path: null }))}
+      />
+
       {err && <p className="err">{err}</p>}
 
       <button className="btn primary block" onClick={finish} disabled={saving || items.length === 0}>
-        {saving ? 'Zapisuję…' : 'Zakończ trening'}
+        {saving ? 'Zapisuję…' : editing ? 'Zapisz zmiany' : 'Zakończ trening'}
       </button>
       <button className="btn danger block" onClick={cancel} style={{ marginTop: 8 }}>
-        Porzuć trening
+        {editing ? 'Anuluj edycję' : 'Porzuć trening'}
       </button>
 
       {rest && (

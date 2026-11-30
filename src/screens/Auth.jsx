@@ -41,19 +41,8 @@ export default function Auth() {
 
   return (
     <div className="content" style={{ paddingTop: 48 }}>
-      <h1
-        style={{
-          color: 'var(--lime)',
-          fontFamily: 'var(--display)',
-          fontWeight: 800,
-          fontSize: 64,
-          lineHeight: 0.95,
-          margin: '0 0 6px',
-        }}
-      >
-        Siłownia
-      </h1>
-      <p className="mute" style={{ marginTop: 0 }}>
+      <h1 className="brand">BEYOND</h1>
+      <p className="mute center-text" style={{ marginTop: 10 }}>
         Treningi i progres ekipy.
       </p>
 

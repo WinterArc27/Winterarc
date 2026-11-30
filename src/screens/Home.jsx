@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { fmt, fmtDateLong } from '../lib';
 import Recovery from './Recovery';
+import { confirmDialog } from '../Confirm';
 
 // zamienia zapisany trening na listę ćwiczeń do nowej sesji (z ciężarami z ostatniego razu)
-const toItems = (w) =>
+// edit = true: wczytuje trening do edycji (z RPE, serie oznaczone jako zrobione)
+const toItems = (w, edit = false) =>
   [...(w.workout_exercises || [])]
     .sort((a, b) => a.position - b.position)
     .map((we) => ({
@@ -14,24 +16,41 @@ const toItems = (w) =>
         .map((s) => ({
           weight: String(s.weight_kg).replace('.', ','),
           reps: String(s.reps),
+          rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '',
           warm: s.is_warmup,
+          done: edit,
+          prefill: !edit,
         })),
+      note: edit ? we.note || '' : '',
+      shared: edit ? Boolean(we.shared_to_crew) : false,
+      photo_path: edit ? we.photo_path || '' : '',
+      key: `k${we.position}${Date.now()}`,
     }));
 
-export default function Home({ me, draft, onResume, onRepeat }) {
+export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
   const [list, setList] = useState(null);
+  const [reload, setReload] = useState(0);
+  const [err, setErr] = useState('');
+
+  async function remove(w) {
+    if (!(await confirmDialog(`Usunąć trening z ${fmtDateLong(w.started_at)}? Tego nie da się cofnąć.`, { ok: 'Usuń', danger: true }))) return;
+    setErr('');
+    const { error } = await supabase.from('workouts').delete().eq('id', w.id);
+    if (error) setErr('Nie udało się usunąć: ' + error.message);
+    else setReload((n) => n + 1);
+  }
 
   useEffect(() => {
     supabase
       .from('workouts')
       .select(
-        'id,started_at,duration_min,workout_exercises(position,exercise_id,exercises(id,name,muscle_group),sets(set_number,weight_kg,reps,is_warmup))'
+        'id,name,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(position,exercise_id,note,shared_to_crew,photo_path,exercises(id,name,muscle_group),sets(set_number,weight_kg,reps,rpe,is_warmup))'
       )
       .eq('user_id', me.id)
       .order('started_at', { ascending: false })
       .limit(8)
       .then(({ data, error }) => setList(error ? [] : data));
-  }, [me.id]);
+  }, [me.id, reload]);
 
   return (
     <>
@@ -39,7 +58,7 @@ export default function Home({ me, draft, onResume, onRepeat }) {
         <div className="card hot">
           <div className="row between">
             <div>
-              <b>Trwa trening</b>
+              <b>{draft.editingId ? 'Trwa edycja treningu' : 'Trwa trening'}</b>
               <div className="mute small">{draft.items.length} ćwiczeń w sesji</div>
             </div>
             <button className="btn primary" onClick={onResume}>
@@ -52,6 +71,7 @@ export default function Home({ me, draft, onResume, onRepeat }) {
       <Recovery me={me} />
 
       <div className="section-title">Ostatnie treningi</div>
+      {err && <p className="err">{err}</p>}
 
       {list === null && <p className="mute">Ładuję…</p>}
       {list && list.length === 0 && (
@@ -78,7 +98,7 @@ export default function Home({ me, draft, onResume, onRepeat }) {
           <div className="card" key={w.id}>
             <div className="row between">
               <div>
-                <b>{groups.join(', ') || 'Trening'}</b>
+                <b>{w.name || groups.join(', ') || 'Trening'}</b>
                 <div className="mute small">
                   {fmtDateLong(w.started_at)}
                   {w.duration_min ? ` · ${w.duration_min} min` : ''}
@@ -90,6 +110,31 @@ export default function Home({ me, draft, onResume, onRepeat }) {
             </div>
             <div className="mute small" style={{ marginTop: 6 }}>
               {(w.workout_exercises || []).length} ćwiczeń · {sets} serii · objętość {fmt(volume, 0)} kg
+            </div>
+            <div className="row" style={{ marginTop: 10, gap: 8 }}>
+              <button
+                className="btn small"
+                onClick={() =>
+                  onEdit({
+                    editingId: w.id,
+                    startedAt: new Date(w.started_at).getTime(),
+                    items: toItems(w, true),
+                    photo_path: w.photo_path || null,
+                    name: w.name || '',
+                    hadPhoto: Boolean(w.photo_path),
+                    share: {
+                      on: (w.visibility || 'crew') !== 'private',
+                      visibility: w.visibility === 'selected' ? 'selected' : 'crew',
+                      users: (w.workout_shares || []).map((x) => x.user_id),
+                    },
+                  })
+                }
+              >
+                Edytuj
+              </button>
+              <button className="btn small danger" onClick={() => remove(w)}>
+                Usuń
+              </button>
             </div>
           </div>
         );

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
 import { fmt, fmtDateLong, rpeLabel, sexFactor } from '../lib';
 import Chart from '../Chart';
+import Avatar from '../Avatar';
 import { canSee, fullView, visibleExercises, visibleVolume, weekStart, addDays, weekTable, weekStreak, monthChallenge, challengeTable, fetchReactions, fetchComments } from '../socialData';
 import { Reactions, Comments, ExerciseSets, WorkoutDetail, Calendar, DayList, PersonView } from '../SocialUI';
 
@@ -100,6 +101,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
     canSee(w, me.id) &&
     !(w.user_id === me.id && w.visibility === 'private' && !(w.workout_exercises || []).some((we) => we.shared_to_crew));
   const feed = [...data.workouts].reverse().filter(inFeed).slice(0, 30);
+  const profilesById = Object.fromEntries(data.profiles.map((p) => [p.id, p]));
   if (!feed.length) return <p className="mute">Nikt jeszcze nic nie udostępnił. Pierwszy trening wpada tutaj.</p>;
 
   return feed.map((w) => {
@@ -116,15 +118,19 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
     const head = (
       <div className="row between">
         {w.user_id === me.id ? (
-          <b>Ty</b>
+          <span className="who">
+            <Avatar profile={profilesById[w.user_id]} size={30} />
+            <b>Ty</b>
+          </span>
         ) : (
           <button
-            className="linklike"
+            className="linklike who"
             onClick={(e) => {
               e.stopPropagation();
               onPerson(w.user_id);
             }}
           >
+            <Avatar profile={profilesById[w.user_id]} size={30} />
             <b>{names[w.user_id] || '?'}</b>
           </button>
         )}
@@ -202,6 +208,7 @@ function Week({ data, me, onPerson }) {
     <button className={`list-item ${p.id === me.id ? 'picked' : ''}`} onClick={() => onPerson(p.id)}>
       <span className="row">
         <span className="rank-num small-rank">{i + 1}</span>
+        <Avatar profile={p} size={28} />
         {p.id === me.id ? 'Ty' : p.name}
       </span>
       <span className="mute small">{right}</span>
@@ -366,6 +373,7 @@ function Challenge({ data, me, onPerson }) {
         <button key={r.p.id} className={`list-item ${r.p.id === me.id ? 'picked' : ''}`} onClick={() => onPerson(r.p.id)}>
           <span className="row">
             <span className="rank-num small-rank">{r.score > 0 ? i + 1 : '–'}</span>
+            <Avatar profile={r.p} size={28} />
             {r.p.id === me.id ? 'Ty' : r.p.name}
           </span>
           <span className="mute small">

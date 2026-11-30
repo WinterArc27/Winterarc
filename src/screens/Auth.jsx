@@ -41,7 +41,7 @@ export default function Auth() {
 
   return (
     <div className="content" style={{ paddingTop: 48 }}>
-      <img className="auth-logo" src="/logo.jpg" alt="BEYOND" width="720" height="720" />
+      <h1 className="brand">BEYOND</h1>
       <p className="mute center-text" style={{ marginTop: 10 }}>
         Treningi i progres ekipy.
       </p>

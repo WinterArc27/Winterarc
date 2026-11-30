@@ -6,6 +6,7 @@ import { fetchReactions, weekStreak } from '../socialData';
 import { Calendar, DayList, WorkoutDetail, PersonView } from '../SocialUI';
 import { applyTheme, DEFAULT_ACCENT, ACCENT_PRESETS } from '../theme';
 import ColorWheel from '../ColorWheel';
+import Avatar, { squareJpeg } from '../Avatar';
 
 export default function Profile({ me, profile, onSaved }) {
   const [name, setName] = useState('');
@@ -15,6 +16,39 @@ export default function Profile({ me, profile, onSaved }) {
   const [theme, setTheme] = useState(profile?.theme || 'dark');
   const [accent, setAccent] = useState(profile?.accent || DEFAULT_ACCENT);
   const [wheel, setWheel] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  // zdjęcie profilowe: zmniejszamy do 320×320 i wgrywamy do własnego folderu
+  async function uploadAvatar(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    setMsg('');
+    try {
+      const blob = await squareJpeg(file);
+      const path = `${me.id}/${Date.now()}.jpg`;
+      const { error } = await supabase.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg' });
+      if (error) throw error;
+      const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+      const old = profile?.avatar_url?.split('/avatars/')[1];
+      const { error: e2 } = await supabase.from('profiles').update({ avatar_url: data.publicUrl }).eq('id', me.id);
+      if (e2) throw e2;
+      if (old) await supabase.storage.from('avatars').remove([old]); // stare zdjęcie, błąd nie przeszkadza
+      onSaved();
+    } catch (err) {
+      setMsg('Błąd zdjęcia: ' + (err.message || 'nie udało się wgrać'));
+    }
+    setUploading(false);
+  }
+
+  async function removeAvatar() {
+    if (!window.confirm('Usunąć zdjęcie profilowe?')) return;
+    const old = profile?.avatar_url?.split('/avatars/')[1];
+    await supabase.from('profiles').update({ avatar_url: null }).eq('id', me.id);
+    if (old) await supabase.storage.from('avatars').remove([old]);
+    onSaved();
+  }
   const [msg, setMsg] = useState('');
   const [data, setData] = useState(null);
   const [reactions, setReactions] = useState([]);
@@ -105,6 +139,23 @@ export default function Profile({ me, profile, onSaved }) {
   return (
     <>
       <form className="card" onSubmit={save}>
+        <div className="avatar-edit">
+          <Avatar profile={profile} size={72} />
+          <div>
+            <label className="btn small">
+              {uploading ? 'Wgrywam…' : profile?.avatar_url ? 'Zmień zdjęcie' : 'Dodaj zdjęcie'}
+              <input type="file" accept="image/*" onChange={uploadAvatar} disabled={uploading} hidden />
+            </label>
+            {profile?.avatar_url && (
+              <button type="button" className="linklike small" style={{ marginLeft: 10 }} onClick={removeAvatar}>
+                usuń
+              </button>
+            )}
+            <div className="mute small" style={{ marginTop: 6 }}>
+              Widoczne dla ekipy.
+            </div>
+          </div>
+        </div>
         <label className="field">
           Imię lub ksywka
           <input value={name} onChange={(e) => setName(e.target.value)} required />
@@ -222,7 +273,10 @@ export default function Profile({ me, profile, onSaved }) {
             const n = weekStreak(data.workouts, p.id);
             return (
               <button key={p.id} className={`list-item ${p.id === me.id ? 'picked' : ''}`} onClick={() => setPerson(p.id)}>
-                <span>{p.id === me.id ? `${p.name} (Ty)` : p.name}</span>
+                <span className="who">
+                  <Avatar profile={p} size={30} />
+                  {p.id === me.id ? `${p.name} (Ty)` : p.name}
+                </span>
                 <span className="mute small">{n > 0 ? `🔥 ${n} tyg. ›` : '›'}</span>
               </button>
             );

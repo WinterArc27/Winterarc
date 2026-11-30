@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fmt, fmtDateLong, rpeLabel } from './lib';
+import Avatar from './Avatar';
 import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleReaction, dayKey, weekStreak, addDays, fetchComments, addComment, deleteComment } from './socialData';
 
 // ---------- reakcje (ogień, mięsień) ----------
@@ -335,7 +336,10 @@ export function PersonView({ userId, workouts, profiles, me, reactions, setReact
   return (
     <div className="modal">
       <div className="modal-head">
-        <span>{userId === me.id ? 'Ty' : p?.name || '?'}</span>
+        <span className="who">
+          <Avatar profile={p} size={40} />
+          {userId === me.id ? 'Ty' : p?.name || '?'}
+        </span>
         <button className="btn small" onClick={onClose}>
           Zamknij
         </button>

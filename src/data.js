@@ -12,7 +12,7 @@ export async function fetchAll() {
       )
       .order('started_at', { ascending: false })
       .limit(1000),
-    supabase.from('profiles').select('id,name,body_weight_kg,weight_hidden,sex'),
+    supabase.from('profiles').select('id,name,body_weight_kg,weight_hidden,sex,avatar_url'),
   ]);
   return {
     workouts: (w.data || []).slice().reverse(), // od najstarszego do najnowszego

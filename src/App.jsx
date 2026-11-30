@@ -8,6 +8,7 @@ import Results from './screens/Results';
 import Crew from './screens/Crew';
 import Profile from './screens/Profile';
 import { applyTheme } from './theme';
+import Avatar from './Avatar';
 
 const DRAFT_KEY = 'silownia_draft_v1';
 
@@ -115,9 +116,12 @@ export default function App() {
   return (
     <div className="app" style={{ '--photo': `url(/bg/${BG[tab]}.jpg)` }}>
       <header className="header">
-        <h1>{TITLES[tab]}</h1>
+        <div className="row hdr-left">
+          <img className="hdr-logo" src="/logo.jpg" alt="BEYOND" width="40" height="40" />
+          <h1>{TITLES[tab]}</h1>
+        </div>
         <button className="avatar" onClick={() => setTab('profil')} aria-label="Profil">
-          {(me.name || '?').slice(0, 1).toUpperCase()}
+          <Avatar profile={profile} size={40} />
         </button>
       </header>
 

@@ -26,7 +26,7 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 ## Co jest zrobione
 
 - Logowanie e-mail + hasło, rejestracja wymaga **kodu zaproszenia** (tabela `app_settings`, klucz `invite_code`), opcja Zapamiętaj mnie.
-- Zakładki: Start (wskaźnik regeneracji: 3 najbardziej zmęczone partie + „Zobacz więcej”; ostatnie treningi z przyciskiem Powtórz), Wyniki (rekordy po partiach mięśni, ranking siły; Progres: ludzik z poziomami partii, wykres ćwiczenia 1/3/12 mies. w kg albo ×masa ciała z notatkami z dni, dziennik masy ciała z notatkami i wykresem), Ćwiczenia, Ekipa (podzakładki: Aktywność z reakcjami, Tydzień, Kalendarz, Ja vs, Wyzwanie), Profil (imię, masa ciała, płeć, wybór RPE/RIR, motyw i kolor akcentu, kalendarz ekipy, lista osób). Na środku paska zielony przycisk treningu.
+- Zakładki: Start (wskaźnik regeneracji: 3 najbardziej zmęczone partie + „Zobacz więcej”; ostatnie treningi z przyciskiem Powtórz), Wyniki (rekordy po partiach mięśni, ranking siły; Progres: zakres 1/3/12 mies. nad ludzikiem (dotyczy tylko ludzika), sylwetka zależna od średniego poziomu, klik = porównanie przed/teraz obok siebie; niżej lista ćwiczeń posortowana po progresie z 3 mies. w %, klik = wykres 1/3/12 mies. w kg albo ×masa ciała z notatkami z dni; dziennik masy ciała z notatkami i wykresem), Ćwiczenia, Ekipa (podzakładki: Aktywność z reakcjami, Tydzień, Kalendarz, Ja vs, Wyzwanie), Profil (zdjęcie profilowe, imię, masa ciała, płeć, wybór RPE/RIR, motyw i kolor akcentu, kalendarz ekipy, lista osób). Na środku paska zielony przycisk treningu.
 - Ekran treningu: notatka pod nazwą ćwiczenia (`workout_exercises.note`), menu ⋯ przy ćwiczeniu (udostępnij to ćwiczenie ekipie, usuń), serie z ptaszkiem, seria rozgrzewkowa (kliknięcie numeru), RPE albo RIR z listy, podpowiedzi z ostatniego razu (bez RPE), timer przerwy. Nad „Zakończ trening” pole „Udostępnij trening”.
 - Zapisane treningi można edytować i usuwać (Start → Edytuj / Usuń). Edycja idzie przez funkcję `replace_workout_sets` w bazie (jedna transakcja).
 - Udostępnianie: domyślnie trening jest nieudostępniony (`visibility = 'private'`). Odhaczenie „Udostępnij trening” daje wybór „Cała ekipa” albo „Wybrane osoby” z wyszukiwarką (`visibility` `crew`/`selected`, tabela `workout_shares`). Pojedyncze ćwiczenie można udostępnić ekipie przez ⋯ (`workout_exercises.shared_to_crew`): wtedy inni widzą w feedzie tylko te ćwiczenia. Udostępnione treningi są w feedzie Ekipy, można je otworzyć (ćwiczenia, serie, ciężary, czas) i dać reakcję 🔥/💪 pod treningiem lub ćwiczeniem (tabela `reactions`). Dostęp pilnuje funkcja `can_see_workout` w RLS.
@@ -35,6 +35,7 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 - Liczby (rankingi, kalendarz, ranking tygodnia, serie tygodni, wyzwanie) liczą wszystkie treningi, także nieudostępnione.
 - Profil osoby (klik w imię): seria tygodni, kalendarz, jej udostępnione treningi.
 - Dziennik masy ciała: tabela `body_weights` (dzień, waga, notatka), widoczna tylko dla właściciela. Najnowszy wpis aplikacja zapisuje do `profiles.body_weight_kg`.
+- Zdjęcia profilowe: Supabase Storage, koszyk `avatars` (publiczny odczyt, zapis tylko do własnego folderu `<id>/`), link w `profiles.avatar_url`, komponent `src/Avatar.jsx` (zmniejsza do 320×320).
 - Baza ćwiczeń: 132 wspólne ćwiczenia w 11 partiach, własne ćwiczenia każdego.
 
 ## Ważne reguły obliczeń
@@ -46,12 +47,13 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 - **Ranking tygodnia:** tydzień od poniedziałku (czas lokalny), liczba treningów i objętość (ciężar × powtórzenia, bez rozgrzewki).
 - **Serie tygodni:** ile tygodni z rzędu był choć jeden trening; bieżący tydzień bez treningu nie przerywa serii.
 - **Wyzwanie miesiąca:** wybierane automatycznie z listy w `src/socialData.js` (co miesiąc kolejne).
-- **Poziomy partii (ludzik)** (`src/levels.js`, `src/BodyMap.jsx`): najlepszy szacowany max w partii × wyrównanie płci ÷ masa ciała, porównany z progami `THRESHOLDS` (Nowicjusz, Średniozaawansowany, Zaawansowany, Pro, Bóg; kolory od zielonego do czerwonego). Progi orientacyjne.
+- **Poziomy partii (ludzik)** (`src/levels.js`, `src/BodyMap.jsx`, `src/Figure.jsx`): najlepszy szacowany max w partii z wybranego okresu × wyrównanie płci ÷ masa ciała, porównany z progami `THRESHOLDS` (Nowicjusz, Średniozaawansowany, Zaawansowany, Pro, Bóg; kolory od zielonego do czerwonego). Poziom sylwetki = zaokrąglona średnia poziomów partii z danymi; kształt obrysu z `BUILDS` (chudzielec → zwykły → plażowa → classic physique → masywny kulturysta). „Przed” = najlepsze wyniki sprzed okresu. Progi orientacyjne.
+- **Progres ćwiczeń (lista):** zmiana szac. maksa od pierwszego do ostatniego treningu z 3 mies., w %.
 - **Regeneracja** (`src/screens/Recovery.jsx`): orientacyjny czas zależny od partii i liczby serii, ćwiczenia złożone obciążają też partie pomocnicze. To szacunek, nie nauka, i tak jest opisany w aplikacji.
 
 ## Wygląd
 
-- Nazwa: **BEYOND**. Logo (posąg z napisem) w `public/logo.jpg` (ekran logowania) i jako ikony `public/icon-*.png`, `apple-touch-icon.png`.
+- Nazwa: **BEYOND**. Na ekranie logowania napis BEYOND; logo (posąg z napisem, `public/logo.jpg`) w nagłówku aplikacji obok tytułu i jako ikony `public/icon-*.png`, `apple-touch-icon.png`.
 - Domyślnie czarne tło, limonkowy akcent `#b6ff2e`, czcionki Barlow Condensed (nagłówki, liczby) i Barlow.
 - Motyw ciemny/jasny/jak urządzenie i dowolny kolor akcentu: 6 gotowych + koło barw (`src/ColorWheel.jsx`) (`profiles.theme`, `profiles.accent`, `src/theme.js`). Kolory w CSS tylko przez zmienne (`--lime` tło akcentu, `--accent-text` tekst w akcencie, `--on-accent` tekst na akcencie, `--fill*`, `--nav-bg`, `--menu-bg`), bez sztywnych kolorów, żeby działały oba motywy.
 - Duże pola do wpisywania serii, obsługa jedną ręką na siłowni.

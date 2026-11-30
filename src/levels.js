@@ -28,11 +28,14 @@ export const THRESHOLDS = {
 };
 
 // Dla każdej partii: najlepszy wynik względem masy ciała, poziom i postęp do następnego.
-export function groupLevels(workouts, userId, bodyWeight, sex) {
+// from/to (ms): tylko treningi z tego okresu (np. ostatnie 3 miesiące albo wszystko przed nimi).
+export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity, to = Infinity) {
   const out = Object.fromEntries(MUSCLES.map((g) => [g, { g, ratio: 0, best: null, level: -1, next: 0 }]));
   if (!bodyWeight) return out;
   for (const w of workouts) {
     if (w.user_id !== userId) continue;
+    const t = new Date(w.started_at).getTime();
+    if (t < from || t >= to) continue;
     for (const we of w.workout_exercises || []) {
       const g = we.exercises?.muscle_group;
       if (!out[g]) continue;
@@ -59,4 +62,11 @@ export function groupLevels(workouts, userId, bodyWeight, sex) {
     o.nextAt = lvl >= t.length ? null : hi;
   }
   return out;
+}
+
+// poziom całej sylwetki: średnia z poziomów partii, które mają dane
+export function overallLevel(levels) {
+  const vals = Object.values(levels).filter((l) => l.level >= 0).map((l) => l.level);
+  if (!vals.length) return -1;
+  return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
 }

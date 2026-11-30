@@ -109,13 +109,68 @@ body {
 .avatar {
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: 50%;
   border: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+.hdr-left {
+  gap: 10px;
+  min-width: 0;
+}
+
+.hdr-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex: 0 0 auto;
+}
+
+/* zdjęcie profilowe albo inicjał */
+.av {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: middle;
+}
+
+.av-ini {
   background: var(--lime);
   color: var(--on-accent);
   font-family: var(--display);
   font-weight: 800;
-  font-size: 20px;
+  line-height: 1;
+}
+
+.brand {
+  margin: 30px 0 4px;
+  text-align: center;
+  font-family: var(--display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 76px;
+  line-height: 0.9;
+  letter-spacing: 3px;
+  color: var(--text);
+}
+
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar-edit {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
 }
 
 .content {
@@ -683,15 +738,6 @@ label.field select {
   display: block;
 }
 
-.auth-logo {
-  display: block;
-  width: 100%;
-  max-width: 300px;
-  height: auto;
-  margin: 0 auto;
-  border-radius: 22px;
-}
-
 /* ---------- ludzik z poziomami partii ---------- */
 .bm-wrap {
   display: grid;
@@ -773,6 +819,87 @@ label.field select {
   width: 10px;
   height: 10px;
   border-radius: 3px;
+}
+
+/* ---------- sylwetka zależna od poziomu ---------- */
+.fg-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  max-height: 320px;
+}
+
+.fg-body {
+  fill: var(--fill-2);
+}
+
+.fg-regions {
+  opacity: 0.85;
+}
+
+.fg-part {
+  cursor: pointer;
+}
+
+.fg-part.on {
+  stroke: var(--text);
+  stroke-width: 1.4;
+}
+
+.fg-stroke {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.fg-lines {
+  fill: none;
+  stroke: var(--text);
+  stroke-opacity: 0.45;
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.fig-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.fig-pair .lbl {
+  text-align: center;
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 2px;
+}
+
+.overall {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 0 4px;
+}
+
+.fig-btn {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pct {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 17px;
+  white-space: nowrap;
 }
 
 /* ---------- masa ciała i dni ćwiczeń ---------- */

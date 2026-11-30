@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
 import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel, sexFactor, e1rm, parseNum } from '../lib';
 import { supabase } from '../supabase';
-import { groupLevels } from '../levels';
-import BodyMap from '../BodyMap';
+import BodyMap, { RANGES, sinceMonths, weightAt } from '../BodyMap';
+import Avatar from '../Avatar';
 import Chart from '../Chart';
 
 export default function Results({ me, onProfileSaved }) {
@@ -143,6 +143,7 @@ function Ranking({ sess, profiles, me }) {
           <div className={`card ${r.p.id === me.id ? 'hot' : ''}`} key={r.p.id}>
             <div className="row">
               <span className="rank-num">{i + 1}</span>
+              <Avatar profile={r.p} size={34} />
               <div style={{ flex: 1 }}>
                 <b>{r.p.name}</b>
                 <div className="mute small">
@@ -168,17 +169,6 @@ function Ranking({ sess, profiles, me }) {
 }
 
 // ---------- Progres: ludzik z poziomami, ćwiczenia i masa ciała ----------
-const RANGES = [
-  [1, '1 mies.'],
-  [3, '3 mies.'],
-  [12, '12 mies.'],
-];
-const sinceMonths = (m) => {
-  const d = new Date();
-  d.setMonth(d.getMonth() - m);
-  return d.getTime();
-};
-
 function Progress({ workouts, profiles, me, onProfileSaved }) {
   const [uid, setUid] = useState(me.id);
   const [tab, setTab] = useState('cwiczenia');
@@ -196,10 +186,6 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
     loadWeights();
   }, []);
 
-  // masa ciała do poziomów: najnowszy wpis (moja) albo z profilu
-  const latestW = [...weights].reverse().find((x) => x.weight_kg);
-  const bw = isMe ? Number(latestW?.weight_kg || person?.body_weight_kg) || 0 : Number(person?.body_weight_kg) || 0;
-  const levels = useMemo(() => groupLevels(workouts, uid, bw, person?.sex), [workouts, uid, bw, person?.sex]);
 
   return (
     <>
@@ -221,7 +207,7 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
         </select>
       </label>
 
-      <BodyMap levels={levels} hasWeight={bw > 0} isMe={isMe} />
+      <BodyMap workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} />
 
       {isMe && (
         <div className="tabs" style={{ marginTop: 4 }}>
@@ -239,50 +225,84 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
       {tab === 'waga' && isMe ? (
         <WeightLog me={me} weights={weights} reload={loadWeights} onProfileSaved={onProfileSaved} />
       ) : (
-        <ExerciseProgress workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} />
+        <ExerciseProgress key={uid} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} />
       )}
     </>
   );
 }
 
-// najbliższy wpis wagi na dany dzień (wcześniejszy, a jak brak, to późniejszy), inaczej waga z profilu
-function weightAt(weights, t, fallback) {
-  const list = weights.filter((x) => x.weight_kg);
-  let before = null;
-  for (const x of list) {
-    if (new Date(x.day).getTime() <= t) before = x;
-    else return Number((before || x).weight_kg);
+// każdy trening z danym ćwiczeniem: najlepsza seria (szac. max) i notatka
+function exerciseRows(workouts, uid) {
+  const out = [];
+  for (const w of workouts) {
+    if (w.user_id !== uid) continue;
+    for (const we of w.workout_exercises || []) {
+      let best = null;
+      for (const s of we.sets || []) {
+        if (s.is_warmup) continue;
+        const e = e1rm(s.weight_kg, s.reps, s.rpe);
+        if (e > 0 && (!best || e > best.e1rm)) best = { e1rm: e, w: Number(s.weight_kg), r: s.reps, rpe: s.rpe };
+      }
+      if (we.exercises?.name && (best || we.note))
+        out.push({ name: we.exercises.name, date: w.started_at, best, note: we.note, sets: (we.sets || []).filter((s) => !s.is_warmup).length });
+    }
   }
-  return Number(before?.weight_kg) || Number(fallback) || 0;
+  return out;
 }
 
+// Lista ćwiczeń z ostatnich 3 miesięcy, od największego progresu do regresu.
 function ExerciseProgress({ workouts, uid, me, person, weights }) {
-  const [ex, setEx] = useState('');
+  const [open, setOpen] = useState(null);
+  const rowsAll = useMemo(() => exerciseRows(workouts, uid), [workouts, uid]);
+
+  const list = useMemo(() => {
+    const from = sinceMonths(3);
+    const by = {};
+    for (const r of rowsAll) {
+      if (!r.best || new Date(r.date).getTime() < from) continue;
+      (by[r.name] ||= []).push(r);
+    }
+    return Object.entries(by)
+      .map(([name, rs]) => {
+        rs.sort((a, b) => new Date(a.date) - new Date(b.date));
+        const first = rs[0].best.e1rm;
+        const last = rs[rs.length - 1].best.e1rm;
+        return { name, n: rs.length, first, last, pct: rs.length >= 2 ? ((last - first) / first) * 100 : null };
+      })
+      .sort((a, b) => (b.pct ?? -1e9) - (a.pct ?? -1e9) || a.name.localeCompare(b.name, 'pl'));
+  }, [rowsAll]);
+
+  if (open) {
+    return <ExerciseDetail name={open} rowsAll={rowsAll} me={me} person={person} weights={weights} onBack={() => setOpen(null)} />;
+  }
+
+  return (
+    <>
+      <div className="section-title">Progres ćwiczeń · 3 mies.</div>
+      <p className="mute small" style={{ marginTop: 0 }}>
+        Zmiana szacowanego maksa od pierwszego do ostatniego treningu z ostatnich 3 miesięcy. Kliknij ćwiczenie, żeby zobaczyć wykres.
+      </p>
+      {list.length === 0 && <p className="mute">Brak treningów z ciężarem w ostatnich 3 miesiącach.</p>}
+      {list.map((x) => (
+        <button className="list-item" key={x.name} onClick={() => setOpen(x.name)}>
+          <span>
+            {x.name}
+            <span className="mute small"> · {x.n} {x.n === 1 ? 'trening' : 'tren.'}</span>
+          </span>
+          <span className={`pct ${x.pct === null ? 'mute' : x.pct > 0.05 ? 'up' : x.pct < -0.05 ? 'down' : 'mute'}`}>
+            {x.pct === null ? 'nowe' : `${x.pct > 0 ? '+' : ''}${fmt(x.pct, 1)}%`} ›
+          </span>
+        </button>
+      ))}
+    </>
+  );
+}
+
+function ExerciseDetail({ name, rowsAll, me, person, weights, onBack }) {
   const [range, setRange] = useState(3);
   const [mode, setMode] = useState('kg'); // 'kg' sucha siła, 'bw' względem masy ciała
-
-  // każdy trening z danym ćwiczeniem: najlepsza seria (szac. max) i notatka
-  const rowsAll = useMemo(() => {
-    const out = [];
-    for (const w of workouts) {
-      if (w.user_id !== uid) continue;
-      for (const we of w.workout_exercises || []) {
-        let best = null;
-        for (const s of we.sets || []) {
-          if (s.is_warmup) continue;
-          const e = e1rm(s.weight_kg, s.reps, s.rpe);
-          if (e > 0 && (!best || e > best.e1rm)) best = { e1rm: e, w: Number(s.weight_kg), r: s.reps, rpe: s.rpe };
-        }
-        if (best || we.note) out.push({ name: we.exercises?.name, date: w.started_at, best, note: we.note, sets: (we.sets || []).filter((s) => !s.is_warmup).length });
-      }
-    }
-    return out.filter((r) => r.name);
-  }, [workouts, uid]);
-
-  const names = [...new Set(rowsAll.map((r) => r.name))].sort((a, b) => a.localeCompare(b, 'pl'));
-  const cur = names.includes(ex) ? ex : names[0];
   const from = sinceMonths(range);
-  const rows = rowsAll.filter((r) => r.name === cur && new Date(r.date).getTime() >= from);
+  const rows = rowsAll.filter((r) => r.name === name && new Date(r.date).getTime() >= from);
   const canBw = mode === 'bw';
   const val = (r) => {
     if (!r.best) return null;
@@ -295,18 +315,14 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
   const last = pts[pts.length - 1]?.y;
   const noBw = canBw && !person?.body_weight_kg && !weights.some((x) => x.weight_kg);
 
-  if (!names.length) return <p className="mute">Ta osoba nie ma jeszcze zapisanych treningów.</p>;
-
   return (
     <>
-      <label className="field">
-        Ćwiczenie
-        <select value={cur} onChange={(e) => setEx(e.target.value)}>
-          {names.map((n) => (
-            <option key={n}>{n}</option>
-          ))}
-        </select>
-      </label>
+      <div className="row between" style={{ margin: '14px 0 8px' }}>
+        <b style={{ fontSize: 18 }}>{name}</b>
+        <button className="btn small" onClick={onBack}>
+          ‹ Lista
+        </button>
+      </div>
 
       <div className="tabs">
         {RANGES.map(([m, label]) => (
@@ -330,15 +346,12 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
           {pts.length >= 2 && (
             <span className={`small ${last >= first ? 'up' : 'down'}`}>
               {last >= first ? '▲' : '▼'} {fmt(Math.abs(last - first), canBw ? 2 : 1)}
-              {canBw ? '×' : ' kg'}
+              {canBw ? '×' : ' kg'} ({last >= first ? '+' : '−'}
+              {fmt(Math.abs(((last - first) / first) * 100), 1)}%)
             </span>
           )}
         </div>
-        {noBw ? (
-          <p className="mute">Brak masy ciała. Wpisz ją w zakładce Masa ciała albo w Profilu.</p>
-        ) : (
-          <Chart pts={pts} unit={canBw ? '× masy' : 'kg'} />
-        )}
+        {noBw ? <p className="mute">Brak masy ciała. Wpisz ją w zakładce Masa ciała albo w Profilu.</p> : <Chart pts={pts} unit={canBw ? '× masy' : 'kg'} />}
       </div>
 
       <div className="section-title">Dni z tym ćwiczeniem</div>

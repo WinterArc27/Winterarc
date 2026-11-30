@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LEVELS, groupLevels, overallLevel, progressScore } from './levels';
+import { LEVELS, BANDS, groupLevels, overallLevel, progressScore } from './levels';
 import { fmt } from './lib';
 import Figure from './Figure';
 import Info from './Info';
@@ -42,8 +42,8 @@ function Scale({ score }) {
   return (
     <div className="scale" aria-label={`Wynik ${score ?? 0} na 100`}>
       <div className="scale-bar">
-        {LEVELS.map((l) => (
-          <i key={l.name} style={{ background: l.color }} />
+        {LEVELS.map((l, i) => (
+          <i key={l.name} style={{ background: l.color, flex: `${BANDS[i + 1] - BANDS[i]} 1 0` }} />
         ))}
         {score !== null && <span className="scale-dot" style={{ left: `${score}%` }} />}
       </div>

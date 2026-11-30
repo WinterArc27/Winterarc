@@ -61,27 +61,46 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
     let lvl = 0;
     while (lvl < t.length && o.ratio >= t[lvl]) lvl += 1;
     o.level = lvl;
-    // postęp w obrębie poziomu (0-1); na poziomie Bóg zawsze pełny
-    const lo = lvl === 0 ? 0 : t[lvl - 1];
-    const hi = t[lvl];
-    o.next = lvl >= t.length ? 1 : Math.max(0, Math.min(1, (o.ratio - lo) / (hi - lo)));
-    o.nextAt = lvl >= t.length ? null : hi;
+    // postęp w obrębie poziomu (0-1)
+    o.next = levelProgress(o.ratio, t, lvl);
+    o.nextAt = lvl >= t.length ? null : t[lvl];
   }
   return out;
 }
 
-// poziom całej sylwetki: średnia z poziomów partii, które mają dane
-export function overallLevel(levels) {
-  const vals = Object.values(levels).filter((l) => l.level >= 0).map((l) => l.level);
-  if (!vals.length) return -1;
-  return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+// Skala 0–100 (ustalona przez właściciela): Nowicjusz 0–49, Średniozaawansowany 50–69,
+// Zaawansowany 70–89, Pro 90–95, Bóg 96–100.
+export const BANDS = [0, 50, 70, 90, 96, 100];
+
+// postęp w obrębie poziomu; w Bogu liczony do progu Boga + 25%
+function levelProgress(ratio, t, lvl) {
+  const lo = lvl === 0 ? 0 : t[lvl - 1];
+  const hi = lvl >= t.length ? t[t.length - 1] * 1.25 : t[lvl];
+  return Math.max(0, Math.min(1, (ratio - lo) / (hi - lo)));
 }
 
-// wynik 0-100: średnia z partii (poziom + postęp w poziomie) / 5 poziomów
+// wynik 0–100 jednej partii z poziomu i postępu w nim
+export const groupScore = (lvl, next) => BANDS[lvl] + next * (BANDS[lvl + 1] - BANDS[lvl]);
+
+// poziom z wyniku 0–100
+export const levelOfScore = (score) => {
+  let l = 0;
+  while (l < 4 && score >= BANDS[l + 1]) l += 1;
+  return l;
+};
+
+// wynik 0-100: średnia wyników partii, które mają dane
 export function progressScore(levels) {
-  const vals = Object.values(levels).filter((l) => l.level >= 0).map((l) => Math.min(5, l.level + l.next));
+  const vals = Object.values(levels).filter((l) => l.level >= 0).map((l) => groupScore(l.level, l.next));
   if (!vals.length) return null;
-  return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length / 5) * 100);
+  // w dół, żeby np. 49,7 zostało Nowicjuszem (a nie wskoczyło na 50)
+  return Math.min(100, Math.floor(vals.reduce((a, b) => a + b, 0) / vals.length));
+}
+
+// poziom całej sylwetki: z wyniku 0–100 (średnia partii), tak żeby zgadzał się ze skalą
+export function overallLevel(levels) {
+  const s = progressScore(levels);
+  return s === null ? -1 : levelOfScore(s);
 }
 
 // wynik 0-100 dla jednej serii/ćwiczenia, w tej samej skali co ludzik
@@ -91,7 +110,5 @@ export function exerciseScore(e1rmKg, name, group, bodyWeight, sex) {
   const ratio = (e1rmKg * sexFactor(sex, name, group)) / bodyWeight;
   let lvl = 0;
   while (lvl < t.length && ratio >= t[lvl]) lvl += 1;
-  const lo = lvl === 0 ? 0 : t[lvl - 1];
-  const next = lvl >= t.length ? 1 : Math.max(0, Math.min(1, (ratio - lo) / (t[lvl] - lo)));
-  return Math.round(((lvl + next) / 5) * 100);
+  return Math.min(100, Math.floor(groupScore(lvl, levelProgress(ratio, t, lvl))));
 }

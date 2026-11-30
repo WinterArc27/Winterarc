@@ -22,12 +22,14 @@ export default function Exercises({ me, pick = false, onPick }) {
     load();
   }, []);
 
-  const equipments = useMemo(() => [...new Set(list.map((e) => e.equipment))].sort((a, b) => a.localeCompare(b, 'pl')), [list]);
+  // w filtrze wyciąg liczy się jako maszyna
+  const equipOf = (e) => (e === 'wyciąg' ? 'maszyna' : e);
+  const equipments = useMemo(() => [...new Set(list.map((e) => equipOf(e.equipment)))].sort((a, b) => a.localeCompare(b, 'pl')), [list]);
 
   const filtered = list.filter(
     (e) =>
       (!group || e.muscle_group === group) &&
-      (!equip || e.equipment === equip) &&
+      (!equip || equipOf(e.equipment) === equip) &&
       e.name.toLowerCase().includes(q.trim().toLowerCase())
   );
 
@@ -64,7 +66,7 @@ export default function Exercises({ me, pick = false, onPick }) {
           value={equip}
           onChange={setEquip}
           label="Sprzęt"
-          options={[{ value: '', label: 'Cały sprzęt' }, ...equipments.map((x) => ({ value: x, label: x }))]}
+          options={[{ value: '', label: 'Wszystkie sprzęty' }, ...equipments.map((x) => ({ value: x, label: x }))]}
         />
       </div>
 

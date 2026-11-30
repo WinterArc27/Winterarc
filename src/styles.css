@@ -2598,3 +2598,8 @@ body:has(.modal) .content {
   align-items: flex-start;
   gap: 10px;
 }
+
+/* Plan: klik w kartę otwiera okno planu; licznik tygodnia po prawej od nazwy */
+.plan-card.clickable { cursor: pointer; }
+.plan-card.clickable:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.plan-head { align-items: baseline; gap: 10px; }

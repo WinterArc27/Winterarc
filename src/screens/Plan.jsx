@@ -113,6 +113,36 @@ export default function PlanWeek({ me, recent, onStart }) {
   const planned = days.filter((d) => planFor(d));
   const doneCount = planned.filter((d) => done.includes(d.getTime())).length;
 
+  const countEl = planned.length > 0 && (
+    <span className="plan-count" title={t('Ten tydzień')} aria-label={`${t('Ten tydzień')}: ${doneCount}/${planned.length}`}>
+      {doneCount}/{planned.length}
+    </span>
+  );
+
+  // lista „Ten tydzień” jest widoczna dopiero po kliknięciu w plan (w oknie planu)
+  const weekList = planned.length > 0 && (
+    <div className="card plan-list">
+      <div className="row between" style={{ marginBottom: 6 }}>
+        <b>{t('Ten tydzień')}</b>
+        <span className="plan-count">
+          {doneCount}/{planned.length}
+        </span>
+      </div>
+      {planned.map((d) => {
+        const p = planFor(d);
+        const ts = d.getTime();
+        const st = done.includes(ts) ? t('Zrobione') : ts === today ? t('Dziś') : ts < today ? t('Pominięty') : d.toLocaleDateString(getLocale(), { weekday: 'short' }).replace('.', '');
+        return (
+          <div key={ts} className={`pl-row ${ts === today ? 'today' : ''}`}>
+            <i style={{ background: p.color }} />
+            <span className="pl-name">{p.name}</span>
+            <span className="mute small">{st}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   return (
     <>
       <div className="plan-week" role="tablist" aria-label={t('Ten tydzień')}>
@@ -145,60 +175,60 @@ export default function PlanWeek({ me, recent, onStart }) {
           </button>
         </div>
       ) : (
-        <div className="card plan-card" style={selPlan ? { '--plan': selPlan.color } : undefined}>
-          <div className="row between">
-            <span className="mute small">
-              {sel === today ? t('Dziś') : selDate.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
-            </span>
-            <button className="link-btn" onClick={() => setEditing(true)}>
-              {t('Edytuj plan')}
-            </button>
-          </div>
+        <div
+          className="card plan-card clickable"
+          style={selPlan ? { '--plan': selPlan.color } : undefined}
+          role="button"
+          tabIndex={0}
+          aria-label={t('Mój plan')}
+          onClick={() => setEditing(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setEditing(true);
+            }
+          }}
+        >
+          <span className="mute small">
+            {sel === today ? t('Dziś') : selDate.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
+          </span>
           {selPlan ? (
             <>
-              <div className="plan-title">{selPlan.name}</div>
+              <div className="row between plan-head">
+                <div className="plan-title">{selPlan.name}</div>
+                {countEl}
+              </div>
               <div className="plan-meta">
                 {[...groupsOf(selPlan).map(group), `${(selPlan.exercises || []).length} ${tp((selPlan.exercises || []).length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`].join(' · ')}
               </div>
               {selDone ? (
                 <div className="plan-done">{t('✓ Zrobione')}</div>
               ) : (
-                <button className="btn primary block" style={{ marginTop: 12 }} onClick={() => start(selPlan)} disabled={!(selPlan.exercises || []).length}>
+                <button
+                  className="btn primary block"
+                  style={{ marginTop: 12 }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    start(selPlan);
+                  }}
+                  disabled={!(selPlan.exercises || []).length}
+                >
                   {sel === today ? t('Zacznij dzisiejszy trening') : t('Zacznij ten trening')}
                 </button>
               )}
             </>
           ) : (
             <>
-              <div className="plan-title">{selDone ? t('Trening zrobiony') : t('Dzień wolny')}</div>
+              <div className="row between plan-head">
+                <div className="plan-title">{selDone ? t('Trening zrobiony') : t('Dzień wolny')}</div>
+                {countEl}
+              </div>
               <div className="plan-meta">{t('Nic zaplanowanego na ten dzień.')}</div>
             </>
           )}
         </div>
       )}
 
-      {planned.length > 0 && (
-        <div className="card plan-list">
-          <div className="row between" style={{ marginBottom: 6 }}>
-            <b>{t('Ten tydzień')}</b>
-            <span className="plan-count">
-              {doneCount}/{planned.length}
-            </span>
-          </div>
-          {planned.map((d) => {
-            const p = planFor(d);
-            const ts = d.getTime();
-            const st = done.includes(ts) ? t('Zrobione') : ts === today ? t('Dziś') : ts < today ? t('Pominięty') : d.toLocaleDateString(getLocale(), { weekday: 'short' }).replace('.', '');
-            return (
-              <button key={ts} className={`pl-row ${ts === today ? 'today' : ''}`} onClick={() => setSel(ts)}>
-                <i style={{ background: p.color }} />
-                <span className="pl-name">{p.name}</span>
-                <span className="mute small">{st}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
       {err && <p className="err">{err}</p>}
 
       {editing && (
@@ -207,6 +237,7 @@ export default function PlanWeek({ me, recent, onStart }) {
           plans={plans}
           exMap={exMap}
           recent={recent}
+          weekList={weekList}
           onExercises={(list) => setExMap((m) => ({ ...m, ...Object.fromEntries(list.map((e) => [e.id, e])) }))}
           onClose={() => {
             setEditing(false);
@@ -224,7 +255,7 @@ export default function PlanWeek({ me, recent, onStart }) {
 
 // Edycja planu: treningi z planu (nazwa, dni tygodnia, ćwiczenia), nowy od zera albo z ostatniego treningu.
 // Każda zmiana zapisuje się od razu.
-function PlanEditor({ me, plans: initial, exMap, recent, onExercises, onClose, t, tp, group, exName }) {
+function PlanEditor({ me, plans: initial, exMap, recent, weekList, onExercises, onClose, t, tp, group, exName }) {
   const [plans, setPlans] = useState(initial);
   const [picking, setPicking] = useState(null); // id treningu, do którego dodajemy ćwiczenie
   const [fromRecent, setFromRecent] = useState(false);
@@ -285,6 +316,7 @@ function PlanEditor({ me, plans: initial, exMap, recent, onExercises, onClose, t
       </div>
       <div className="modal-body">
         {err && <p className="err">{err}</p>}
+        {weekList}
         {plans.length === 0 && <p className="mute">{t('Dodaj pierwszy trening do planu: od zera albo z ostatniego treningu.')}</p>}
         {plans.map((p) => (
           <div className="card pe-card" key={p.id} style={{ '--plan': p.color }}>

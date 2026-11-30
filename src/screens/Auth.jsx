@@ -3,7 +3,7 @@ import { supabase, setRemember, getRemember } from '../supabase';
 import { useI18n } from '../i18n';
 
 export default function Auth() {
-  const { t, lang, setLang } = useI18n();
+  const { t } = useI18n();
   const [remember, setRem] = useState(getRemember());
   const [mode, setMode] = useState('login');
   const [f, setF] = useState({ name: '', email: '', password: '', code: '' });
@@ -58,15 +58,6 @@ export default function Auth() {
       <p className="mute" style={{ marginTop: 0 }}>
         {t('Treningi i progres ekipy.')}
       </p>
-
-      <div className="tabs">
-        <button className={`chip ${lang === 'pl' ? 'on' : ''}`} onClick={() => setLang('pl')}>
-          Polski
-        </button>
-        <button className={`chip ${lang === 'en' ? 'on' : ''}`} onClick={() => setLang('en')}>
-          English
-        </button>
-      </div>
 
       <div className="tabs">
         <button className={`chip ${mode === 'login' ? 'on' : ''}`} onClick={() => setMode('login')}>

@@ -646,6 +646,118 @@ label.field select {
   display: block;
 }
 
+/* ---------- ćwiczenie w treningu: menu ⋯, notatka, udostępnianie ---------- */
+.shared-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--lime-soft);
+  color: var(--lime);
+  font-family: var(--body);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.menu-wrap {
+  position: relative;
+}
+
+.dots {
+  width: 40px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font-size: 22px;
+  line-height: 1;
+  padding: 0 0 6px;
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: 42px;
+  z-index: 5;
+  min-width: 240px;
+  background: #1b1b19;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  animation: rise 0.15s ease-out;
+}
+
+.menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 12px;
+  border-radius: 8px;
+  font-family: var(--body);
+  font-size: 15px;
+}
+
+.menu button:active {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.menu .danger-text {
+  color: var(--danger);
+}
+
+textarea.note {
+  width: 100%;
+  min-height: 40px;
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  resize: vertical;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+textarea.note:focus {
+  outline: none;
+  border-color: var(--lime);
+}
+
+.note-view {
+  margin: 6px 0 2px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--line-lime);
+  color: var(--mute);
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+
+.share-box {
+  margin-top: 4px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.check-row input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  accent-color: var(--lime);
+}
+
 /* ---------- ekipa: feed, reakcje, kalendarz, porównanie ---------- */
 .tabs.scroll {
   overflow-x: auto;

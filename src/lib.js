@@ -59,3 +59,34 @@ export const fmtDate = (iso) =>
 
 export const fmtDateLong = (iso) =>
   new Date(iso).toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
+
+// ---------- wyrównanie płci w rankingach ----------
+// Kobieta przy tej samej masie ciała ma średnio mniej siły, najbardziej w górnych partiach,
+// najmniej w pośladkach i nogach. Wynik kobiety mnożymy, żeby rywalizacja z mężczyznami była uczciwa.
+// Mnożnik ≈ 1 / (siła kobiet / siła mężczyzn przy tej samej masie ciała).
+// Dane: wyniki z zawodów trójboju (wyciskanie ok. 54%, martwy ok. 68% wyniku mężczyzn
+// w tej samej kategorii wagowej) i badania siły górnych/dolnych partii. To szacunek.
+const FEMALE_LIFT = {
+  'Wyciskanie sztangi leżąc': 1.85,
+  'Przysiad ze sztangą': 1.5,
+  'Martwy ciąg': 1.48,
+};
+const FEMALE_GROUP = {
+  Klatka: 1.85,
+  Barki: 1.8,
+  Triceps: 1.8,
+  Biceps: 1.8,
+  Przedramiona: 1.75,
+  Plecy: 1.6,
+  Brzuch: 1.6,
+  Czworogłowe: 1.5,
+  'Dwugłowe uda': 1.45,
+  Łydki: 1.4,
+  Pośladki: 1.25,
+};
+export const SEX_FACTORS = { lift: FEMALE_LIFT, group: FEMALE_GROUP };
+
+export const sexFactor = (sex, exName, group) => {
+  if (sex !== 'k') return 1;
+  return FEMALE_LIFT[exName] ?? FEMALE_GROUP[group] ?? 1.5;
+};

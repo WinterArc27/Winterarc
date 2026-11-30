@@ -1,12 +1,29 @@
 import { supabase } from './supabase';
+import { sexFactor } from './lib';
 
 // ---------- widoczność treningów ----------
 // Liczby (rankingi, kalendarz, wyzwania) liczą wszystkie treningi.
 // Szczegóły, feed i reakcje tylko dla treningów udostępnionych danej osobie.
-export const canSee = (w, meId) =>
+// cały trening widoczny: własny, dla całej ekipy albo udostępniony mi wybiórczo
+export const fullView = (w, meId) =>
   w.user_id === meId ||
   (w.visibility || 'crew') === 'crew' ||
-  (w.workout_shares || []).some((s) => s.user_id === meId);
+  (w.visibility === 'selected' && (w.workout_shares || []).some((s) => s.user_id === meId));
+
+// ćwiczenia, które mogę zobaczyć: wszystkie albo tylko te udostępnione ekipie przez ⋯
+export const visibleExercises = (w, meId) =>
+  [...(w.workout_exercises || [])]
+    .sort((a, b) => a.position - b.position)
+    .filter((we) => fullView(w, meId) || we.shared_to_crew);
+
+export const canSee = (w, meId) => fullView(w, meId) || (w.workout_exercises || []).some((we) => we.shared_to_crew);
+
+// objętość tylko z widocznych ćwiczeń
+export const visibleVolume = (w, meId) =>
+  visibleExercises(w, meId).reduce(
+    (a, we) => a + (we.sets || []).filter((s) => !s.is_warmup).reduce((b, s) => b + Number(s.weight_kg) * s.reps, 0),
+    0
+  );
 
 // ---------- tygodnie (od poniedziałku, czas lokalny) ----------
 export const weekStart = (d) => {
@@ -27,7 +44,13 @@ export const dayKey = (d) => {
 
 // ---------- liczenie ----------
 const workingSets = (w) =>
-  (w.workout_exercises || []).flatMap((we) => (we.sets || []).filter((s) => !s.is_warmup).map((s) => ({ ...s, ex: we.exercises?.name || '' })));
+  (w.workout_exercises || []).flatMap((we) =>
+    (we.sets || []).filter((s) => !s.is_warmup).map((s) => ({ ...s, ex: we.exercises?.name || '', group: we.exercises?.muscle_group || '' }))
+  );
+
+// objętość z wyrównaniem płci (dla rankingów); sex: 'k', 'm' albo null
+export const fairVolumeOfW = (w, sex) =>
+  workingSets(w).reduce((a, s) => a + Number(s.weight_kg) * s.reps * sexFactor(sex, s.ex, s.group), 0);
 
 export const volumeOfW = (w) => workingSets(w).reduce((a, s) => a + Number(s.weight_kg) * s.reps, 0);
 
@@ -35,13 +58,14 @@ export const volumeOfW = (w) => workingSets(w).reduce((a, s) => a + Number(s.wei
 export function weekTable(workouts, profiles, start) {
   const end = addDays(start, 7).getTime();
   const from = start.getTime();
-  const rows = profiles.map((p) => ({ p, count: 0, volume: 0 }));
+  const rows = profiles.map((p) => ({ p, count: 0, volume: 0, fair: 0 }));
   const byId = Object.fromEntries(rows.map((r) => [r.p.id, r]));
   for (const w of workouts) {
     const t = new Date(w.started_at).getTime();
     if (t < from || t >= end || !byId[w.user_id]) continue;
     byId[w.user_id].count += 1;
     byId[w.user_id].volume += volumeOfW(w);
+    byId[w.user_id].fair += fairVolumeOfW(w, byId[w.user_id].p.sex);
   }
   return rows;
 }
@@ -79,6 +103,7 @@ export function monthChallenge(now = new Date()) {
 
 export function challengeTable(workouts, profiles, ch) {
   const rows = Object.fromEntries(profiles.map((p) => [p.id, { p, score: 0 }]));
+  // serie i treningi liczymy wprost; objętość i powtórzenia z wyrównaniem płci
   for (const w of workouts) {
     const t = new Date(w.started_at);
     if (t < ch.start || t >= ch.end || !rows[w.user_id]) continue;
@@ -89,8 +114,8 @@ export function challengeTable(workouts, profiles, ch) {
     for (const s of workingSets(w)) {
       if (!ch.match(s.ex)) continue;
       if (ch.metric === 'sets') rows[w.user_id].score += 1;
-      else if (ch.metric === 'reps') rows[w.user_id].score += s.reps;
-      else rows[w.user_id].score += Number(s.weight_kg) * s.reps;
+      else if (ch.metric === 'reps') rows[w.user_id].score += s.reps * sexFactor(rows[w.user_id].p.sex, s.ex, s.group);
+      else rows[w.user_id].score += Number(s.weight_kg) * s.reps * sexFactor(rows[w.user_id].p.sex, s.ex, s.group);
     }
   }
   return Object.values(rows).sort((a, b) => b.score - a.score);

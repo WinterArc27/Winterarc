@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
-import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel } from '../lib';
+import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel, sexFactor } from '../lib';
 import Chart from '../Chart';
 
 export default function Results({ me }) {
@@ -88,7 +88,8 @@ function Records({ sess, names, me }) {
 function Ranking({ sess, profiles, me }) {
   const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
 
-  const bests = (uid, before) => {
+  // szacowany max z mnożnikiem płci (dla kobiet), żeby można było rywalizować razem
+  const bests = (uid, before, sex) => {
     const out = {};
     for (const lift of MAIN_LIFTS) {
       let best = 0;
@@ -97,15 +98,15 @@ function Ranking({ sess, profiles, me }) {
         if (before && new Date(s.date).getTime() >= before) continue;
         best = Math.max(best, s.best.e1rm);
       }
-      out[lift] = best;
+      out[lift] = best * sexFactor(sex, lift);
     }
     return out;
   };
   const total = (o) => MAIN_LIFTS.reduce((a, l) => a + o[l], 0);
 
   const all = profiles.map((p) => {
-    const now = bests(p.id);
-    const old = bests(p.id, cutoff);
+    const now = bests(p.id, null, p.sex);
+    const old = bests(p.id, cutoff, p.sex);
     const bw = Number(p.body_weight_kg) || 0;
     return { p, now, bw, sum: total(now), ratio: bw ? total(now) / bw : 0, oldRatio: bw ? total(old) / bw : 0 };
   });
@@ -118,7 +119,8 @@ function Ranking({ sess, profiles, me }) {
       <p className="mute small" style={{ marginTop: 0 }}>
         Suma szacowanych maksów z wyciskania leżąc, przysiadu i martwego ciągu, podzielona przez masę
         ciała. Max uwzględnia zapas powtórzeń (RIR, czyli 10 − RPE): liczy się jak zrobione powtórzenia,
-        tak samo dla osób wpisujących RPE i RIR.
+        tak samo dla osób wpisujących RPE i RIR. Wyniki kobiet są mnożone (wyciskanie ×1,85, przysiad ×1,5,
+        martwy ×1,48), bo przy tej samej masie ciała trudniej im zbudować siłę, zwłaszcza w górnych partiach.
         Strzałka porównuje z wynikiem sprzed 30 dni.
       </p>
 

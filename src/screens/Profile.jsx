@@ -9,6 +9,7 @@ export default function Profile({ me, profile, onSaved }) {
   const [name, setName] = useState('');
   const [weight, setWeight] = useState('');
   const [mode, setMode] = useState('rpe');
+  const [sex, setSex] = useState('');
   const [msg, setMsg] = useState('');
   const [data, setData] = useState(null);
   const [reactions, setReactions] = useState([]);
@@ -26,6 +27,7 @@ export default function Profile({ me, profile, onSaved }) {
     setName(profile.name || '');
     setWeight(profile.body_weight_kg ? String(profile.body_weight_kg).replace('.', ',') : '');
     setMode(profile.effort_mode || 'rpe');
+    setSex(profile.sex || '');
   }, [profile]);
 
   async function save(e) {
@@ -34,7 +36,7 @@ export default function Profile({ me, profile, onSaved }) {
     const kg = parseNum(weight);
     const { error } = await supabase
       .from('profiles')
-      .update({ name: name.trim(), body_weight_kg: kg > 0 ? kg : null, effort_mode: mode })
+      .update({ name: name.trim(), body_weight_kg: kg > 0 ? kg : null, effort_mode: mode, sex: sex || null })
       .eq('id', me.id);
     if (error) setMsg('Błąd: ' + error.message);
     else {
@@ -88,6 +90,24 @@ export default function Profile({ me, profile, onSaved }) {
         </label>
         <p className="mute small" style={{ marginTop: 0 }}>
           Twoja waga nie jest nigdzie wyświetlana innym, służy tylko do wyliczenia rankingu.
+        </p>
+        <div className="field">
+          Płeć (do wyrównania rankingów)
+          <div className="tabs" style={{ marginTop: 6 }}>
+            {[
+              ['m', 'Mężczyzna'],
+              ['k', 'Kobieta'],
+              ['', 'Nie podaję'],
+            ].map(([k, label]) => (
+              <button type="button" key={k || 'none'} className={`chip ${sex === k ? 'on' : ''}`} onClick={() => setSex(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="mute small" style={{ marginTop: 0 }}>
+          Przy tej samej masie ciała kobietom trudniej zbudować siłę, najbardziej w klatce, barkach i ramionach, najmniej w
+          pośladkach. Dlatego w rankingach wyniki kobiet są mnożone zależnie od partii, żeby wszyscy rywalizowali uczciwie.
         </p>
         <div className="field">
           Jak wpisujesz wysiłek serii

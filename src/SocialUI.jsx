@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { fmt, fmtDateLong, rpeLabel } from './lib';
-import { REACTIONS, canSee, toggleReaction, dayKey, weekStreak, volumeOfW, addDays } from './socialData';
+import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleReaction, dayKey, weekStreak, addDays } from './socialData';
 
 // ---------- reakcje (ogień, mięsień) ----------
 export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
@@ -39,7 +39,8 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
 // ---------- szczegóły treningu ----------
 export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, onPerson }) {
   const who = w.user_id === me.id ? 'Ty' : names[w.user_id] || '?';
-  const exercises = [...(w.workout_exercises || [])].sort((a, b) => a.position - b.position);
+  const exercises = visibleExercises(w, me.id);
+  const partial = !fullView(w, me.id);
   const sets = exercises.reduce((a, we) => a + (we.sets || []).filter((s) => !s.is_warmup).length, 0);
 
   return (
@@ -76,11 +77,15 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
               <div className="mute small">serii</div>
             </div>
             <div>
-              <div className="stat">{fmt(volumeOfW(w), 0)}</div>
+              <div className="stat">{fmt(visibleVolume(w, me.id), 0)}</div>
               <div className="mute small">kg objętości</div>
             </div>
           </div>
-          {w.visibility === 'selected' && <div className="mute small">Udostępniony wybranym osobom</div>}
+          {partial && <div className="mute small">Udostępnione wybrane ćwiczenia z treningu</div>}
+          {!partial && w.visibility === 'selected' && <div className="mute small">Udostępniony wybranym osobom</div>}
+          {w.user_id === me.id && w.visibility === 'private' && (
+            <div className="mute small">Trening nieudostępniony{exercises.some((we) => we.shared_to_crew) ? ' (część ćwiczeń udostępniona)' : ''}</div>
+          )}
           <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} me={me} />
         </div>
 
@@ -90,6 +95,7 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
               <b>{we.exercises?.name || 'Ćwiczenie'}</b>
               <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} weId={we.id} me={me} compact />
             </div>
+            {we.note && <p className="note-view">{we.note}</p>}
             {[...(we.sets || [])]
               .sort((a, b) => a.set_number - b.set_number)
               .map((s, i) => (
@@ -271,7 +277,7 @@ export function PersonView({ userId, workouts, profiles, me, reactions, setReact
               {fmtDateLong(w.started_at)}
               <span className="mute small"> · {(w.workout_exercises || []).length} ćw.</span>
             </span>
-            <span className="mute small">{fmt(volumeOfW(w), 0)} kg ›</span>
+            <span className="mute small">{fmt(visibleVolume(w, me.id), 0)} kg ›</span>
           </button>
         ))}
       </div>
@@ -279,40 +285,57 @@ export function PersonView({ userId, workouts, profiles, me, reactions, setReact
   );
 }
 
-// ---------- komu pokazać trening ----------
-export function ShareChooser({ profiles, me, value, onChange }) {
+// ---------- udostępnianie treningu (pole nad „Zakończ trening”) ----------
+// Bez odhaczenia trening nie jest udostępniany. Odhaczenie: cała ekipa albo wybrane osoby (z wyszukiwarką).
+export function ShareBox({ profiles, me, value, onChange }) {
+  const [q, setQ] = useState('');
   const others = profiles.filter((p) => p.id !== me.id);
-  const { visibility, users } = value;
-  const toggleUser = (id) =>
-    onChange({ visibility, users: users.includes(id) ? users.filter((u) => u !== id) : [...users, id] });
+  const { on, visibility, users } = value;
+  const set = (patch) => onChange({ ...value, ...patch });
+  const toggleUser = (id) => set({ users: users.includes(id) ? users.filter((u) => u !== id) : [...users, id] });
+  const found = others.filter((p) => (p.name || '').toLowerCase().includes(q.trim().toLowerCase()));
 
   return (
-    <div>
-      <div className="tabs">
-        <button className={`chip ${visibility === 'crew' ? 'on' : ''}`} onClick={() => onChange({ visibility: 'crew', users })}>
-          Cała ekipa
-        </button>
-        <button
-          className={`chip ${visibility === 'selected' ? 'on' : ''}`}
-          onClick={() => onChange({ visibility: 'selected', users })}
-        >
-          Wybrane osoby
-        </button>
-      </div>
-      {visibility === 'selected' && (
-        <div style={{ marginTop: 8 }}>
-          {others.length === 0 && <p className="mute small">Nikogo jeszcze nie ma w ekipie.</p>}
-          {others.map((p) => (
-            <button key={p.id} className={`list-item ${users.includes(p.id) ? 'picked' : ''}`} onClick={() => toggleUser(p.id)}>
-              <span>{p.name}</span>
-              <span aria-hidden="true">{users.includes(p.id) ? '✓' : ''}</span>
+    <div className={`card share-box ${on ? 'hot' : ''}`}>
+      <label className="check-row">
+        <input type="checkbox" checked={on} onChange={(e) => set({ on: e.target.checked })} />
+        <span>
+          <b>Udostępnij trening</b>
+          <span className="mute small"> · {on ? 'pojawi się w feedzie Ekipy' : 'tylko dla Ciebie'}</span>
+        </span>
+      </label>
+
+      {on && (
+        <div style={{ marginTop: 10 }}>
+          <div className="tabs">
+            <button className={`chip ${visibility === 'crew' ? 'on' : ''}`} onClick={() => set({ visibility: 'crew' })}>
+              Cała ekipa
             </button>
-          ))}
-          <p className="mute small">
-            Liczby (rankingi, kalendarz, wyzwania) i tak uwzględniają ten trening. Udostępnienie decyduje, kto widzi go w feedzie,
-            może otworzyć szczegóły i dać reakcję.
-          </p>
+            <button className={`chip ${visibility === 'selected' ? 'on' : ''}`} onClick={() => set({ visibility: 'selected' })}>
+              Wybrane osoby{users.length ? ` (${users.length})` : ''}
+            </button>
+          </div>
+          {visibility === 'selected' && (
+            <>
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Szukaj osoby…" aria-label="Szukaj osoby" />
+              <div style={{ marginTop: 8 }}>
+                {others.length === 0 && <p className="mute small">Nikogo jeszcze nie ma w ekipie.</p>}
+                {others.length > 0 && found.length === 0 && <p className="mute small">Nikogo takiego nie ma.</p>}
+                {found.map((p) => (
+                  <button key={p.id} className={`list-item ${users.includes(p.id) ? 'picked' : ''}`} onClick={() => toggleUser(p.id)}>
+                    <span>{p.name}</span>
+                    <span aria-hidden="true">{users.includes(p.id) ? '✓' : ''}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
+      )}
+      {!on && (
+        <p className="mute small" style={{ margin: '6px 0 0' }}>
+          Pojedyncze ćwiczenie udostępnisz ekipie przez ⋯ przy ćwiczeniu. Rankingi i kalendarz liczą każdy trening.
+        </p>
       )}
     </div>
   );

@@ -26,10 +26,10 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 ## Co jest zrobione
 
 - Logowanie e-mail + hasło, rejestracja wymaga **kodu zaproszenia** (tabela `app_settings`, klucz `invite_code`), opcja Zapamiętaj mnie.
-- Zakładki: Start (wskaźnik regeneracji i ostatnie treningi z przyciskiem Powtórz), Wyniki (rekordy po partiach mięśni, ranking siły, wykresy progresu), Ćwiczenia, Ekipa (podzakładki: Aktywność z reakcjami, Tydzień, Kalendarz, Ja vs, Wyzwanie), Profil (imię, masa ciała, wybór RPE/RIR, kalendarz ekipy, lista osób). Na środku paska zielony przycisk treningu.
-- Ekran treningu: serie z ptaszkiem, seria rozgrzewkowa (kliknięcie numeru), RPE albo RIR z listy, podpowiedzi z ostatniego razu (bez RPE), timer przerwy.
+- Zakładki: Start (wskaźnik regeneracji i ostatnie treningi z przyciskiem Powtórz), Wyniki (rekordy po partiach mięśni, ranking siły, wykresy progresu), Ćwiczenia, Ekipa (podzakładki: Aktywność z reakcjami, Tydzień, Kalendarz, Ja vs, Wyzwanie), Profil (imię, masa ciała, płeć, wybór RPE/RIR, kalendarz ekipy, lista osób). Na środku paska zielony przycisk treningu.
+- Ekran treningu: notatka pod nazwą ćwiczenia (`workout_exercises.note`), menu ⋯ przy ćwiczeniu (udostępnij to ćwiczenie ekipie, usuń), serie z ptaszkiem, seria rozgrzewkowa (kliknięcie numeru), RPE albo RIR z listy, podpowiedzi z ostatniego razu (bez RPE), timer przerwy. Nad „Zakończ trening” pole „Udostępnij trening”.
 - Zapisane treningi można edytować i usuwać (Start → Edytuj / Usuń). Edycja idzie przez funkcję `replace_workout_sets` w bazie (jedna transakcja).
-- Udostępnianie: przy zapisie treningu wybór „Cała ekipa” albo „Wybrane osoby” (`workouts.visibility`, tabela `workout_shares`). Udostępnione treningi są w feedzie Ekipy, można je otworzyć (ćwiczenia, serie, ciężary, czas) i dać reakcję 🔥/💪 pod treningiem lub ćwiczeniem (tabela `reactions`). Dostęp pilnuje funkcja `can_see_workout` w RLS.
+- Udostępnianie: domyślnie trening jest nieudostępniony (`visibility = 'private'`). Odhaczenie „Udostępnij trening” daje wybór „Cała ekipa” albo „Wybrane osoby” z wyszukiwarką (`visibility` `crew`/`selected`, tabela `workout_shares`). Pojedyncze ćwiczenie można udostępnić ekipie przez ⋯ (`workout_exercises.shared_to_crew`): wtedy inni widzą w feedzie tylko te ćwiczenia. Udostępnione treningi są w feedzie Ekipy, można je otworzyć (ćwiczenia, serie, ciężary, czas) i dać reakcję 🔥/💪 pod treningiem lub ćwiczeniem (tabela `reactions`). Dostęp pilnuje funkcja `can_see_workout` w RLS.
 - Na razie „ekipa” = wszyscy w aplikacji. W przyszłości mają być różne ekipy: wtedy `visibility = 'crew'` trzeba zamienić na konkretną ekipę.
 - Liczby (rankingi, kalendarz, ranking tygodnia, serie tygodni, wyzwanie) liczą wszystkie treningi, także nieudostępnione.
 - Profil osoby (klik w imię): seria tygodni, kalendarz, jej udostępnione treningi.
@@ -39,7 +39,8 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 
 - **Szacowany max (1RM):** wzór Epleya, `ciężar * (1 + powtórzenia / 30)`, gdzie powtórzenia = zrobione + zapas (RIR = 10 − RPE). Seria bez RPE liczy się jak RPE 10. Serie rozgrzewkowe się nie liczą.
 - **RPE i RIR:** w bazie (`sets.rpe`) zawsze RPE 6–10 co 0,5. Kto w profilu wybrał RIR (`profiles.effort_mode`), wpisuje 0–4, a aplikacja zapisuje 10 − RIR. Wyniki pokazują wysiłek w skali oglądającego.
-- **Ranking siły:** suma szacowanych maksów z wyciskania leżąc, przysiadu i martwego ciągu podzielona przez masę ciała. Strzałka porównuje z wynikiem sprzed 30 dni. Waga nie jest pokazywana innym.
+- **Wyrównanie płci** (`sexFactor` w `src/lib.js`, `profiles.sex`): wyniki kobiet mnożone zależnie od boju/partii (wyciskanie 1,85, przysiad 1,5, martwy 1,48; partie od 1,25 pośladki do 1,85 klatka). Działa w rankingu siły, objętości tygodnia, wyzwaniach z objętością/powtórzeniami i jako dodatkowa liczba w Ja vs. Mężczyźni i „nie podaję” = 1.
+- **Ranking siły:** suma szacowanych maksów (z wyrównaniem płci) z wyciskania leżąc, przysiadu i martwego ciągu podzielona przez masę ciała. Strzałka porównuje z wynikiem sprzed 30 dni. Waga nie jest pokazywana innym.
 - **Ranking tygodnia:** tydzień od poniedziałku (czas lokalny), liczba treningów i objętość (ciężar × powtórzenia, bez rozgrzewki).
 - **Serie tygodni:** ile tygodni z rzędu był choć jeden trening; bieżący tydzień bez treningu nie przerywa serii.
 - **Wyzwanie miesiąca:** wybierane automatycznie z listy w `src/socialData.js` (co miesiąc kolejne).

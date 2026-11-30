@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
-import { fmt, fmtDateLong, rpeLabel } from '../lib';
+import { fmt, fmtDateLong, rpeLabel, sexFactor } from '../lib';
 import Chart from '../Chart';
-import { canSee, weekStart, addDays, weekTable, weekStreak, monthChallenge, challengeTable, fetchReactions, volumeOfW } from '../socialData';
+import { canSee, fullView, visibleExercises, visibleVolume, weekStart, addDays, weekTable, weekStreak, monthChallenge, challengeTable, fetchReactions } from '../socialData';
 import { Reactions, WorkoutDetail, Calendar, DayList, PersonView } from '../SocialUI';
 
 // Ekipa: feed z reakcjami, tydzień, kalendarz, porównanie i wyzwanie miesiąca.
@@ -95,8 +95,11 @@ function Feed({ data, me, names, reactions, setReactions, onOpen, onPerson }) {
   if (!feed.length) return <p className="mute">Nikt jeszcze nic nie udostępnił. Pierwszy trening wpada tutaj.</p>;
 
   return feed.map((w) => {
-    const exNames = (w.workout_exercises || []).map((we) => we.exercises?.name).filter(Boolean);
-    const prs = prsByWorkout[w.id] || [];
+    const vis = visibleExercises(w, me.id);
+    const partial = !fullView(w, me.id);
+    const exNames = vis.map((we) => we.exercises?.name).filter(Boolean);
+    const visIds = new Set(vis.map((we) => we.exercise_id));
+    const prs = (prsByWorkout[w.id] || []).filter((s) => visIds.has(s.exercise_id));
     return (
       <div
         className={`card tap ${w.user_id === me.id ? 'hot' : ''}`}
@@ -127,8 +130,9 @@ function Feed({ data, me, names, reactions, setReactions, onOpen, onPerson }) {
           {exNames.length > 4 ? ` +${exNames.length - 4}` : ''}
         </div>
         <div className="mute small">
-          {w.duration_min ? `${w.duration_min} min · ` : ''}objętość {fmt(volumeOfW(w), 0)} kg
-          {w.visibility === 'selected' ? ' · dla wybranych' : ''}
+          {w.duration_min && !partial ? `${w.duration_min} min · ` : ''}objętość {fmt(visibleVolume(w, me.id), 0)} kg
+          {partial ? ' · udostępnione ćwiczenie' : w.visibility === 'selected' ? ' · dla wybranych' : ''}
+          {w.user_id === me.id && w.visibility === 'private' ? ' · tylko część udostępniona' : ''}
         </div>
         {prs.map((s, i) => (
           <div key={i} className="small" style={{ marginTop: 6 }}>
@@ -149,7 +153,8 @@ function Week({ data, me, onPerson }) {
   const start = addDays(weekStart(new Date()), -7 * back);
   const rows = weekTable(data.workouts, data.profiles, start);
   const byCount = [...rows].filter((r) => r.count > 0).sort((a, b) => b.count - a.count || b.volume - a.volume);
-  const byVolume = [...rows].filter((r) => r.volume > 0).sort((a, b) => b.volume - a.volume);
+  const anyWomen = data.profiles.some((p) => p.sex === 'k');
+  const byVolume = [...rows].filter((r) => r.volume > 0).sort((a, b) => b.fair - a.fair);
   const streaks = data.profiles
     .map((p) => ({ p, n: weekStreak(data.workouts, p.id) }))
     .filter((r) => r.n > 0)
@@ -190,8 +195,16 @@ function Week({ data, me, onPerson }) {
       <div className="section-title">Największa objętość</div>
       {byVolume.length === 0 && <p className="mute">Brak serii roboczych w tym tygodniu.</p>}
       {byVolume.map((r, i) => (
-        <Row key={r.p.id} i={i} p={r.p} right={`${fmt(r.volume, 0)} kg`} />
+        <Row
+          key={r.p.id}
+          i={i}
+          p={r.p}
+          right={anyWomen && r.fair !== r.volume ? `${fmt(r.fair, 0)} pkt (${fmt(r.volume, 0)} kg)` : `${fmt(r.volume, 0)} kg`}
+        />
       ))}
+      {anyWomen && (
+        <p className="mute small">Objętość kobiet jest liczona z mnożnikiem płci (zależnym od partii), żeby ranking był uczciwy.</p>
+      )}
 
       <div className="section-title">Serie tygodni</div>
       <p className="mute small" style={{ marginTop: 0 }}>
@@ -234,6 +247,10 @@ function Versus({ data, me }) {
     sess.filter((s) => s.user_id === u && s.name === cur).map((s) => ({ x: new Date(s.date).getTime(), y: s.best.e1rm }));
   const best = (u) => Math.max(0, ...pts(u).map((p) => p.y));
   const other = data.profiles.find((p) => p.id === uid);
+  const meP = data.profiles.find((p) => p.id === me.id);
+  const group = sess.find((s) => s.name === cur)?.group;
+  const mixed = (meP?.sex === 'k') !== (other?.sex === 'k');
+  const fair = (u, p) => best(u) * sexFactor(p?.sex, cur, group);
 
   return (
     <>
@@ -275,6 +292,7 @@ function Versus({ data, me }) {
                 </div>
                 <div className="mute small" style={{ marginBottom: 4 }}>
                   najlepszy wynik, kg
+                  {mixed && ` · ${fmt(fair(u, u === me.id ? meP : other), 1)} pkt z wyrównaniem płci`}
                 </div>
                 <Chart pts={pts(u)} />
               </div>
@@ -318,6 +336,9 @@ function Challenge({ data, me, onPerson }) {
           </span>
         </button>
       ))}
+      {['volume', 'reps'].includes(ch.metric) && data.profiles.some((p) => p.sex === 'k') && (
+        <p className="mute small">Wyniki kobiet liczone z mnożnikiem płci zależnym od partii mięśni.</p>
+      )}
       <p className="mute small">Wyzwanie zmienia się automatycznie z początkiem każdego miesiąca.</p>
     </>
   );

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import Exercises from './Exercises';
-import { ShareChooser } from '../SocialUI';
+import { ShareBox } from '../SocialUI';
 import { saveSharing } from '../socialData';
 import { parseNum, fmtDateLong, RPE_VALUES, effortText, effortName } from '../lib';
 
@@ -29,7 +29,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
   // przerwa nie trafia do szkicu: to chwilowy stan, nie dane treningu
   const [rest, setRest] = useState(null); // { end, len }
   const [profiles, setProfiles] = useState([]);
-  const [asking, setAsking] = useState(null); // serie gotowe do zapisu, czekają na wybór komu pokazać
+  const [menu, setMenu] = useState(null); // indeks ćwiczenia z otwartym menu ⋯
 
   useEffect(() => {
     supabase
@@ -46,8 +46,10 @@ export default function Workout({ me, draft, setDraft, onDone }) {
 
   const items = draft.items;
   const editing = Boolean(draft.editingId);
-  const share = draft.share || { visibility: 'crew', users: [] };
+  // domyślnie trening nie jest udostępniany; odhaczenie pola „Udostępnij trening” go udostępnia
+  const share = { on: false, visibility: 'crew', users: [], ...(draft.share || {}) };
   const setShare = (v) => setDraft({ ...draft, share: v });
+  const visibility = share.on ? share.visibility : 'private';
   const mode = me.effortMode || 'rpe';
   const update = (next) => setDraft({ ...draft, items: next });
   const elapsed = Math.max(0, Math.floor((now - draft.startedAt) / 1000));
@@ -76,7 +78,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
           done: false,
         }));
     }
-    update([...items, { exercise: ex, sets }]);
+    update([...items, { exercise: ex, sets, note: '', shared: false }]);
   }
 
   const setField = (i, j, field, value) =>
@@ -111,6 +113,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
     update(items.map((it, a) => (a !== i ? it : { ...it, sets: it.sets.filter((_, b) => b !== j) })));
 
   const removeExercise = (i) => update(items.filter((_, a) => a !== i));
+  const setItem = (i, patch) => update(items.map((it, a) => (a !== i ? it : { ...it, ...patch })));
 
   async function finish() {
     const valid = items
@@ -134,13 +137,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
       }
     }
 
-    setErr('');
-    setAsking(valid); // najpierw wybór: cała ekipa czy wybrane osoby
-  }
-
-  async function confirmSave() {
-    const valid = asking;
-    if (share.visibility === 'selected' && share.users.length === 0) {
+    if (share.on && share.visibility === 'selected' && share.users.length === 0) {
       setErr('Wybierz przynajmniej jedną osobę albo udostępnij całej ekipie.');
       return;
     }
@@ -154,7 +151,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
         user_id: me.id,
         started_at: new Date(draft.startedAt).toISOString(),
         duration_min: Math.max(1, Math.round((Date.now() - draft.startedAt) / 60000)),
-        visibility: share.visibility,
+        visibility: visibility,
       })
       .select()
       .single();
@@ -162,7 +159,15 @@ export default function Workout({ me, draft, setDraft, onDone }) {
 
     const { data: wes, error: e2 } = await supabase
       .from('workout_exercises')
-      .insert(valid.map((it, pos) => ({ workout_id: w.id, exercise_id: it.exercise.id, position: pos })))
+      .insert(
+        valid.map((it, pos) => ({
+          workout_id: w.id,
+          exercise_id: it.exercise.id,
+          position: pos,
+          note: (it.note || '').trim() || null,
+          shared_to_crew: Boolean(it.shared),
+        }))
+      )
       .select();
     if (e2) return fail(e2, w.id);
 
@@ -180,7 +185,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
     const { error: e3 } = await supabase.from('sets').insert(rows);
     if (e3) return fail(e3, w.id);
 
-    if (share.visibility === 'selected') {
+    if (visibility === 'selected') {
       const e4 = await saveSharing(w.id, 'selected', share.users);
       if (e4) return fail(e4, w.id);
     }
@@ -195,6 +200,8 @@ export default function Workout({ me, draft, setDraft, onDone }) {
     setErr('');
     const payload = valid.map((it) => ({
       exercise_id: it.exercise.id,
+      note: it.note || '',
+      shared_to_crew: Boolean(it.shared),
       sets: it.sets.map((s) => ({
         weight_kg: parseNum(s.weight),
         reps: Math.round(parseNum(s.reps)),
@@ -211,7 +218,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
       setErr('Nie udało się zapisać zmian: ' + error.message);
       return;
     }
-    const e2 = await saveSharing(draft.editingId, share.visibility, share.users);
+    const e2 = await saveSharing(draft.editingId, visibility, share.users);
     setSaving(false);
     if (e2) {
       setErr('Serie zapisane, ale nie udało się zmienić udostępnienia: ' + e2.message);
@@ -224,7 +231,6 @@ export default function Workout({ me, draft, setDraft, onDone }) {
     // sprzątamy niedokończony zapis (serie i ćwiczenia usuną się kaskadowo)
     if (workoutId) await supabase.from('workouts').delete().eq('id', workoutId);
     setSaving(false);
-    setAsking(null);
     setErr('Nie udało się zapisać: ' + error.message);
   }
 
@@ -260,11 +266,54 @@ export default function Workout({ me, draft, setDraft, onDone }) {
       {items.map((it, i) => (
         <div className="card" key={i}>
           <div className="ex-head">
-            <h3>{it.exercise.name}</h3>
-            <button className="x" onClick={() => removeExercise(i)} aria-label="Usuń ćwiczenie">
-              ×
-            </button>
+            <h3>
+              {it.exercise.name}
+              {it.shared && <span className="shared-tag">udostępnione</span>}
+            </h3>
+            <div className="menu-wrap">
+              <button
+                className="dots"
+                onClick={() => setMenu(menu === i ? null : i)}
+                aria-label="Więcej opcji ćwiczenia"
+                aria-expanded={menu === i}
+              >
+                ⋯
+              </button>
+              {menu === i && (
+                <div className="menu" role="menu">
+                  <button
+                    role="menuitemcheckbox"
+                    aria-checked={Boolean(it.shared)}
+                    onClick={() => {
+                      setItem(i, { shared: !it.shared });
+                      setMenu(null);
+                    }}
+                  >
+                    {it.shared ? '✓ Udostępnione ekipie (cofnij)' : 'Udostępnij to ćwiczenie ekipie'}
+                  </button>
+                  <button
+                    role="menuitem"
+                    className="danger-text"
+                    onClick={() => {
+                      setMenu(null);
+                      if (window.confirm(`Usunąć ${it.exercise.name} z treningu?`)) removeExercise(i);
+                    }}
+                  >
+                    Usuń ćwiczenie
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
+
+          <textarea
+            className="note"
+            rows={1}
+            value={it.note || ''}
+            onChange={(e) => setItem(i, { note: e.target.value })}
+            placeholder="Notatka (np. ustawienie siedzenia, jak poszło)"
+            aria-label={`Notatka do ćwiczenia ${it.exercise.name}`}
+          />
 
           <div className="set-head">
             <span>Seria</span>
@@ -332,6 +381,8 @@ export default function Workout({ me, draft, setDraft, onDone }) {
         + Dodaj ćwiczenie
       </button>
 
+      <ShareBox profiles={profiles} me={me} value={share} onChange={setShare} />
+
       {err && <p className="err">{err}</p>}
 
       <button className="btn primary block" onClick={finish} disabled={saving || items.length === 0}>
@@ -366,27 +417,6 @@ export default function Workout({ me, draft, setDraft, onDone }) {
           </div>
           <div className="bar">
             <i style={{ width: `${Math.max(0, Math.min(100, (restLeft / rest.len) * 100))}%` }} />
-          </div>
-        </div>
-      )}
-
-      {asking && (
-        <div className="modal">
-          <div className="modal-head">
-            <span>Komu pokazać?</span>
-            <button className="btn small" onClick={() => setAsking(null)} disabled={saving}>
-              Wróć
-            </button>
-          </div>
-          <div className="modal-body">
-            <p className="mute" style={{ marginTop: 0 }}>
-              Trening pojawi się w feedzie Ekipy u wybranych osób. Będą mogli dać reakcję 🔥 💪.
-            </p>
-            <ShareChooser profiles={profiles} me={me} value={share} onChange={setShare} />
-            {err && <p className="err">{err}</p>}
-            <button className="btn primary block" onClick={confirmSave} disabled={saving} style={{ marginTop: 12 }}>
-              {saving ? 'Zapisuję…' : editing ? 'Zapisz zmiany' : 'Zapisz trening'}
-            </button>
           </div>
         </div>
       )}

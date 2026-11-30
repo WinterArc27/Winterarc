@@ -19,6 +19,8 @@ const toItems = (w, edit = false) =>
           warm: s.is_warmup,
           done: edit,
         })),
+      note: edit ? we.note || '' : '',
+      shared: edit ? Boolean(we.shared_to_crew) : false,
     }));
 
 export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
@@ -38,7 +40,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
     supabase
       .from('workouts')
       .select(
-        'id,started_at,duration_min,visibility,workout_shares(user_id),workout_exercises(position,exercise_id,exercises(id,name,muscle_group),sets(set_number,weight_kg,reps,rpe,is_warmup))'
+        'id,started_at,duration_min,visibility,workout_shares(user_id),workout_exercises(position,exercise_id,note,shared_to_crew,exercises(id,name,muscle_group),sets(set_number,weight_kg,reps,rpe,is_warmup))'
       )
       .eq('user_id', me.id)
       .order('started_at', { ascending: false })
@@ -114,7 +116,8 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
                     startedAt: new Date(w.started_at).getTime(),
                     items: toItems(w, true),
                     share: {
-                      visibility: w.visibility || 'crew',
+                      on: (w.visibility || 'crew') !== 'private',
+                      visibility: w.visibility === 'selected' ? 'selected' : 'crew',
                       users: (w.workout_shares || []).map((x) => x.user_id),
                     },
                   })

@@ -3,6 +3,7 @@ import { supabase } from '../supabase';
 import { fmt, fmtDateLong } from '../lib';
 import Recovery from './Recovery';
 import { confirmDialog } from '../Confirm';
+import WorkoutView from './WorkoutView';
 
 // zamienia zapisany trening na listę ćwiczeń do nowej sesji (z ciężarami z ostatniego razu)
 // edit = true: wczytuje trening do edycji (z RPE, serie oznaczone jako zrobione)
@@ -32,6 +33,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
   const [list, setList] = useState(null);
   const [reload, setReload] = useState(0);
   const [err, setErr] = useState('');
+  const [viewing, setViewing] = useState(null); // id treningu otwartego ze szczegółami
 
   async function remove(w) {
     if (!(await confirmDialog(`Usunąć trening z ${fmtDateLong(w.started_at)}? Tego nie da się cofnąć.`, { ok: 'Usuń', danger: true }))) return;
@@ -52,6 +54,8 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
       .limit(8)
       .then(({ data, error }) => setList(error ? [] : data));
   }, [me.id, reload]);
+
+  if (viewing) return <WorkoutView me={me} workoutId={viewing} onBack={() => setViewing(null)} />;
 
   return (
     <>
@@ -98,13 +102,13 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
         return (
           <div className="card" key={w.id}>
             <div className="row between">
-              <div>
+              <button className="wo-open" onClick={() => setViewing(w.id)} aria-label="Pokaż szczegóły treningu">
                 <b>{w.name || groups.join(', ') || 'Trening'}</b>
                 <div className="mute small">
                   {fmtDateLong(w.started_at)}
                   {w.duration_min ? ` · ${w.duration_min} min` : ''}
                 </div>
-              </div>
+              </button>
               <button className="btn small" onClick={() => onRepeat(toItems(w))}>
                 Powtórz
               </button>

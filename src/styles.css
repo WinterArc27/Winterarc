@@ -1931,3 +1931,106 @@ body:has(.modal) .content {
 .set-row .sel-btn.hinted {
   opacity: 0.45;
 }
+
+/* ---------- szczegóły zapisanego treningu ---------- */
+.wo-open {
+  all: unset;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+}
+
+.wo-open:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.wv-title {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1.05;
+  margin: 0 0 4px;
+}
+
+.wv-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 19px;
+}
+
+.wv-pr {
+  color: var(--accent-text);
+}
+
+.wv-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  justify-content: center;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.wv-groups i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.wv-prow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wv-cup {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--lime-soft);
+  display: grid;
+  place-items: center;
+}
+
+.wv-cup svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.right-text {
+  text-align: right;
+}
+
+.wv-sets {
+  margin-top: 8px;
+  display: grid;
+  gap: 4px;
+}
+
+.wv-set {
+  display: flex;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.wv-num {
+  width: 18px;
+  color: var(--mute);
+  font-family: var(--display);
+  font-weight: 700;
+}

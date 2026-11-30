@@ -117,32 +117,35 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const restLeft = rest ? Math.ceil((rest.end - now) / 1000) : 0;
 
   // dodaje ćwiczenie z jedną serią; kolejne serie (przycisk + Seria) biorą podpowiedź
-  // z serii o tym samym numerze z ostatniego razu
+  // z serii o tym samym numerze z ostatniego razu. Gdy ostatnio było mniej serii, szukamy tej serii
+  // w treningach z ostatniego miesiąca (od najnowszego); jak nigdzie jej nie było, seria jest pusta.
   async function addExercise(ex) {
     setPicking(false);
-    let lastSets = [];
     const { data } = await supabase
       .from('workouts')
       .select('started_at,workout_exercises!inner(exercise_id,sets(set_number,weight_kg,reps,rpe,is_warmup))')
       .eq('user_id', me.id)
       .eq('workout_exercises.exercise_id', ex.id)
       .order('started_at', { ascending: false })
-      .limit(1);
-    const last = data?.[0]?.workout_exercises?.[0]?.sets;
-    if (last?.length) {
-      // podpowiedź z ostatniego razu: pola są puste, w środku przygaszony ciężar/powtórzenia/RPE.
-      // Wpisanie czegoś zastępuje podpowiedź, a ptaszek przy pustym polu przepisuje ją do serii.
-      lastSets = [...last]
-        .sort((a, b) => a.set_number - b.set_number)
-        .map((s) => ({
-          warm: s.is_warmup,
-          hint: {
-            weight: String(s.weight_kg).replace('.', ','),
-            reps: String(s.reps),
-            rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '',
-          },
-        }));
-    }
+      .limit(30);
+    const monthAgo = Date.now() - 31 * 864e5;
+    const past = (data || [])
+      .filter((w, k) => k === 0 || new Date(w.started_at).getTime() >= monthAgo)
+      .map((w) => [...(w.workout_exercises?.[0]?.sets || [])].sort((a, b) => a.set_number - b.set_number));
+    const longest = Math.max(0, ...past.map((p) => p.length));
+    // podpowiedź: pola są puste, w środku przygaszony ciężar/powtórzenia/RPE.
+    // Wpisanie czegoś zastępuje podpowiedź, a ptaszek przy pustym polu przepisuje ją do serii.
+    const lastSets = Array.from({ length: longest }, (_, n) => {
+      const s = past.find((p) => p[n])?.[n];
+      return {
+        warm: s.is_warmup,
+        hint: {
+          weight: String(s.weight_kg).replace('.', ','),
+          reps: String(s.reps),
+          rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '',
+        },
+      };
+    });
     const first = lastSets[0];
     const sets = [{ weight: '', reps: '', rpe: '', warm: first?.warm || false, done: false, hint: first?.hint }];
     update([...items, { exercise: ex, sets, lastSets, note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
@@ -177,17 +180,12 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     update(
       items.map((it, a) => {
         if (a !== i) return it;
-        // seria nr N: podpowiedź z serii nr N z ostatniego razu, a gdy jej nie było, z poprzedniej serii
+        // seria nr N: podpowiedź z serii nr N (ostatni raz, a jak tam jej nie było, ostatni miesiąc);
+        // bez historii seria zostaje pusta
         const fromLast = it.lastSets?.[it.sets.length];
-        if (fromLast) {
-          return { ...it, sets: [...it.sets, { weight: '', reps: '', rpe: '', warm: fromLast.warm, done: false, hint: fromLast.hint }] };
-        }
-        const prev = it.sets[it.sets.length - 1] || {};
-        const hw = prev.weight || prev.hint?.weight || '';
-        const hr = prev.reps || prev.hint?.reps || '';
         return {
           ...it,
-          sets: [...it.sets, { weight: '', reps: '', rpe: '', warm: false, done: false, hint: hw || hr ? { weight: hw, reps: hr, rpe: '' } : undefined }],
+          sets: [...it.sets, { weight: '', reps: '', rpe: '', warm: fromLast?.warm || false, done: false, hint: fromLast?.hint }],
         };
       })
     );

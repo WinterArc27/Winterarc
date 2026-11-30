@@ -1,5 +1,7 @@
 import { e1rm, sexFactor, setLoad, MUSCLES } from './lib';
-import { exFactor } from './standards';
+import { exFactor, isMachine } from './standards';
+
+const TWO_WEEKS = 14 * 24 * 3600 * 1000;
 
 // Poziomy siły partii mięśni: od zielonego do czerwonego.
 // Kolory ustalone przez właściciela; ink = kolor napisu na tle danego poziomu.
@@ -31,6 +33,10 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
   const bwAt = typeof bodyWeight === 'function' ? bodyWeight : () => bodyWeight;
   const out = Object.fromEntries(MUSCLES.map((g) => [g, { g, eq: 0, ratio: 0, f: 1, best: null, level: -1, next: 0 }]));
   if (!bodyWeight) return out;
+  // Priorytet wolnego ciężaru (decyzja właściciela): seria na wyciągu/maszynie liczy się tylko wtedy,
+  // gdy w ciągu 2 tygodni (przed albo po) osoba nie zrobiła w tej partii żadnej serii na wolnym ciężarze.
+  const sets = [];
+  const freeAt = Object.fromEntries(MUSCLES.map((g) => [g, []]));
   for (const w of workouts) {
     if (w.user_id !== userId) continue;
     const t = new Date(w.started_at).getTime();
@@ -42,17 +48,23 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
       if (!out[g]) continue;
       const f = exFactor(we.exercises?.name, g, we.exercises?.equipment);
       if (!f) continue;
+      const machine = isMachine(we.exercises?.equipment);
       for (const s of we.sets || []) {
         if (s.is_warmup) continue;
         // wyciąg/maszyna: ciężar ze stosu ÷ układ bloczków; masa ciała: + masa ciała (setLoad)
         const raw = e1rm(setLoad(s, we.exercises, bw), s.reps, s.rpe);
         if (!raw) continue;
-        const ratio = (raw * sexFactor(sex, we.exercises?.name, g)) / bw;
-        // porównanie między ćwiczeniami w skali wyciskania leżąc (ratio ÷ mnożnik ćwiczenia)
-        const eq = ratio / f;
-        if (eq > out[g].eq) out[g] = { ...out[g], eq, ratio, f, best: { name: we.exercises?.name, name_en: we.exercises?.name_en, e1rm: raw, date: w.started_at } };
+        if (!machine) freeAt[g].push(t);
+        sets.push({ g, t, bw, raw, f, machine, ex: we.exercises, date: w.started_at });
       }
     }
+  }
+  for (const x of sets) {
+    if (x.machine && freeAt[x.g].some((tf) => Math.abs(tf - x.t) < TWO_WEEKS)) continue;
+    const ratio = (x.raw * sexFactor(sex, x.ex?.name, x.g)) / x.bw;
+    // porównanie między ćwiczeniami w skali wyciskania leżąc (ratio ÷ mnożnik ćwiczenia)
+    const eq = ratio / x.f;
+    if (eq > out[x.g].eq) out[x.g] = { ...out[x.g], eq, ratio, f: x.f, best: { name: x.ex?.name, name_en: x.ex?.name_en, e1rm: x.raw, date: x.date } };
   }
   for (const g of MUSCLES) {
     const o = out[g];

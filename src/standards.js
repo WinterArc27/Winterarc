@@ -11,14 +11,14 @@ export const EX_FACTOR = {
   // Klatka
   'Wyciskanie sztangi leżąc': 1, // 124
   'Wyciskanie sztangi na skosie': 0.88, // 109
-  'Wyciskanie sztangi głową w dół': 1, // ~ jak leżąc
+  'Wyciskanie sztangi głową w dół': 1.07, // 133
   'Wyciskanie hantli leżąc': 0.43, // 53 / hantla
-  'Wyciskanie hantli na skosie': 0.38, // ~ leżąc × skos
+  'Wyciskanie hantli na skosie': 0.4, // 50 / hantla
   'Wyciskanie hantli głową w dół': 0.43, // ~
   'Wyciskanie hantli neutralnym chwytem': 0.41, // ~
   'Rozpiętki z hantlami': 0.28, // 35
   'Rozpiętki na skosie z hantlami': 0.25, // ~
-  'Pullover z hantlą': 0.32, // ~
+  'Pullover z hantlą': 0.4, // 49
   'Wyciskanie na maszynie': 0.99, // chest press 123
   'Wyciskanie izolateralne na maszynie': 0.99, // ~
   'Wyciskanie na skosie na maszynie': 0.88, // ~
@@ -28,18 +28,18 @@ export const EX_FACTOR = {
   'Rozpiętki na wyciągach': 0.47, // cable fly 58
   'Krzyżowanie linek wyciągu dolnego': 0.47, // ~
   'Krzyżowanie linek wyciągu górnego': 0.47, // ~
-  Pompki: 1.72, // ~50 powt. = Advanced
-  'Pompki na skosie': 2, // ~ łatwiejsze
+  Pompki: 1.94, // 60 powt. = Advanced
+  'Pompki na skosie': 2.2, // ~ łatwiejsze
   'Pompki na poręczach': 1.3, // jak dipy
   // Barki
   'Wyciskanie żołnierskie': 0.65, // 81
   'Wyciskanie hantli siedząc': 0.34, // 42 / hantla
   'Wyciskanie hantli nad głowę jednorącz': 0.34, // ~
-  'Wyciskanie Arnolda': 0.31, // ~
+  'Wyciskanie Arnolda': 0.27, // 34
   'Unoszenie hantli bokiem': 0.2, // 25
-  'Unoszenie hantli przodem': 0.2, // ~
-  'Unoszenie hantli w opadzie': 0.18, // ~
-  'Przyciąganie sztangi wzdłuż tułowia': 0.56, // ~
+  'Unoszenie hantli przodem': 0.22, // 27
+  'Unoszenie hantli w opadzie': 0.23, // 29
+  'Przyciąganie sztangi wzdłuż tułowia': 0.68, // 84
   'Wyciskanie nad głowę na maszynie': 0.88, // 109
   'Wyciskanie izolateralne nad głowę na maszynie': 0.88, // ~
   'Wyciskanie nad głowę na suwnicy Smitha': 0.7, // ~
@@ -52,12 +52,12 @@ export const EX_FACTOR = {
   'Rotacja zewnętrzna ramienia na wyciągu': 0.12, // ~
   // Biceps
   'Uginanie ramion ze sztangą stojąc': 0.51, // 63
-  'Uginanie ramion ze sztangą łamaną': 0.51, // ~ EZ
+  'Uginanie ramion ze sztangą łamaną': 0.48, // EZ 60
   'Uginanie ramion na modlitewniku': 0.49, // 61
   'Uginanie hantli naprzemiennie': 0.26, // 32 / hantla
   'Uginanie hantli siedząc': 0.26, // ~
   'Uginanie hantli na ławce skośnej': 0.23, // ~
-  'Uginanie koncentryczne': 0.24, // ~
+  'Uginanie koncentryczne': 0.24, // 30
   'Uginanie młotkowe': 0.27, // 33
   'Uginanie młotkowe na ławce skośnej': 0.24, // ~
   'Uginanie ramion na wyciągu': 0.59, // 73
@@ -70,7 +70,7 @@ export const EX_FACTOR = {
   'Martwy ciąg': 1.58, // 196
   'Martwy ciąg z trap barem': 1.67, // 207
   'Wiosłowanie sztangą': 0.92, // 114
-  'Wiosłowanie Pendlaya': 0.92, // ~
+  'Wiosłowanie Pendlaya': 0.92, // 114
   'Wiosłowanie sztangą podchwytem': 0.95, // ~
   'Wiosłowanie T-bar': 0.9, // 111
   'Szrugsy ze sztangą': 1.41, // 175
@@ -101,11 +101,11 @@ export const EX_FACTOR = {
   'Wyciskanie francuskie': 0.48, // 59
   'Wyciskanie francuskie hantlami': 0.22, // ~ / hantla
   'Prostowanie ramienia hantlą nad głową': 0.27, // 33
-  'Prostowanie ramienia w opadzie z hantlą': 0.12, // ~
+  'Prostowanie ramienia w opadzie z hantlą': 0.23, // 28
   'Dipy na poręczach': 1.3, // +81 kg = Advanced
   'Dipy z obciążeniem': 1.3, // ~
   'Dipy na ławce': 1.6, // ~ łatwiejsze
-  'Pompki diamentowe': 1.4, // ~
+  'Pompki diamentowe': 1.55, // ~
   'Dipy na maszynie z talerzami': 1.3, // ~
   'Prostowanie ramion na maszynie': 0.65, // ~
   'Prostowanie ramion na wyciągu': 0.65, // 80
@@ -140,7 +140,7 @@ export const EX_FACTOR = {
   // Czworogłowe
   'Przysiad ze sztangą': 1.35, // 168
   'Przysiad przedni': 1.07, // 133
-  'Wykroki ze sztangą': 0.73, // ~ 2 × hantla
+  'Wykroki ze sztangą': 0.94, // 116
   'Wykroki z hantlami': 0.36, // 45 / hantla
   'Przysiad bułgarski': 0.38, // 47
   'Przysiad goblet': 0.48, // 59
@@ -156,9 +156,9 @@ export const EX_FACTOR = {
   'Wypychanie jednonóż na suwnicy': 1.25, // ~
   // Dwugłowe uda
   'Martwy ciąg rumuński': 1.31, // 163
-  'Martwy ciąg na prostych nogach': 1.25, // ~
-  'Martwy ciąg rumuński z hantlami': 0.6, // ~ / hantla
-  'Dzień dobry (good morning)': 0.9, // ~
+  'Martwy ciąg na prostych nogach': 1.37, // 170
+  'Martwy ciąg rumuński z hantlami': 0.49, // 61 / hantla
+  'Dzień dobry (good morning)': 0.98, // 122
   'Nordic curl': 0.86, // ~
   'Uginanie nóg leżąc': 0.73, // 90
   'Uginanie nóg siedząc': 0.9, // 112
@@ -183,8 +183,8 @@ export const EX_FACTOR = {
   'Wspięcia na palce w pochyleniu (donkey)': 1.67, // ~
   'Wspięcia na palce na suwnicy': 2, // ~
   'Wspięcia na palce siedząc': 1.11, // 138
-  'Wspięcia na palce ze sztangą': 1.67, // ~
-  'Wspięcia na palce z hantlami': 0.6, // ~
+  'Wspięcia na palce ze sztangą': 1.47, // 182
+  'Wspięcia na palce z hantlami': 0.47, // 58 / hantla
   'Wspięcia na palce jednonóż': 1.2, // ~
 };
 
@@ -198,6 +198,8 @@ export const GROUP_FACTOR = {
 // ciężaru po układzie bloczków i porównuje się z głównym wolnym ciężarem partii (GROUP_FACTOR),
 // a nie z normami maszyn (w normach wyciągi wychodziły mocniej niż sztanga).
 export const EQUIP_FACTOR = { wyciąg: 0.5, maszyna: 0.7 };
+
+export const isMachine = (equipment) => equipment in EQUIP_FACTOR;
 
 // mnożnik ćwiczenia; null = nie liczy się do ludzika
 export function exFactor(name, group, equipment) {

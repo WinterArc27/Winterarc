@@ -187,6 +187,7 @@ body {
 .content {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 14px 16px 24px;
   -webkit-overflow-scrolling: touch;
 }
@@ -535,10 +536,6 @@ label.field select {
   font-variant-numeric: tabular-nums;
 }
 
-.set-row.prefill input,
-.set-row.prefill .sel-btn {
-  opacity: 0.42;
-}
 
 .set-row.done input {
   color: var(--accent-text);
@@ -651,6 +648,11 @@ label.field select {
 .modal {
   position: fixed;
   inset: 0;
+  /* przy otwartej klawiaturze okno zajmuje tylko widoczną część ekranu (src/main.jsx ustawia --vv-*),
+     żeby dało się przewinąć do samego dołu listy */
+  top: var(--vv-top, 0px);
+  bottom: auto;
+  height: var(--vv-h, 100dvh);
   z-index: 10;
   background: var(--bg);
   max-width: 520px;
@@ -675,7 +677,9 @@ label.field select {
 .modal-body {
   flex: 1;
   overflow-y: auto;
-  padding: 8px 16px 24px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px 16px calc(40px + env(safe-area-inset-bottom));
 }
 
 .list-item {
@@ -1070,6 +1074,7 @@ label.field select {
 }
 
 .sel-list {
+  overscroll-behavior: contain;
   position: absolute;
   left: 0;
   right: 0;
@@ -1871,4 +1876,242 @@ textarea.note:focus {
   font-weight: 600;
   font-size: 14px;
   color: var(--mute);
+}
+
+/* gdy otwarte jest okno (wybór ćwiczenia itp.), tło się nie przewija */
+body:has(.modal) .content {
+  overflow: hidden;
+}
+
+/* ---------- krótki opis z „?” ---------- */
+.info-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.info-q {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--fill);
+  color: var(--mute);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+
+.info-q.on {
+  background: var(--lime);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+
+.info-full {
+  margin-top: 6px;
+  line-height: 1.45;
+}
+
+/* podpowiedź z ostatniego razu: obrys + przygaszony tekst, znika przy pisaniu */
+.set-row input.hinted::placeholder {
+  color: var(--text);
+  opacity: 0.38;
+}
+
+.set-row input.hinted,
+.set-row .sel-btn.hinted {
+  border-style: dashed;
+}
+
+.set-row .sel-btn.hinted {
+  opacity: 0.45;
+}
+
+/* ---------- szczegóły zapisanego treningu ---------- */
+.wo-open {
+  all: unset;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+}
+
+.wo-open:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.wv-title {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1.05;
+  margin: 0 0 4px;
+}
+
+.wv-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 19px;
+}
+
+.wv-pr {
+  color: var(--accent-text);
+}
+
+.wv-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  justify-content: center;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.wv-groups i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.wv-prow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wv-cup {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--lime-soft);
+  display: grid;
+  place-items: center;
+}
+
+.wv-cup svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.right-text {
+  text-align: right;
+}
+
+.wv-sets {
+  margin-top: 8px;
+  display: grid;
+  gap: 4px;
+}
+
+.wv-set {
+  display: flex;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.wv-num {
+  width: 18px;
+  color: var(--mute);
+  font-family: var(--display);
+  font-weight: 700;
+}
+
+.uni-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--fill-2);
+  color: var(--mute);
+  font-family: var(--body, inherit);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+
+.wv-date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wv-date-input {
+  margin-top: 8px;
+  max-width: 220px;
+}
+
+/* przeciąganie ćwiczeń w treningu */
+.drag-handle {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  margin: -4px 6px -4px -6px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: var(--mute);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.drag-handle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.card.dragging {
+  outline: 2px solid var(--lime);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  position: relative;
+  z-index: 2;
+}
+
+.card.dragging .drag-handle {
+  cursor: grabbing;
+  color: var(--accent-text);
+}
+
+.ex-head h3 {
+  flex: 1;
+  min-width: 0;
 }

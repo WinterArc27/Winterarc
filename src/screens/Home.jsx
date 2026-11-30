@@ -3,6 +3,7 @@ import { supabase } from '../supabase';
 import { fmt, fmtDateLong } from '../lib';
 import Recovery from './Recovery';
 import { confirmDialog } from '../Confirm';
+import WorkoutView from './WorkoutView';
 
 // zamienia zapisany trening na listę ćwiczeń do nowej sesji (z ciężarami z ostatniego razu)
 // edit = true: wczytuje trening do edycji (z RPE, serie oznaczone jako zrobione)
@@ -13,15 +14,17 @@ const toItems = (w, edit = false) =>
       exercise: we.exercises,
       sets: [...(we.sets || [])]
         .sort((a, b) => a.set_number - b.set_number)
-        .map((s) => ({
-          weight: String(s.weight_kg).replace('.', ','),
-          reps: String(s.reps),
-          rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '',
-          warm: s.is_warmup,
-          done: edit,
-          prefill: !edit,
-        })),
+        .map((s) => {
+          const v = {
+            weight: String(s.weight_kg).replace('.', ','),
+            reps: String(s.reps),
+            rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '',
+          };
+          // Powtórz: wartości jako przygaszona podpowiedź; edycja: prawdziwe wartości
+          return edit ? { ...v, warm: s.is_warmup, done: true } : { weight: '', reps: '', rpe: '', hint: v, warm: s.is_warmup, done: false };
+        }),
       note: edit ? we.note || '' : '',
+      unilateral: we.unilateral ?? Boolean(we.exercises?.unilateral),
       shared: edit ? Boolean(we.shared_to_crew) : false,
       photo_path: edit ? we.photo_path || '' : '',
       key: `k${we.position}${Date.now()}`,
@@ -31,6 +34,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
   const [list, setList] = useState(null);
   const [reload, setReload] = useState(0);
   const [err, setErr] = useState('');
+  const [viewing, setViewing] = useState(null); // id treningu otwartego ze szczegółami
 
   async function remove(w) {
     if (!(await confirmDialog(`Usunąć trening z ${fmtDateLong(w.started_at)}? Tego nie da się cofnąć.`, { ok: 'Usuń', danger: true }))) return;
@@ -44,13 +48,15 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
     supabase
       .from('workouts')
       .select(
-        'id,name,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(position,exercise_id,note,shared_to_crew,photo_path,exercises(id,name,muscle_group),sets(set_number,weight_kg,reps,rpe,is_warmup))'
+        'id,name,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(position,exercise_id,note,shared_to_crew,photo_path,unilateral,exercises(id,name,muscle_group,equipment,unilateral),sets(set_number,weight_kg,reps,rpe,is_warmup))'
       )
       .eq('user_id', me.id)
       .order('started_at', { ascending: false })
       .limit(8)
       .then(({ data, error }) => setList(error ? [] : data));
   }, [me.id, reload]);
+
+  if (viewing) return <WorkoutView me={me} workoutId={viewing} onBack={() => setViewing(null)} />;
 
   return (
     <>
@@ -97,13 +103,13 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
         return (
           <div className="card" key={w.id}>
             <div className="row between">
-              <div>
+              <button className="wo-open" onClick={() => setViewing(w.id)} aria-label="Pokaż szczegóły treningu">
                 <b>{w.name || groups.join(', ') || 'Trening'}</b>
                 <div className="mute small">
                   {fmtDateLong(w.started_at)}
                   {w.duration_min ? ` · ${w.duration_min} min` : ''}
                 </div>
-              </div>
+              </button>
               <button className="btn small" onClick={() => onRepeat(toItems(w))}>
                 Powtórz
               </button>

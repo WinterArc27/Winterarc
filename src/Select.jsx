@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 // Lista wyboru w stylu aplikacji (zamiast systemowej, która na niektórych
 // komputerach pokazuje białe litery na białym tle).
 // options: [{ value, label }] albo tablica tekstów.
-export default function Select({ value, options, onChange, label, compact = false, className = '', placeholder = '–' }) {
+// hint: przygaszona podpowiedź pokazywana, dopóki nic nie wybrano (np. RPE z ostatniego razu)
+export default function Select({ value, options, onChange, label, compact = false, className = '', placeholder = '–', hint = '' }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const opts = options.map((o) => (typeof o === 'object' ? o : { value: o, label: o }));
@@ -30,13 +31,13 @@ export default function Select({ value, options, onChange, label, compact = fals
     <div className={`sel ${compact ? 'compact' : ''} ${open ? 'open' : ''} ${className}`} ref={ref}>
       <button
         type="button"
-        className={`sel-btn ${cur ? '' : 'empty'}`}
+        className={`sel-btn ${cur ? '' : 'empty'} ${hint && (value === '' || value == null) ? 'hinted' : ''}`}
         onClick={() => setOpen(!open)}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={label}
       >
-        <span className="sel-val">{cur ? cur.label : placeholder}</span>
+        <span className="sel-val">{hint && (value === '' || value == null) ? hint : cur ? cur.label : placeholder}</span>
         {!compact && (
           <svg viewBox="0 0 24 24" aria-hidden="true" className="sel-chev">
             <path d="M6 9l6 6 6-6" />

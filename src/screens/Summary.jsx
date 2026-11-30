@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
 import { fetchAll } from '../data';
-import { e1rm, fmt, fmtDateLong, rpeLabel } from '../lib';
+import { e1rm, fmt, fmtDateLong, rpeLabel, setLoad } from '../lib';
 import { LEVELS, exerciseScore, groupLevels, overallLevel, progressScore } from '../levels';
 import { weightAt } from '../BodyMap';
 import { volumeOfW } from '../socialData';
@@ -9,11 +9,11 @@ import { volumeOfW } from '../socialData';
 const WEEK = 7 * 864e5;
 
 // najlepsza seria ćwiczenia w treningu (szacowany max)
-function bestSet(we) {
+function bestSet(we, bw) {
   let best = null;
   for (const s of we.sets || []) {
     if (s.is_warmup) continue;
-    const e = e1rm(s.weight_kg, s.reps, s.rpe);
+    const e = e1rm(setLoad(s, we.exercises, bw), s.reps, s.rpe);
     if (e > 0 && (!best || e > best.e1rm)) best = { e1rm: e, w: Number(s.weight_kg), r: s.reps, rpe: s.rpe };
   }
   return best;
@@ -50,7 +50,7 @@ export default function Summary({ me, workoutId, onClose }) {
       .map((we) => {
         const name = we.exercises?.name;
         const group = we.exercises?.muscle_group;
-        const best = bestSet(we);
+        const best = bestSet(we, bwAt(t0));
         const score = best ? exerciseScore(best.e1rm, name, group, bwAt(t0), sex) : null;
         // poprzedni tydzień: najlepszy wynik tego ćwiczenia z 7 dni przed tym treningiem
         let prev = null;
@@ -62,7 +62,7 @@ export default function Summary({ me, workoutId, onClose }) {
         for (const x of pool) {
           for (const e of x.workout_exercises || []) {
             if (e.exercise_id !== we.exercise_id) continue;
-            const b = bestSet(e);
+            const b = bestSet(e, bwAt(new Date(x.started_at).getTime()));
             const sc = b ? exerciseScore(b.e1rm, name, group, bwAt(new Date(x.started_at).getTime()), sex) : null;
             if (sc !== null && (prev === null || sc > prev)) prev = sc;
           }

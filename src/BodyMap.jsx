@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { LEVELS, groupLevels, overallLevel, progressScore } from './levels';
 import { fmt } from './lib';
 import Figure from './Figure';
+import Info from './Info';
 
 export const RANGES = [
   [1, '1 mies.'],
@@ -207,10 +208,10 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
       )}
 
       <div className="lvl-legend">
-        {LEVELS.map((l, i) => (
+        {LEVELS.map((l) => (
           <span key={l.name}>
             <i style={{ background: l.color }} />
-            {i + 1}. {l.name}
+            {l.name}
           </span>
         ))}
         <span>
@@ -218,10 +219,10 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
           brak danych
         </span>
       </div>
-      <p className="mute small" style={{ margin: '8px 0 0' }}>
-        Kolor partii to najlepszy szacowany max względem masy ciała (z RPE/RIR i płcią). Sylwetka pokazuje średni poziom
-        wszystkich partii, a wynik 0–100 to ten sam średni poziom w skali punktowej. Progi są orientacyjne.
-      </p>
+      <Info short="Kolor = siła partii względem wagi" style={{ marginTop: 8 }}>
+        Kolor partii to najlepszy szacowany max względem masy ciała (z RPE/RIR i płcią). Sylwetka pokazuje średni poziom wszystkich partii, a wynik
+        0–100 to ten sam średni poziom w skali punktowej. Progi są orientacyjne.
+      </Info>
     </div>
   );
 }

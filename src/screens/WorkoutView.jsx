@@ -1,0 +1,217 @@
+import { useEffect, useMemo, useState } from 'react';
+import { supabase } from '../supabase';
+import { e1rm, fmt, rpeLabel, setLoad } from '../lib';
+import { LEVELS, groupLevels, overallLevel } from '../levels';
+import { weightAt } from '../BodyMap';
+import Figure from '../Figure';
+
+const fmtDay = (iso) => new Date(iso).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+
+// najlepszy szacowany max ćwiczenia w jednym treningu (bez rozgrzewki)
+const bestE1rm = (we, bw) =>
+  Math.max(0, ...(we.sets || []).filter((s) => !s.is_warmup).map((s) => e1rm(setLoad(s, we.exercises, bw), s.reps, s.rpe)));
+
+// Szczegóły zapisanego treningu (klik w historii na Start): ludzik z siłą z tego treningu
+// (tylko zaangażowane partie), rekordy i ćwiczenia z seriami.
+export default function WorkoutView({ me, workoutId, onBack }) {
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState('');
+  const [reload, setReload] = useState(0);
+  const [editDate, setEditDate] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      supabase
+        .from('workouts')
+        .select(
+          'id,user_id,name,started_at,duration_min,workout_exercises(position,exercise_id,note,unilateral,exercises(name,muscle_group,unilateral,equipment),sets(set_number,weight_kg,reps,rpe,is_warmup))'
+        )
+        .eq('user_id', me.id)
+        .order('started_at', { ascending: true }),
+      supabase.from('profiles').select('sex,body_weight_kg').eq('id', me.id).single(),
+      supabase.from('body_weights').select('day,weight_kg').order('day', { ascending: true }),
+    ]).then(([w, p, bw]) => {
+      if (!alive) return;
+      if (w.error) setErr(w.error.message);
+      setData({ workouts: w.data || [], profile: p.data || {}, weights: bw.data || [] });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [me.id, reload]);
+
+  // zmiana dnia treningu: godzina zostaje ta sama
+  async function changeDate(day) {
+    if (!day || !view) return;
+    const old = new Date(view.w.started_at);
+    const [y, m, d] = day.split('-').map(Number);
+    const next = new Date(y, m - 1, d, old.getHours(), old.getMinutes(), old.getSeconds());
+    if (next.getTime() > Date.now()) return setErr('Data nie może być z przyszłości.');
+    setErr('');
+    const { error } = await supabase.from('workouts').update({ started_at: next.toISOString() }).eq('id', view.w.id);
+    if (error) return setErr('Nie udało się zmienić daty: ' + error.message);
+    setEditDate(false);
+    setReload((n) => n + 1);
+  }
+  const dayValue = (iso) => {
+    const d = new Date(iso);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  const view = useMemo(() => {
+    if (!data) return null;
+    const w = data.workouts.find((x) => x.id === workoutId);
+    if (!w) return null;
+    const t = new Date(w.started_at).getTime();
+    const bw = weightAt(data.weights, t, data.profile.body_weight_kg);
+    const items = [...(w.workout_exercises || [])].sort((a, b) => a.position - b.position);
+
+    // siła z tego jednego treningu; pozostałe partie bez koloru
+    const levels = groupLevels([w], me.id, bw, data.profile.sex);
+
+    let volume = 0;
+    let reps = 0;
+    let sets = 0;
+    for (const we of items)
+      for (const s of we.sets || []) {
+        if (s.is_warmup) continue;
+        volume += Number(s.weight_kg) * s.reps;
+        reps += s.reps;
+        sets += 1;
+      }
+
+    // rekord = szacowany max lepszy niż we wszystkich wcześniejszych treningach z tym ćwiczeniem
+    const prs = [];
+    for (const we of items) {
+      const now = bestE1rm(we, bw);
+      if (!now) continue;
+      let before = 0;
+      for (const x of data.workouts) {
+        if (new Date(x.started_at).getTime() >= t) break;
+        for (const e of x.workout_exercises || []) if (e.exercise_id === we.exercise_id) before = Math.max(before, bestE1rm(e, weightAt(data.weights, new Date(x.started_at).getTime(), data.profile.body_weight_kg)));
+      }
+      if (before > 0 && now > before + 0.01) prs.push({ name: we.exercises?.name, now, diff: now - before });
+    }
+    const groups = [...new Set(items.map((x) => x.exercises?.muscle_group).filter(Boolean))];
+    return { w, items, levels, overall: overallLevel(levels), volume, reps, sets, prs, groups, bw };
+  }, [data, workoutId, me.id]);
+
+  return (
+    <>
+      <button className="btn small" onClick={onBack} style={{ marginBottom: 12 }}>
+        ‹ Wróć
+      </button>
+      {err && <p className="err">{err}</p>}
+      {!data && <p className="mute">Ładuję…</p>}
+      {data && !view && <p className="mute">Nie znaleziono treningu.</p>}
+      {view && (
+        <>
+          <h2 className="wv-title">{view.w.name || view.groups.join(', ') || 'Trening'}</h2>
+          <div className="mute small wv-date">
+            {fmtDay(view.w.started_at)}
+            {view.w.duration_min ? ` · ${view.w.duration_min} min` : ''}
+            <button className="link-btn" onClick={() => setEditDate(!editDate)}>
+              {editDate ? 'Anuluj' : 'Zmień datę'}
+            </button>
+          </div>
+          {editDate && (
+            <input
+              type="date"
+              className="wv-date-input"
+              defaultValue={dayValue(view.w.started_at)}
+              max={dayValue(new Date().toISOString())}
+              onChange={(e) => changeDate(e.target.value)}
+              aria-label="Nowa data treningu"
+            />
+          )}
+          <div className="wv-stats">
+            <span>{fmt(view.volume, 0)} kg</span>
+            <span>{view.reps} powt.</span>
+            <span>{view.sets} serii</span>
+            {view.prs.length > 0 && <span className="wv-pr">{view.prs.length} {view.prs.length === 1 ? 'rekord' : view.prs.length < 5 ? 'rekordy' : 'rekordów'}</span>}
+          </div>
+
+          <div className="section-title">Siła w tym treningu</div>
+          <div className="card">
+            {view.bw ? (
+              <>
+                <div className="fig-pair">
+                  <div>
+                    <Figure sex={data.profile.sex} level={Math.max(0, view.overall)} side="front" levels={view.levels} />
+                  </div>
+                  <div>
+                    <Figure sex={data.profile.sex} level={Math.max(0, view.overall)} side="back" levels={view.levels} />
+                  </div>
+                </div>
+                <div className="wv-groups">
+                  {view.groups.map((g) => {
+                    const l = view.levels[g]?.level ?? -1;
+                    return (
+                      <span key={g}>
+                        <i style={{ background: l >= 0 ? LEVELS[l].color : 'var(--fill-4)' }} />
+                        {g}: {l >= 0 ? LEVELS[l].name : 'brak danych'}
+                      </span>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <p className="mute small" style={{ margin: 0 }}>
+                Wpisz masę ciała w Profilu, żeby policzyć poziom.
+              </p>
+            )}
+          </div>
+
+          {view.prs.length > 0 && (
+            <>
+              <div className="section-title">Rekordy</div>
+              {view.prs.map((p) => (
+                <div className="card wv-prow" key={p.name}>
+                  <span className="wv-cup" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M7 4h10v4a5 5 0 01-10 0V4zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 13v4M8 20h8M9 17h6" />
+                    </svg>
+                  </span>
+                  <div style={{ flex: 1 }}>
+                    <b>{p.name}</b>
+                    <div className="wv-pr small">nowy rekord szac. maksa</div>
+                  </div>
+                  <div className="right-text">
+                    <b>{fmt(p.now, 1)} kg</b>
+                    <div className="wv-pr small">▲ {fmt(p.diff, 1)} kg</div>
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
+
+          <div className="section-title">Ćwiczenia</div>
+          {view.items.map((we, i) => {
+            let n = 0;
+            return (
+              <div className="card" key={i}>
+                <b>{we.exercises?.name}</b>
+                {(we.unilateral ?? we.exercises?.unilateral) && <span className="uni-tag">unilateralnie</span>}
+                {we.note && <div className="mute small">{we.note}</div>}
+                <div className="wv-sets">
+                  {[...(we.sets || [])]
+                    .sort((a, b) => a.set_number - b.set_number)
+                    .map((s, j) => (
+                      <div key={j} className="wv-set">
+                        <span className="wv-num">{s.is_warmup ? 'R' : (n += 1)}</span>
+                        <span>
+                          {fmt(Number(s.weight_kg))} kg × {s.reps}
+                          <span className="mute">{rpeLabel(s.rpe, me.effortMode)}</span>
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            );
+          })}
+        </>
+      )}
+    </>
+  );
+}

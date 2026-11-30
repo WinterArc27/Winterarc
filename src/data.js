@@ -8,7 +8,7 @@ export async function fetchAll() {
     supabase
       .from('workouts')
       .select(
-        'id,user_id,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(id,position,exercise_id,note,shared_to_crew,photo_path,exercises(name,muscle_group),sets(set_number,weight_kg,reps,rpe,is_warmup))'
+        'id,user_id,name,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(id,position,exercise_id,note,shared_to_crew,photo_path,exercises(name,muscle_group),sets(set_number,weight_kg,reps,rpe,is_warmup))'
       )
       .order('started_at', { ascending: false })
       .limit(1000),

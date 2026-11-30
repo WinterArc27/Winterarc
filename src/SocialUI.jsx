@@ -3,6 +3,7 @@ import { fmt, fmtDateLong, fmtDateTime, rpeLabel } from './lib';
 import Avatar from './Avatar';
 import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleReaction, dayKey, weekStreak, addDays, fetchComments, addComment, deleteComment, photoUrls, uploadPhoto } from './socialData';
 import { fitJpeg } from './Avatar';
+import { confirmDialog } from './Confirm';
 
 // ---------- reakcje (ogień, mięsień) ----------
 export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
@@ -106,7 +107,7 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
   }
 
   async function remove(c) {
-    if (!window.confirm('Usunąć komentarz?')) return;
+    if (!(await confirmDialog('Usunąć komentarz?', { ok: 'Usuń', danger: true }))) return;
     if (!(await deleteComment(c.id))) setComments(comments.filter((x) => x.id !== c.id));
   }
 
@@ -211,6 +212,7 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
             )}
             <span className="mute small">{fmtDateTime(w.started_at)}</span>
           </div>
+          {w.name && !partial && <div className="wo-title">{w.name}</div>}
           <div className="detail-stats">
             <div>
               <div className="stat">{w.duration_min ? `${w.duration_min}` : '–'}</div>

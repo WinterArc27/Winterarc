@@ -3,6 +3,7 @@ import { supabase } from '../supabase';
 import Exercises from './Exercises';
 import { ShareBox } from '../SocialUI';
 import Select from '../Select';
+import { confirmDialog } from '../Confirm';
 import { saveSharing, uploadPhoto } from '../socialData';
 import { fitJpeg } from '../Avatar';
 import { parseNum, fmtDateLong, RPE_VALUES, effortText, effortName } from '../lib';
@@ -201,7 +202,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           unticked === filled.length
             ? 'Żadna seria nie jest odhaczona. Zapisać wszystkie wypełnione serie?'
             : `${unticked} wypełnionych serii nie ma ptaszka. Zapisać je też?`;
-        if (!window.confirm(text)) return;
+        if (!(await confirmDialog(text, { ok: 'Zapisz' }))) return;
       }
     }
 
@@ -220,6 +221,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         started_at: new Date(draft.startedAt).toISOString(),
         duration_min: Math.max(1, Math.round((Date.now() - draft.startedAt) / 60000)),
         visibility: visibility,
+        name: (draft.name || '').trim() || null,
       })
       .select()
       .single();
@@ -289,6 +291,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       return;
     }
     if (!draft.photo_path && draft.hadPhoto) await supabase.from('workouts').update({ photo_path: null }).eq('id', draft.editingId);
+    await supabase.from('workouts').update({ name: (draft.name || '').trim() || null }).eq('id', draft.editingId);
     const e2 = await saveSharing(draft.editingId, visibility, share.users);
     setSaving(false);
     if (e2) {
@@ -306,11 +309,11 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     setErr('Nie udało się zapisać: ' + error.message);
   }
 
-  function cancel() {
+  async function cancel() {
     const text = editing
       ? 'Porzucić zmiany? Zapisany trening zostanie bez zmian.'
       : 'Porzucić ten trening? Wpisane serie przepadną.';
-    if (window.confirm(text)) onDone();
+    if (await confirmDialog(text, { ok: editing ? 'Porzuć zmiany' : 'Porzuć', danger: true })) onDone();
   }
 
   return (
@@ -327,6 +330,15 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         </div>
       )}
 
+      <input
+        className="wo-name"
+        value={draft.name || ''}
+        onChange={(e) => setDraft({ ...draft, name: e.target.value.slice(0, 60) })}
+        placeholder="Nazwa treningu (opcjonalnie)"
+        aria-label="Nazwa treningu"
+        maxLength={60}
+      />
+
       {items.length === 0 && (
         <div className="card center-text">
           <p className="mute" style={{ margin: 0 }}>
@@ -340,7 +352,26 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           <div className="ex-head">
             <h3>
               {it.exercise.name}
-              {it.shared && <span className="shared-tag">udostępnione</span>}
+              {it.shared && (
+                <span className="shared-wrap">
+                  <span className="shared-tag">udostępnione</span>
+                  <label className="cam-btn" aria-label={photos[it.key] || it.photo_path ? 'Zmień zdjęcie ćwiczenia' : 'Dodaj zdjęcie do ćwiczenia'}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" />
+                      <circle cx="12" cy="13" r="3.6" />
+                    </svg>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      onChange={(e) => {
+                        pickPhoto(it.key, e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </span>
+              )}
             </h3>
             <div className="menu-wrap">
               <button
@@ -361,27 +392,14 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                       setMenu(null);
                     }}
                   >
-                    {it.shared ? '✓ Udostępnione ekipie (cofnij)' : 'Udostępnij to ćwiczenie ekipie'}
+                    {it.shared ? '✓ Udostępnione ekipie (cofnij)' : 'Udostępnij ćwiczenie ekipie'}
                   </button>
-                  <label role="menuitem" className="menu-file">
-                    {photos[it.key] || it.photo_path ? 'Zmień zdjęcie ćwiczenia' : 'Dodaj zdjęcie do ćwiczenia'}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      hidden
-                      onChange={(e) => {
-                        pickPhoto(it.key, e.target.files?.[0]);
-                        e.target.value = '';
-                        setMenu(null);
-                      }}
-                    />
-                  </label>
                   <button
                     role="menuitem"
                     className="danger-text"
-                    onClick={() => {
+                    onClick={async () => {
                       setMenu(null);
-                      if (window.confirm(`Usunąć ${it.exercise.name} z treningu?`)) removeExercise(i);
+                      if (await confirmDialog(`Usunąć ${it.exercise.name} z treningu?`, { ok: 'Usuń', danger: true })) removeExercise(i);
                     }}
                   >
                     Usuń ćwiczenie

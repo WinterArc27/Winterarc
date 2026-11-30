@@ -88,7 +88,7 @@ export default function Summary({ me, workoutId, onClose }) {
   if (view.missing)
     return (
       <div className="card center-text">
-        <p>Trening zapisany.</p>
+        <p>Trening zakończony.</p>
         <button className="btn primary" onClick={onClose}>
           Gotowe
         </button>
@@ -107,8 +107,9 @@ export default function Summary({ me, workoutId, onClose }) {
     <>
       <div className="card hot center-text">
         <div className="lvl-name" style={{ color: 'var(--accent-text)', margin: '4px 0' }}>
-          Trening zapisany
+          Trening zakończony
         </div>
+        {view.w.name && <div className="wo-title">{view.w.name}</div>}
         <div className="mute small">{fmtDateLong(view.w.started_at)}</div>
         <div className="detail-stats">
           <div>
@@ -142,11 +143,7 @@ export default function Summary({ me, workoutId, onClose }) {
         )}
       </div>
 
-      <div className="section-title">Ćwiczenia</div>
-      <p className="mute small" style={{ marginTop: 0 }}>
-        Wynik 0–100 w tej samej skali co ludzik (szacowany max względem masy ciała). Zmiana względem najlepszego wyniku z poprzedniego
-        tygodnia.
-      </p>
+      <div className="section-title">Wynik</div>
       {view.rows.map((r) => (
         <div className="card sum-row" key={r.we.id}>
           <div style={{ minWidth: 0 }}>
@@ -164,8 +161,8 @@ export default function Summary({ me, workoutId, onClose }) {
             </div>
           </div>
           <div className="sum-score">
-            <span className="stat">{r.score ?? '–'}</span>
             <Delta d={r.score !== null && r.prev !== null ? r.score - r.prev : null} />
+            <span className="sum-small">{r.score ?? '–'}/100</span>
           </div>
         </div>
       ))}

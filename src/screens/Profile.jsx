@@ -6,6 +6,7 @@ import { fetchReactions, weekStreak } from '../socialData';
 import { Calendar, DayList, WorkoutDetail, PersonView } from '../SocialUI';
 import { applyTheme, DEFAULT_ACCENT, ACCENT_PRESETS } from '../theme';
 import ColorWheel from '../ColorWheel';
+import { confirmDialog } from '../Confirm';
 import Avatar, { squareJpeg } from '../Avatar';
 
 export default function Profile({ me, profile, onSaved }) {
@@ -44,7 +45,7 @@ export default function Profile({ me, profile, onSaved }) {
   }
 
   async function removeAvatar() {
-    if (!window.confirm('Usunąć zdjęcie profilowe?')) return;
+    if (!(await confirmDialog('Usunąć zdjęcie profilowe?', { ok: 'Usuń', danger: true }))) return;
     const old = profile?.avatar_url?.split('/avatars/')[1];
     await supabase.from('profiles').update({ avatar_url: null }).eq('id', me.id);
     if (old) await supabase.storage.from('avatars').remove([old]);

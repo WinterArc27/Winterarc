@@ -972,8 +972,9 @@ label.field select {
 
 .sum-score {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
   flex: 0 0 auto;
 }
 
@@ -1709,15 +1710,15 @@ textarea.note:focus {
 }
 
 .recov-tag.ok {
-  color: var(--accent-text);
+  color: #039487;
 }
 
 .recov-tag.mid {
-  color: #ffbe3c;
+  color: #ffff00;
 }
 
 .recov-tag.low {
-  color: var(--danger);
+  color: #8b0000;
 }
 
 .recov-bar {
@@ -1735,17 +1736,130 @@ textarea.note:focus {
 }
 
 .recov-bar i.ok {
-  background: var(--lime);
+  background: #039487;
 }
 
 .recov-bar i.mid {
-  background: #ffbe3c;
+  background: #ffff00;
 }
 
 .recov-bar i.low {
-  background: var(--danger);
+  background: #8b0000;
 }
 
 .recov-note {
   font-size: 12.5px;
+}
+
+/* ---------- okno potwierdzenia ---------- */
+.dialog-back {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: fade 0.12s ease-out;
+}
+
+.dialog {
+  width: 100%;
+  max-width: 360px;
+  background: var(--menu-bg);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  animation: rise 0.15s ease-out;
+}
+
+.dialog p {
+  margin: 0 0 16px;
+  font-size: 16.5px;
+  line-height: 1.4;
+}
+
+.dialog-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.dialog-btns .btn {
+  flex: 1;
+}
+
+.btn.danger-solid {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+  font-weight: 700;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- nazwa treningu, aparat przy udostępnionym ćwiczeniu ---------- */
+.wo-name {
+  margin-bottom: 12px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 22px;
+}
+
+.wo-title {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 19px;
+  margin-top: 4px;
+}
+
+.shared-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.shared-wrap .shared-tag {
+  margin-left: 0;
+}
+
+.cam-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--lime-soft);
+  border: 1px solid var(--line-lime);
+  cursor: pointer;
+}
+
+.cam-btn svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+}
+
+/* podsumowanie: zmiana duża, wynik mały */
+.sum-score .delta {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.sum-small {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--mute);
 }

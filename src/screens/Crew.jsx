@@ -168,6 +168,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
       <div className={`card ${w.user_id === me.id ? 'hot' : ''}`} key={w.id}>
         <div className="tap" onClick={() => onOpen(w)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(w)}>
           {head}
+          {w.name && <div className="wo-title">{w.name}</div>}
           <div className="mute small" style={{ margin: '4px 0' }}>
             {exNames.slice(0, 4).join(', ')}
             {exNames.length > 4 ? ` +${exNames.length - 4}` : ''}

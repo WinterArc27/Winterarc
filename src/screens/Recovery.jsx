@@ -87,7 +87,8 @@ export default function Recovery({ me, refreshKey }) {
   if (!rows) return null;
 
   const trainedAny = rows.some((r) => !r.never);
-  const status = (r) => (r.ratio >= 1 ? 'ok' : r.ratio >= 0.6 ? 'mid' : 'low');
+  // gotowe = zielone; do gotowości mniej niż doba = żółte; więcej niż doba = czerwone
+  const status = (r) => (r.ratio >= 1 ? 'ok' : r.need - r.hours < 24 ? 'mid' : 'low');
   const label = { ok: 'Gotowe', mid: 'Prawie', low: 'Regeneruje' };
 
   const ready = rows

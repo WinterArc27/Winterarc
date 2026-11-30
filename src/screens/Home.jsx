@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { fmt, fmtDateLong } from '../lib';
 import Recovery from './Recovery';
+import { confirmDialog } from '../Confirm';
 
 // zamienia zapisany trening na listę ćwiczeń do nowej sesji (z ciężarami z ostatniego razu)
 // edit = true: wczytuje trening do edycji (z RPE, serie oznaczone jako zrobione)
@@ -32,7 +33,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
   const [err, setErr] = useState('');
 
   async function remove(w) {
-    if (!window.confirm(`Usunąć trening z ${fmtDateLong(w.started_at)}? Tego nie da się cofnąć.`)) return;
+    if (!(await confirmDialog(`Usunąć trening z ${fmtDateLong(w.started_at)}? Tego nie da się cofnąć.`, { ok: 'Usuń', danger: true }))) return;
     setErr('');
     const { error } = await supabase.from('workouts').delete().eq('id', w.id);
     if (error) setErr('Nie udało się usunąć: ' + error.message);
@@ -43,7 +44,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
     supabase
       .from('workouts')
       .select(
-        'id,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(position,exercise_id,note,shared_to_crew,photo_path,exercises(id,name,muscle_group),sets(set_number,weight_kg,reps,rpe,is_warmup))'
+        'id,name,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(position,exercise_id,note,shared_to_crew,photo_path,exercises(id,name,muscle_group),sets(set_number,weight_kg,reps,rpe,is_warmup))'
       )
       .eq('user_id', me.id)
       .order('started_at', { ascending: false })
@@ -97,7 +98,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
           <div className="card" key={w.id}>
             <div className="row between">
               <div>
-                <b>{groups.join(', ') || 'Trening'}</b>
+                <b>{w.name || groups.join(', ') || 'Trening'}</b>
                 <div className="mute small">
                   {fmtDateLong(w.started_at)}
                   {w.duration_min ? ` · ${w.duration_min} min` : ''}
@@ -119,6 +120,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit }) {
                     startedAt: new Date(w.started_at).getTime(),
                     items: toItems(w, true),
                     photo_path: w.photo_path || null,
+                    name: w.name || '',
                     hadPhoto: Boolean(w.photo_path),
                     share: {
                       on: (w.visibility || 'crew') !== 'private',

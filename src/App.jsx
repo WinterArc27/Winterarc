@@ -9,6 +9,7 @@ import Crew from './screens/Crew';
 import Profile from './screens/Profile';
 import Summary from './screens/Summary';
 import { applyTheme } from './theme';
+import { ConfirmHost, confirmDialog } from './Confirm';
 import Avatar from './Avatar';
 
 const DRAFT_KEY = 'silownia_draft_v1';
@@ -98,14 +99,14 @@ export default function App() {
     }
   };
 
-  const startWorkout = (items = []) => {
-    if (draft && items.length && !window.confirm('Masz trwający trening. Zastąpić go?')) return;
+  const startWorkout = async (items = []) => {
+    if (draft && items.length && !(await confirmDialog('Masz trwający trening. Zastąpić go?', { ok: 'Zastąp' }))) return;
     setDraft({ startedAt: Date.now(), items });
     setTab('trening');
   };
 
-  const editWorkout = (d) => {
-    if (draft && !window.confirm('Masz trwający trening. Zastąpić go edycją zapisanego treningu?')) return;
+  const editWorkout = async (d) => {
+    if (draft && !(await confirmDialog('Masz trwający trening. Zastąpić go edycją zapisanego treningu?', { ok: 'Zastąp' }))) return;
     setDraft(d);
     setTab('trening');
   };
@@ -182,6 +183,7 @@ export default function App() {
         {tab === 'profil' && <Profile me={me} profile={profile} onSaved={() => loadProfile(me.id)} />}
       </main>
 
+      <ConfirmHost />
       <nav className="nav">
         <button className={tab === 'start' ? 'on' : ''} onClick={() => setTab('start')}>
           <Icon name="start" />

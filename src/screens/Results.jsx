@@ -5,6 +5,7 @@ import { supabase } from '../supabase';
 import BodyMap, { RANGES, sinceMonths, weightAt } from '../BodyMap';
 import Avatar from '../Avatar';
 import Select from '../Select';
+import { confirmDialog } from '../Confirm';
 import Chart from '../Chart';
 
 export default function Results({ me, onProfileSaved }) {
@@ -426,7 +427,7 @@ function WeightLog({ me, weights, reload, onProfileSaved }) {
   }
 
   async function remove(x) {
-    if (!window.confirm(`Usunąć wpis z ${x.day}?`)) return;
+    if (!(await confirmDialog(`Usunąć wpis z ${x.day}?`, { ok: 'Usuń', danger: true }))) return;
     const { error } = await supabase.from('body_weights').delete().eq('id', x.id);
     if (error) return setMsg('Błąd: ' + error.message);
     reload();

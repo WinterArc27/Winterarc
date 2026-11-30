@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LEVELS, groupLevels, overallLevel } from './levels';
+import { LEVELS, groupLevels, overallLevel, progressScore } from './levels';
 import { fmt } from './lib';
 import Figure from './Figure';
 
@@ -31,30 +31,75 @@ const Badge = ({ level }) => (
   </span>
 );
 
+const monthsLabel = (m) => (m === 1 ? 'miesiąc' : m < 5 ? `${m} miesiące` : `${m} miesięcy`);
+
+// skala 0-100 z kropką; pięć odcinków w kolorach poziomów
+function Scale({ score }) {
+  return (
+    <div className="scale" aria-label={`Wynik ${score ?? 0} na 100`}>
+      <div className="scale-bar">
+        {LEVELS.map((l) => (
+          <i key={l.name} style={{ background: l.color }} />
+        ))}
+        {score !== null && <span className="scale-dot" style={{ left: `${score}%` }} />}
+      </div>
+      <div className="scale-nums">
+        <span>0</span>
+        <b>{score ?? '–'}</b>
+        <span>100</span>
+      </div>
+    </div>
+  );
+}
+
 // Ludzik: kształt sylwetki = średni poziom partii, kolory partii = ich poziomy.
-// Zakres (1/3/12 mies.) dotyczy tylko ludzika: liczą się najlepsze wyniki z tego okresu.
-// Kliknięcie: porównanie obok siebie, przed okresem vs teraz.
-export default function BodyMap({ workouts, uid, person, weights, isMe }) {
-  const [range, setRange] = useState(3);
-  const [compare, setCompare] = useState(false);
+// Widok główny: stan aktualny (najlepsze wyniki do dziś). Kliknięcie: porównanie
+// „Wcześniej → Teraz”, z suwakiem 1-12 miesięcy wstecz, przód albo tył.
+export default function BodyMap({ workouts, uid, person, weights, isMe, startCompare = false }) {
+  const [compare, setCompare] = useState(startCompare);
+  const [months, setMonths] = useState(3);
   const [side, setSide] = useState('front');
   const [picked, setPicked] = useState(null);
 
-  const from = sinceMonths(range);
+  const from = sinceMonths(months);
   const bwNow = weightAt(weights, Date.now(), person?.body_weight_kg);
   const bwThen = weightAt(weights, from, person?.body_weight_kg);
-  const now = useMemo(() => groupLevels(workouts, uid, bwNow, person?.sex, from), [workouts, uid, bwNow, person?.sex, from]);
+  const now = useMemo(() => groupLevels(workouts, uid, bwNow, person?.sex), [workouts, uid, bwNow, person?.sex]);
   const then = useMemo(() => groupLevels(workouts, uid, bwThen, person?.sex, -Infinity, from), [workouts, uid, bwThen, person?.sex, from]);
   const lvNow = overallLevel(now);
   const lvThen = overallLevel(then);
+  const scoreNow = progressScore(now);
+  const scoreThen = progressScore(then);
   const pick = (g) => setPicked(picked === g ? null : g);
 
   if (!bwNow) {
     return (
       <div className="card">
-        <h3>Poziom sylwetki</h3>
+        <h3>Twoja sylwetka</h3>
         <p className="mute small">
-          {isMe ? 'Wpisz masę ciała (Profil albo Masa ciała niżej), żeby policzyć poziomy.' : 'Ta osoba nie ma wpisanej masy ciała.'}
+          {isMe ? 'Wpisz masę ciała (Profil albo Masa ciała niżej), żeby policzyć poziom.' : 'Ta osoba nie ma wpisanej masy ciała.'}
+        </p>
+      </div>
+    );
+  }
+
+  if (!compare) {
+    return (
+      <div className="card">
+        <button className="fig-pair fig-btn" onClick={() => setCompare(true)} aria-label="Pokaż porównanie wcześniej i teraz">
+          <div>
+            <Figure level={Math.max(0, lvNow)} side="front" levels={now} />
+          </div>
+          <div>
+            <Figure level={Math.max(0, lvNow)} side="back" levels={now} />
+          </div>
+        </button>
+        <div className="lvl-name" style={{ color: lvNow >= 0 ? LEVELS[lvNow].color : 'var(--mute)' }}>
+          {lvNow >= 0 ? LEVELS[lvNow].name : 'Brak danych'}
+        </div>
+        <Scale score={scoreNow} />
+        <p className="mute small center-text" style={{ margin: '8px 0 0' }}>
+          Dotknij sylwetki, żeby zobaczyć postęp w czasie.
         </p>
       </div>
     );
@@ -62,115 +107,114 @@ export default function BodyMap({ workouts, uid, person, weights, isMe }) {
 
   const p = picked ? now[picked] : null;
   const pThen = picked ? then[picked] : null;
+  const diff = scoreNow !== null && scoreThen !== null ? scoreNow - scoreThen : null;
 
   return (
     <div className="card">
+      <div className="row between">
+        <h3>Postęp</h3>
+        <button className="btn small" onClick={() => setCompare(false)}>
+          Zamknij
+        </button>
+      </div>
+
+      <label className="field" style={{ marginTop: 8 }}>
+        Porównaj z: <b style={{ color: 'var(--text)' }}>{monthsLabel(months)} temu</b>
+        <input
+          type="range"
+          className="slider"
+          min={1}
+          max={12}
+          step={1}
+          value={months}
+          onChange={(e) => setMonths(Number(e.target.value))}
+          aria-label="Ile miesięcy wstecz"
+        />
+        <span className="slider-ends">
+          <span>1 mies.</span>
+          <span>12 mies.</span>
+        </span>
+      </label>
+
       <div className="tabs">
-        {RANGES.map(([m, label]) => (
-          <button key={m} className={`chip ${range === m ? 'on' : ''}`} onClick={() => setRange(m)}>
-            {label}
-          </button>
-        ))}
+        <button className={`chip ${side === 'front' ? 'on' : ''}`} onClick={() => setSide('front')}>
+          Przód
+        </button>
+        <button className={`chip ${side === 'back' ? 'on' : ''}`} onClick={() => setSide('back')}>
+          Tył
+        </button>
       </div>
 
-      <div className="overall">
-        <h3>Poziom sylwetki</h3>
-        <Badge level={lvNow} />
+      <div className="fig-pair compare">
+        <div>
+          <div className="lbl-top">Wcześniej</div>
+          <Figure level={Math.max(0, lvThen)} side={side} levels={then} onPick={pick} picked={picked} />
+          <div className="lbl">
+            <Badge level={lvThen} />
+            <div className="mute small">{scoreThen ?? '–'} / 100</div>
+          </div>
+        </div>
+        <div className="arrow" aria-hidden="true">
+          →
+        </div>
+        <div>
+          <div className="lbl-top">Teraz</div>
+          <Figure level={Math.max(0, lvNow)} side={side} levels={now} onPick={pick} picked={picked} />
+          <div className="lbl">
+            <Badge level={lvNow} />
+            <div className="mute small">{scoreNow ?? '–'} / 100</div>
+          </div>
+        </div>
       </div>
 
-      {!compare ? (
-        <>
-          <button className="fig-pair fig-btn" onClick={() => setCompare(true)} aria-label="Pokaż porównanie przed i teraz">
-            <div>
-              <Figure level={Math.max(0, lvNow)} side="front" levels={now} />
-              <div className="lbl">przód</div>
-            </div>
-            <div>
-              <Figure level={Math.max(0, lvNow)} side="back" levels={now} />
-              <div className="lbl">tył</div>
-            </div>
-          </button>
-          <p className="mute small center-text" style={{ margin: '4px 0 0' }}>
-            Kliknij ludzika, żeby porównać z okresem sprzed {range === 1 ? 'miesiąca' : `${range} miesięcy`}.
-          </p>
-        </>
-      ) : (
-        <>
-          <div className="row between" style={{ marginTop: 4 }}>
-            <div className="tabs" style={{ margin: 0, flex: 1 }}>
-              <button className={`chip ${side === 'front' ? 'on' : ''}`} onClick={() => setSide('front')}>
-                Przód
-              </button>
-              <button className={`chip ${side === 'back' ? 'on' : ''}`} onClick={() => setSide('back')}>
-                Tył
-              </button>
-            </div>
-            <button className="btn small" onClick={() => setCompare(false)} style={{ marginLeft: 8 }}>
-              Zamknij
-            </button>
-          </div>
-          <div className="fig-pair">
-            <div>
-              <Figure level={Math.max(0, lvThen)} side={side} levels={then} onPick={pick} picked={picked} />
-              <div className="lbl">
-                przed ({range === 1 ? 'miesiąc' : `${range} mies.`} temu)
-                <br />
-                <Badge level={lvThen} />
-              </div>
-            </div>
-            <div>
-              <Figure level={Math.max(0, lvNow)} side={side} levels={now} onPick={pick} picked={picked} />
-              <div className="lbl">
-                teraz
-                <br />
-                <Badge level={lvNow} />
-              </div>
-            </div>
-          </div>
+      {diff !== null && (
+        <p className={`center-text small ${diff > 0 ? 'up' : diff < 0 ? 'down' : 'mute'}`} style={{ margin: '4px 0 0' }}>
+          {diff > 0 ? `+${diff} pkt postępu` : diff < 0 ? `${diff} pkt` : 'bez zmian'} w {monthsLabel(months)}
+        </p>
+      )}
+      {scoreThen === null && <p className="center-text small mute" style={{ margin: '4px 0 0' }}>Brak treningów sprzed {monthsLabel(months)}.</p>}
 
-          {p ? (
-            <div className="bm-info">
-              <div className="row between">
-                <b>{picked}</b>
-                <span className="row" style={{ gap: 4 }}>
-                  <Badge level={pThen.level} />→<Badge level={p.level} />
-                </span>
-              </div>
-              <div className="mute small" style={{ marginTop: 4 }}>
-                {pThen.best ? `Przed: ${fmt(pThen.ratio, 2)}× masy ciała` : 'Przed: brak danych'}
-                {' · '}
-                {p.best ? `teraz: ${fmt(p.ratio, 2)}× (${p.best.name}, szac. max ${fmt(p.best.e1rm, 1)} kg)` : 'teraz: brak serii w tym okresie'}
-                {p.best && p.nextAt ? ` · do poziomu ${LEVELS[p.level + 1].name}: ${fmt(p.nextAt, 2)}×` : ''}
-              </div>
-              {p.best && (
-                <div className="lvl-bar">
-                  <i style={{ width: `${Math.round(p.next * 100)}%`, background: LEVELS[p.level].color }} />
-                </div>
-              )}
+      {p ? (
+        <div className="bm-info">
+          <div className="row between">
+            <b>{picked}</b>
+            <span className="row" style={{ gap: 4 }}>
+              <Badge level={pThen.level} />→<Badge level={p.level} />
+            </span>
+          </div>
+          <div className="mute small" style={{ marginTop: 4 }}>
+            {pThen.best ? `Wcześniej: ${fmt(pThen.ratio, 2)}× masy ciała` : 'Wcześniej: brak danych'}
+            {' · '}
+            {p.best ? `teraz: ${fmt(p.ratio, 2)}× (${p.best.name}, szac. max ${fmt(p.best.e1rm, 1)} kg)` : 'teraz: brak danych'}
+            {p.best && p.nextAt ? ` · do poziomu ${LEVELS[p.level + 1].name}: ${fmt(p.nextAt, 2)}×` : ''}
+          </div>
+          {p.best && (
+            <div className="lvl-bar">
+              <i style={{ width: `${Math.round(p.next * 100)}%`, background: LEVELS[p.level].color }} />
             </div>
-          ) : (
-            <p className="mute small center-text" style={{ margin: '6px 0 0' }}>
-              Kliknij partię, żeby zobaczyć, jak się zmieniła.
-            </p>
           )}
-        </>
+        </div>
+      ) : (
+        <p className="mute small center-text" style={{ margin: '6px 0 0' }}>
+          Dotknij partii mięśni, żeby zobaczyć, jak się zmieniła.
+        </p>
       )}
 
       <div className="lvl-legend">
-        {LEVELS.map((l) => (
+        {LEVELS.map((l, i) => (
           <span key={l.name}>
             <i style={{ background: l.color }} />
-            {l.name}
+            {i + 1}. {l.name}
           </span>
         ))}
         <span>
-          <i style={{ background: 'var(--fill-4)' }} />
+          <i style={{ background: 'var(--body-fill)' }} />
           brak danych
         </span>
       </div>
       <p className="mute small" style={{ margin: '8px 0 0' }}>
-        Kolor partii = najlepszy szacowany max z wybranego okresu względem masy ciała (z RPE/RIR i płcią). Kształt sylwetki =
-        średni poziom partii. Progi są orientacyjne.
+        Kolor partii to najlepszy szacowany max względem masy ciała (z RPE/RIR i płcią). Sylwetka pokazuje średni poziom
+        wszystkich partii, a wynik 0–100 to ten sam średni poziom w skali punktowej. Progi są orientacyjne.
       </p>
     </div>
   );

@@ -70,3 +70,10 @@ export function overallLevel(levels) {
   if (!vals.length) return -1;
   return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
 }
+
+// wynik 0-100: średnia z partii (poziom + postęp w poziomie) / 5 poziomów
+export function progressScore(levels) {
+  const vals = Object.values(levels).filter((l) => l.level >= 0).map((l) => Math.min(5, l.level + l.next));
+  if (!vals.length) return null;
+  return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length / 5) * 100);
+}

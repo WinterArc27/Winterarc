@@ -127,7 +127,17 @@ export function Calendar({ workouts, profiles, me, onlyUser = null, onDay }) {
     return m;
   }, [workouts, onlyUser]);
 
-  const initials = Object.fromEntries(profiles.map((p) => [p.id, (p.name || '?').slice(0, 1).toUpperCase()]));
+  // dwie litery, żeby odróżnić np. „Ku” i „Ka”; przy powtórce dokładamy kolejną literę
+  const initials = {};
+  const used = new Set();
+  for (const p of profiles) {
+    const name = (p.name || '?').trim() || '?';
+    let len = Math.min(2, name.length);
+    let ini = name.slice(0, len);
+    while (used.has(ini.toLowerCase()) && len < name.length) ini = name.slice(0, ++len);
+    used.add(ini.toLowerCase());
+    initials[p.id] = ini.charAt(0).toUpperCase() + ini.slice(1).toLowerCase();
+  }
   const days = Array.from({ length: 42 }, (_, i) => addDays(first, i));
   const lastRowNeeded = days.slice(35).some((d) => d.getMonth() === month.getMonth());
   const shown = lastRowNeeded ? days : days.slice(0, 35);

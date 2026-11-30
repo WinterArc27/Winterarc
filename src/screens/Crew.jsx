@@ -301,7 +301,7 @@ function Challenge({ data, me, onPerson }) {
         </div>
         <h3>{ch.title}</h3>
         <div className="mute small" style={{ marginTop: 4 }}>
-          {daysLeft === 0 ? 'Ostatni dzień' : `Zostało ${daysLeft} ${daysLeft === 1 ? 'dzień' : 'dni'}`} · serie rozgrzewkowe się nie
+          {daysLeft <= 1 ? 'Ostatni dzień' : `Zostało ${daysLeft} dni (z dzisiejszym)`} · serie rozgrzewkowe się nie
           liczą
         </div>
       </div>

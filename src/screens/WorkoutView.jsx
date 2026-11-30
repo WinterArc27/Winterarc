@@ -16,6 +16,8 @@ const bestE1rm = (we) =>
 export default function WorkoutView({ me, workoutId, onBack }) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
+  const [reload, setReload] = useState(0);
+  const [editDate, setEditDate] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -23,7 +25,7 @@ export default function WorkoutView({ me, workoutId, onBack }) {
       supabase
         .from('workouts')
         .select(
-          'id,user_id,name,started_at,duration_min,workout_exercises(position,exercise_id,note,exercises(name,muscle_group),sets(set_number,weight_kg,reps,rpe,is_warmup))'
+          'id,user_id,name,started_at,duration_min,workout_exercises(position,exercise_id,note,unilateral,exercises(name,muscle_group,unilateral),sets(set_number,weight_kg,reps,rpe,is_warmup))'
         )
         .eq('user_id', me.id)
         .order('started_at', { ascending: true }),
@@ -37,7 +39,25 @@ export default function WorkoutView({ me, workoutId, onBack }) {
     return () => {
       alive = false;
     };
-  }, [me.id]);
+  }, [me.id, reload]);
+
+  // zmiana dnia treningu: godzina zostaje ta sama
+  async function changeDate(day) {
+    if (!day || !view) return;
+    const old = new Date(view.w.started_at);
+    const [y, m, d] = day.split('-').map(Number);
+    const next = new Date(y, m - 1, d, old.getHours(), old.getMinutes(), old.getSeconds());
+    if (next.getTime() > Date.now()) return setErr('Data nie może być z przyszłości.');
+    setErr('');
+    const { error } = await supabase.from('workouts').update({ started_at: next.toISOString() }).eq('id', view.w.id);
+    if (error) return setErr('Nie udało się zmienić daty: ' + error.message);
+    setEditDate(false);
+    setReload((n) => n + 1);
+  }
+  const dayValue = (iso) => {
+    const d = new Date(iso);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
 
   const view = useMemo(() => {
     if (!data) return null;
@@ -88,10 +108,23 @@ export default function WorkoutView({ me, workoutId, onBack }) {
       {view && (
         <>
           <h2 className="wv-title">{view.w.name || view.groups.join(', ') || 'Trening'}</h2>
-          <div className="mute small">
+          <div className="mute small wv-date">
             {fmtDay(view.w.started_at)}
             {view.w.duration_min ? ` · ${view.w.duration_min} min` : ''}
+            <button className="link-btn" onClick={() => setEditDate(!editDate)}>
+              {editDate ? 'Anuluj' : 'Zmień datę'}
+            </button>
           </div>
+          {editDate && (
+            <input
+              type="date"
+              className="wv-date-input"
+              defaultValue={dayValue(view.w.started_at)}
+              max={dayValue(new Date().toISOString())}
+              onChange={(e) => changeDate(e.target.value)}
+              aria-label="Nowa data treningu"
+            />
+          )}
           <div className="wv-stats">
             <span>{fmt(view.volume, 0)} kg</span>
             <span>{view.reps} powt.</span>
@@ -159,6 +192,7 @@ export default function WorkoutView({ me, workoutId, onBack }) {
             return (
               <div className="card" key={i}>
                 <b>{we.exercises?.name}</b>
+                {(we.unilateral ?? we.exercises?.unilateral) && <span className="uni-tag">unilateralnie</span>}
                 {we.note && <div className="mute small">{we.note}</div>}
                 <div className="wv-sets">
                   {[...(we.sets || [])]

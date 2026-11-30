@@ -2034,3 +2034,40 @@ body:has(.modal) .content {
   font-family: var(--display);
   font-weight: 700;
 }
+
+.uni-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--fill-2);
+  color: var(--mute);
+  font-family: var(--body, inherit);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+
+.wv-date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wv-date-input {
+  margin-top: 8px;
+  max-width: 220px;
+}

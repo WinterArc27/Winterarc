@@ -28,6 +28,9 @@ const rpeValue = (v) => {
   return String(v ?? '').trim() && n >= 6 && n <= 10 ? n : null;
 };
 
+// unilateralnie: ustawienie z tego treningu, a jak go nie ma, domyślne ćwiczenia
+const isUni = (it) => Boolean(it.unilateral ?? it.exercise?.unilateral ?? false);
+
 const CheckIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M5 12.5l4.5 4.5L19 7.5" />
@@ -148,7 +151,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     });
     const first = lastSets[0];
     const sets = [{ weight: '', reps: '', rpe: '', warm: first?.warm || false, done: false, hint: first?.hint }];
-    update([...items, { exercise: ex, sets, lastSets, note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
+    update([...items, { exercise: ex, sets, lastSets, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
   }
 
   const setSetFields = (i, j, patch) =>
@@ -248,6 +251,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           position: pos,
           note: (it.note || '').trim() || null,
           shared_to_crew: Boolean(it.shared),
+          unilateral: isUni(it),
         }))
       )
       .select();
@@ -285,6 +289,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       exercise_id: it.exercise.id,
       note: it.note || '',
       shared_to_crew: Boolean(it.shared),
+      unilateral: isUni(it),
       photo_path: it.photo_path || '',
       sets: it.sets.map((s) => ({
         weight_kg: parseNum(s.weight),
@@ -364,6 +369,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           <div className="ex-head">
             <h3>
               {it.exercise.name}
+              {isUni(it) && <span className="uni-tag">unilateralnie</span>}
               {it.shared && (
                 <span className="shared-wrap">
                   <span className="shared-tag">udostępnione</span>
@@ -405,6 +411,16 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                     }}
                   >
                     {it.shared ? '✓ Udostępnione ekipie (cofnij)' : 'Udostępnij ćwiczenie ekipie'}
+                  </button>
+                  <button
+                    role="menuitemcheckbox"
+                    aria-checked={isUni(it)}
+                    onClick={() => {
+                      setItem(i, { unilateral: !isUni(it) });
+                      setMenu(null);
+                    }}
+                  >
+                    {isUni(it) ? '✓ Unilateralnie (cofnij)' : 'Unilateralnie'}
                   </button>
                   <button
                     role="menuitem"

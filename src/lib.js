@@ -47,6 +47,24 @@ export const rpeLabel = (rpe, mode = 'rpe') => {
   return mode === 'rir' ? ` · RIR ${effortText(rpe, 'rir')}` : ` @${effortText(rpe, 'rpe')}`;
 };
 
+// Język dat i liczb. Ustawia go I18nProvider (src/i18n.jsx) po wyborze języka w Profilu.
+let LOCALE = 'pl-PL';
+export const setLocale = (l) => {
+  LOCALE = l;
+};
+export const getLocale = () => LOCALE;
+
+// polska odmiana liczebników: plural(3, 'trening', 'treningi', 'treningów')
+export const plural = (n, one, few, many) => {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  if (n === 1) return one;
+  if (m10 >= 2 && m10 <= 4 && !(m100 >= 12 && m100 <= 14)) return few;
+  return many;
+};
+
+export const fmtInt = (n) => Math.round(Number(n) || 0).toLocaleString(LOCALE);
+
 export const parseNum = (v) => Number(String(v ?? '').replace(',', '.')) || 0;
 
 export const fmt = (n, digits = 1) => {
@@ -55,10 +73,10 @@ export const fmt = (n, digits = 1) => {
 };
 
 export const fmtDate = (iso) =>
-  new Date(iso).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' });
+  new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
 
 export const fmtDateLong = (iso) =>
-  new Date(iso).toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
+  new Date(iso).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
 
 // ---------- wyrównanie płci w rankingach ----------
 // Kobieta przy tej samej masie ciała ma średnio mniej siły, najbardziej w górnych partiach,
@@ -93,9 +111,26 @@ export const sexFactor = (sex, exName, group) => {
 
 // „pon., 30 lis · 18:42”
 export const fmtDateTime = (iso) =>
-  `${fmtDateLong(iso)} · ${new Date(iso).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
+  `${fmtDateLong(iso)} · ${new Date(iso).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}`;
 
 // Ćwiczenia z masą ciała (pompki, dipy, podciąganie…): wpisany ciężar to obciążenie DODATKOWE,
 // a do siły liczy się masa ciała + dodatek (podciąganie 10 kg = masa ciała + 10 kg).
 export const isBodyweight = (ex) => ex?.equipment === 'masa ciała';
-export const setLoad = (s, ex, bodyWeight) => (Number(s.weight_kg) || 0) + (isBodyweight(ex) ? Number(bodyWeight) || 0 : 0);
+
+// Układ bloczków N:1 (1 = zwykła jedna linka, tak jest domyślnie).
+// Ciężar na uchwycie = ciężar na stosie / N. To idealna wartość z mechaniki bloczków, bez strat na tarcie.
+// Dzielimy tylko w obrębie jednego ćwiczenia, według układu wybranego dla niego. Aplikacja NIE ma żadnych
+// przeliczników między maszynami, wyciągiem i wolnym ciężarem: ciężar ze stosu nie jest równy ciężarowi sztangi.
+export const RATIOS = [1, 2, 3, 4];
+export const effKg = (stackKg, ratio) => Number(stackKg) / (Number(ratio) || 1);
+
+// Do każdej serii dopisuje układ bloczków jej ćwiczenia (s._r), żeby setLoad wiedział, ile dzielić.
+export function tagRatio(workouts) {
+  for (const w of workouts || [])
+    for (const we of w.workout_exercises || [])
+      for (const s of we.sets || []) s._r = Number(we.pulley_ratio) || 1;
+  return workouts;
+}
+
+export const setLoad = (s, ex, bodyWeight) =>
+  effKg(Number(s.weight_kg) || 0, s._r) + (isBodyweight(ex) ? Number(bodyWeight) || 0 : 0);

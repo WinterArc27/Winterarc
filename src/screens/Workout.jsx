@@ -6,7 +6,8 @@ import Select from '../Select';
 import { confirmDialog } from '../Confirm';
 import { saveSharing, uploadPhoto } from '../socialData';
 import { fitJpeg } from '../Avatar';
-import { parseNum, fmtDateLong, RPE_VALUES, effortText, effortName , isBodyweight } from '../lib';
+import { parseNum, fmt, fmtDateLong, RPE_VALUES, RATIOS, effKg, effortText, effortName , isBodyweight } from '../lib';
+import { useI18n } from '../i18n';
 
 const pad = (n) => String(n).padStart(2, '0');
 const mmss = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
@@ -31,6 +32,35 @@ const rpeValue = (v) => {
 // unilateralnie: ustawienie z tego treningu, a jak go nie ma, domyślne ćwiczenia
 const isUni = (it) => Boolean(it.unilateral ?? it.exercise?.unilateral ?? false);
 
+// Superserie: ćwiczenia z tym samym numerem `group` są połączone i idą jedno po drugim.
+// Po każdej zmianie kolejności członkowie grupy lądują obok siebie (w miejscu pierwszego z nich).
+const gatherGroups = (arr) => {
+  const out = [];
+  const done = new Set();
+  for (const it of arr) {
+    if (it.group == null) out.push(it);
+    else if (!done.has(it.group)) {
+      done.add(it.group);
+      out.push(...arr.filter((x) => x.group === it.group));
+    }
+  }
+  return out;
+};
+// grupa z jednym ćwiczeniem to już nie superseria
+const cleanGroups = (arr) => {
+  const cnt = {};
+  for (const it of arr) if (it.group != null) cnt[it.group] = (cnt[it.group] || 0) + 1;
+  return arr.map((it) => (it.group != null && cnt[it.group] < 2 ? { ...it, group: null } : it));
+};
+// numery superserii przy zapisie: 1, 2, 3… (null dla ćwiczeń bez superserii)
+const superNumbers = (list) => {
+  const cnt = {};
+  for (const it of list) if (it.group != null) cnt[it.group] = (cnt[it.group] || 0) + 1;
+  const map = {};
+  let n = 0;
+  return list.map((it) => (it.group != null && cnt[it.group] > 1 ? (map[it.group] ??= ++n) : null));
+};
+
 const CheckIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M5 12.5l4.5 4.5L19 7.5" />
@@ -47,6 +77,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [profiles, setProfiles] = useState([]);
   const [menu, setMenu] = useState(null); // indeks ćwiczenia z otwartym menu ⋯
   const [dragging, setDragging] = useState(null); // indeks przeciąganego ćwiczenia
+  const { t, exName } = useI18n();
+  const [pulleyFor, setPulleyFor] = useState(null); // indeks ćwiczenia z otwartym oknem układu bloczków
+  const [pickSuper, setPickSuper] = useState(null); // null albo kolejność wybranych ćwiczeń do superserii (indeksy)
   const cardRefs = useRef([]);
   // nowe zdjęcia do wgrania po zapisie: klucz 'workout' albo klucz ćwiczenia → { blob, url }
   const [photos, setPhotos] = useState({});
@@ -128,7 +161,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     setPicking(false);
     const { data } = await supabase
       .from('workouts')
-      .select('started_at,workout_exercises!inner(exercise_id,sets(set_number,weight_kg,reps,rpe,is_warmup))')
+      .select('started_at,workout_exercises!inner(exercise_id,pulley_ratio,sets(set_number,weight_kg,reps,rpe,is_warmup))')
       .eq('user_id', me.id)
       .eq('workout_exercises.exercise_id', ex.id)
       .order('started_at', { ascending: false })
@@ -138,6 +171,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       .filter((w, k) => k === 0 || new Date(w.started_at).getTime() >= monthAgo)
       .map((w) => [...(w.workout_exercises?.[0]?.sets || [])].sort((a, b) => a.set_number - b.set_number));
     const longest = Math.max(0, ...past.map((p) => p.length));
+    // podpowiedzi są w układzie z ostatniego razu; bez historii układ to 1:1 (jedna linka)
+    const lastRatio = Number(data?.[0]?.workout_exercises?.[0]?.pulley_ratio) || 1;
     // podpowiedź: pola są puste, w środku przygaszony ciężar/powtórzenia/RPE.
     // Wpisanie czegoś zastępuje podpowiedź, a ptaszek przy pustym polu przepisuje ją do serii.
     const lastSets = Array.from({ length: longest }, (_, n) => {
@@ -153,7 +188,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     });
     const first = lastSets[0];
     const sets = [{ weight: '', reps: '', rpe: '', warm: first?.warm || false, done: false, hint: first?.hint }];
-    update([...items, { exercise: ex, sets, lastSets, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
+    update([...items, { exercise: ex, sets, lastSets, ratio: lastRatio, group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
   }
 
   const setSetFields = (i, j, patch) =>
@@ -199,12 +234,15 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     update(items.map((it, a) => (a !== i ? it : { ...it, sets: it.sets.filter((_, b) => b !== j) })));
 
   // przeciąganie ćwiczeń (uchwyt ≡ przy nazwie): ćwiczenie wskakuje tam, gdzie jest palec
+  // zwraca nowy indeks przeniesionego ćwiczenia (superseria zawsze trzyma się razem)
   const moveItem = (from, to) => {
-    if (from === to) return;
+    if (from === to) return from;
     const next = [...items];
     const [x] = next.splice(from, 1);
     next.splice(to, 0, x);
-    update(next);
+    const g = gatherGroups(next);
+    update(g);
+    return g.indexOf(x);
   };
   function startDrag(e, i) {
     e.preventDefault();
@@ -229,14 +267,26 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         break;
       }
     }
-    if (to !== dragging) {
-      moveItem(dragging, to);
-      setDragging(to);
-    }
+    if (to !== dragging) setDragging(moveItem(dragging, to));
   }
   const endDrag = () => setDragging(null);
 
-  const removeExercise = (i) => update(items.filter((_, a) => a !== i));
+  const removeExercise = (i) => update(cleanGroups(items.filter((_, a) => a !== i)));
+  const ratioOf = (it) => it.ratio || 1;
+  const ungroup = (gid) => update(items.map((it) => (it.group === gid ? { ...it, group: null } : it)));
+  // łączy wybrane ćwiczenia w superserię w kolejności wyboru: pierwsze wybrane jest pierwsze
+  function makeSuperset(order) {
+    const gid = Math.max(0, ...items.map((x) => x.group || 0)) + 1;
+    const first = Math.min(...order);
+    const chosen = order.map((i) => ({ ...items[i], group: gid }));
+    const out = [];
+    items.forEach((it, i) => {
+      if (i === first) out.push(...chosen);
+      else if (!order.includes(i)) out.push(it);
+    });
+    update(out);
+    setPickSuper(null);
+  }
   const setItem = (i, patch) => update(items.map((it, a) => (a !== i ? it : { ...it, ...patch })));
 
   async function finish() {
@@ -244,7 +294,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       .map((it) => ({ ...it, sets: it.sets.filter((s) => parseNum(s.reps) > 0) }))
       .filter((it) => it.sets.length > 0);
     if (!valid.length) {
-      setErr('Wpisz przynajmniej jedną serię z powtórzeniami.');
+      setErr(t('Wpisz przynajmniej jedną serię z powtórzeniami.'));
       return;
     }
 
@@ -255,19 +305,20 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       if (unticked > 0) {
         const text =
           unticked === filled.length
-            ? 'Żadna seria nie jest odhaczona. Zapisać wszystkie wypełnione serie?'
-            : `${unticked} wypełnionych serii nie ma ptaszka. Zapisać je też?`;
-        if (!(await confirmDialog(text, { ok: 'Zapisz' }))) return;
+            ? t('Żadna seria nie jest odhaczona. Zapisać wszystkie wypełnione serie?')
+            : t('{n} wypełnionych serii nie ma ptaszka. Zapisać je też?', { n: unticked });
+        if (!(await confirmDialog(text, { ok: t('Zapisz') }))) return;
       }
     }
 
     if (share.on && share.visibility === 'selected' && share.users.length === 0) {
-      setErr('Wybierz przynajmniej jedną osobę albo udostępnij całej ekipie.');
+      setErr(t('Wybierz przynajmniej jedną osobę albo udostępnij całej ekipie.'));
       return;
     }
     setErr('');
     if (editing) return saveEdit(valid);
     setSaving(true);
+    const ss = superNumbers(valid);
 
     const { data: w, error: e1 } = await supabase
       .from('workouts')
@@ -292,6 +343,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           note: (it.note || '').trim() || null,
           shared_to_crew: Boolean(it.shared),
           unilateral: isUni(it),
+          superset_group: ss[pos],
+          pulley_ratio: ratioOf(it),
         }))
       )
       .select();
@@ -325,8 +378,11 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   async function saveEdit(valid) {
     setSaving(true);
     setErr('');
-    const payload = valid.map((it) => ({
+    const ss = superNumbers(valid);
+    const payload = valid.map((it, pos) => ({
       exercise_id: it.exercise.id,
+      superset_group: ss[pos],
+      pulley_ratio: ratioOf(it),
       note: it.note || '',
       shared_to_crew: Boolean(it.shared),
       unilateral: isUni(it),
@@ -344,7 +400,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     });
     if (error) {
       setSaving(false);
-      setErr('Nie udało się zapisać zmian: ' + error.message);
+      setErr(t('Nie udało się zapisać zmian:') + ' ' + error.message);
       return;
     }
     if (!draft.photo_path && draft.hadPhoto) await supabase.from('workouts').update({ photo_path: null }).eq('id', draft.editingId);
@@ -352,7 +408,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const e2 = await saveSharing(draft.editingId, visibility, share.users);
     setSaving(false);
     if (e2) {
-      setErr('Serie zapisane, ale nie udało się zmienić udostępnienia: ' + e2.message);
+      setErr(t('Serie zapisane, ale nie udało się zmienić udostępnienia:') + ' ' + e2.message);
       return;
     }
     await uploadPhotos(draft.editingId, null);
@@ -363,26 +419,26 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     // sprzątamy niedokończony zapis (serie i ćwiczenia usuną się kaskadowo)
     if (workoutId) await supabase.from('workouts').delete().eq('id', workoutId);
     setSaving(false);
-    setErr('Nie udało się zapisać: ' + error.message);
+    setErr(t('Nie udało się zapisać:') + ' ' + error.message);
   }
 
   async function cancel() {
     const text = editing
-      ? 'Porzucić zmiany? Zapisany trening zostanie bez zmian.'
-      : 'Porzucić ten trening? Wpisane serie przepadną.';
-    if (await confirmDialog(text, { ok: editing ? 'Porzuć zmiany' : 'Porzuć', danger: true })) onDone();
+      ? t('Porzucić zmiany? Zapisany trening zostanie bez zmian.')
+      : t('Porzucić ten trening? Wpisane serie przepadną.');
+    if (await confirmDialog(text, { ok: editing ? t('Porzuć zmiany') : t('Porzuć'), danger: true })) onDone();
   }
 
   return (
     <>
       {editing ? (
         <div className="clock">
-          <span className="mute">Edycja treningu</span>
+          <span className="mute">{t('Edycja treningu')}</span>
           <span className="small">{fmtDateLong(new Date(draft.startedAt).toISOString())}</span>
         </div>
       ) : (
         <div className="clock">
-          <span className="mute">Czas treningu</span>
+          <span className="mute">{t('Czas treningu')}</span>
           <span className="timer">{mmss(elapsed)}</span>
         </div>
       )}
@@ -391,15 +447,15 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         className="wo-name"
         value={draft.name || ''}
         onChange={(e) => setDraft({ ...draft, name: e.target.value.slice(0, 60) })}
-        placeholder="Nazwa treningu (opcjonalnie)"
-        aria-label="Nazwa treningu"
+        placeholder={t('Nazwa treningu (opcjonalnie)')}
+        aria-label={t('Nazwa treningu')}
         maxLength={60}
       />
 
       {items.length === 0 && (
         <div className="card center-text">
           <p className="mute" style={{ margin: 0 }}>
-            Dodaj pierwsze ćwiczenie.
+            {t('Dodaj pierwsze ćwiczenie.')}
           </p>
         </div>
       )}
@@ -410,7 +466,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             {items.length > 1 && (
               <button
                 className="drag-handle"
-                aria-label={`Przeciągnij, żeby przenieść ${it.exercise.name}`}
+                aria-label={t('Przeciągnij, żeby przenieść {name}', { name: exName(it.exercise) })}
                 onPointerDown={(e) => startDrag(e, i)}
                 onPointerMove={moveDrag}
                 onPointerUp={endDrag}
@@ -426,12 +482,14 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
               </button>
             )}
             <h3>
-              {it.exercise.name}
-              {isUni(it) && <span className="uni-tag">unilateralnie</span>}
+              {ssTag(i) && <span className="ss-tag">{ssTag(i)}</span>}
+              {exName(it.exercise)}
+              {isUni(it) && <span className="uni-tag">{t('unilateralnie')}</span>}
+              {ratioOf(it) > 1 && <span className="ratio-badge">{ratioOf(it)}:1</span>}
               {it.shared && (
                 <span className="shared-wrap">
-                  <span className="shared-tag">udostępnione</span>
-                  <label className="cam-btn" aria-label={photos[it.key] || it.photo_path ? 'Zmień zdjęcie ćwiczenia' : 'Dodaj zdjęcie do ćwiczenia'}>
+                  <span className="shared-tag">{t('udostępnione')}</span>
+                  <label className="cam-btn" aria-label={photos[it.key] || it.photo_path ? t('Zmień zdjęcie ćwiczenia') : t('Dodaj zdjęcie do ćwiczenia')}>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" />
                       <circle cx="12" cy="13" r="3.6" />
@@ -453,7 +511,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
               <button
                 className="dots"
                 onClick={() => setMenu(menu === i ? null : i)}
-                aria-label="Więcej opcji ćwiczenia"
+                aria-label={t('Więcej opcji ćwiczenia')}
                 aria-expanded={menu === i}
               >
                 ⋯
@@ -468,7 +526,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                       setMenu(null);
                     }}
                   >
-                    {it.shared ? '✓ Udostępnione ekipie (cofnij)' : 'Udostępnij ćwiczenie ekipie'}
+                    {it.shared ? t('✓ Udostępnione ekipie (cofnij)') : t('Udostępnij ćwiczenie ekipie')}
                   </button>
                   <button
                     role="menuitemcheckbox"
@@ -478,17 +536,17 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                       setMenu(null);
                     }}
                   >
-                    {isUni(it) ? '✓ Unilateralnie (cofnij)' : 'Unilateralnie'}
+                    {isUni(it) ? t('✓ Unilateralnie (cofnij)') : t('Unilateralnie')}
                   </button>
                   <button
                     role="menuitem"
                     className="danger-text"
                     onClick={async () => {
                       setMenu(null);
-                      if (await confirmDialog(`Usunąć ${it.exercise.name} z treningu?`, { ok: 'Usuń', danger: true })) removeExercise(i);
+                      if (await confirmDialog(t('Usunąć {name} z treningu?', { name: exName(it.exercise) }), { ok: t('Usuń'), danger: true })) removeExercise(i);
                     }}
                   >
-                    Usuń ćwiczenie
+                    {t('Usuń ćwiczenie')}
                   </button>
                 </div>
               )}
@@ -500,16 +558,16 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             rows={1}
             value={it.note || ''}
             onChange={(e) => setItem(i, { note: e.target.value })}
-            placeholder="Notatka (np. ustawienie siedzenia, jak poszło)"
-            aria-label={`Notatka do ćwiczenia ${it.exercise.name}`}
+            placeholder={t('Notatka (np. ustawienie siedzenia, jak poszło)')}
+            aria-label={t('Notatka do ćwiczenia {name}', { name: exName(it.exercise) })}
           />
           {(photos[it.key] || it.photo_path) && (
             <div className="photo-pending">
-              {photos[it.key] ? <img src={photos[it.key].url} alt="" /> : <span className="mute small">zdjęcie dodane wcześniej</span>}
+              {photos[it.key] ? <img src={photos[it.key].url} alt="" /> : <span className="mute small">{t('zdjęcie dodane wcześniej')}</span>}
               <button
                 className="x"
                 onClick={() => (photos[it.key] ? dropPhoto(it.key) : setItem(i, { photo_path: '' }))}
-                aria-label="Usuń zdjęcie ćwiczenia"
+                aria-label={t('Usuń zdjęcie ćwiczenia')}
               >
                 ×
               </button>
@@ -517,9 +575,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           )}
 
           <div className="set-head">
-            <span>Seria</span>
-            <span title={isBodyweight(it.exercise) ? 'Obciążenie dodatkowe (do masy ciała)' : undefined}>{isBodyweight(it.exercise) ? '+kg' : 'kg'}</span>
-            <span>Powt.</span>
+            <span>{t('Seria')}</span>
+            <span title={isBodyweight(it.exercise) ? t('Obciążenie dodatkowe (do masy ciała)') : ratioOf(it) > 1 ? t('Ciężar na stosie') : undefined}>{isBodyweight(it.exercise) ? '+kg' : ratioOf(it) > 1 ? t('kg (stos)') : 'kg'}</span>
+            <span>{t('Powt.')}</span>
             <span>{effortName(mode)}</span>
             <span />
             <span />
@@ -530,7 +588,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
               <button
                 className={`setnum ${s.warm ? 'warm' : ''}`}
                 onClick={() => setField(i, j, 'warm', !s.warm)}
-                aria-label={s.warm ? 'Seria rozgrzewkowa, kliknij by zmienić na zwykłą' : 'Zwykła seria, kliknij by oznaczyć jako rozgrzewkową'}
+                aria-label={s.warm ? t('Seria rozgrzewkowa, kliknij by zmienić na zwykłą') : t('Zwykła seria, kliknij by oznaczyć jako rozgrzewkową')}
               >
                 {s.warm ? 'R' : j + 1}
               </button>
@@ -540,7 +598,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 onChange={(e) => setField(i, j, 'weight', e.target.value)}
                 placeholder={s.hint?.weight || '0'}
                 className={!s.weight && s.hint?.weight ? 'hinted' : ''}
-                aria-label="Ciężar (kg)"
+                aria-label={t('Ciężar (kg)')}
               />
               <input
                 inputMode="numeric"
@@ -548,7 +606,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 onChange={(e) => setField(i, j, 'reps', e.target.value)}
                 placeholder={s.hint?.reps || '0'}
                 className={!s.reps && s.hint?.reps ? 'hinted' : ''}
-                aria-label="Powtórzenia"
+                aria-label={t('Powtórzenia')}
               />
               {manual ? (
                 <input
@@ -574,24 +632,24 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
               <button
                 className={`check ${s.done ? 'on' : ''}`}
                 onClick={() => toggleDone(i, j)}
-                aria-label={s.done ? 'Cofnij odhaczenie serii' : 'Odhacz serię'}
+                aria-label={s.done ? t('Cofnij odhaczenie serii') : t('Odhacz serię')}
               >
                 <CheckIcon />
               </button>
-              <button className="x" onClick={() => removeSet(i, j)} aria-label="Usuń serię">
+              <button className="x" onClick={() => removeSet(i, j)} aria-label={t('Usuń serię')}>
                 ×
               </button>
             </div>
           ))}
 
           <button className="btn small" onClick={() => addSet(i)} style={{ marginTop: 4 }}>
-            + Dodaj serię
+            {t('+ Dodaj serię')}
           </button>
         </div>
       ))}
 
       <button className="btn block" onClick={() => setPicking(true)} style={{ marginBottom: 10 }}>
-        + Dodaj ćwiczenie
+        {t('+ Dodaj ćwiczenie')}
       </button>
 
       <ShareBox
@@ -607,18 +665,18 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       {err && <p className="err">{err}</p>}
 
       <button className="btn primary block" onClick={finish} disabled={saving || items.length === 0}>
-        {saving ? 'Zapisuję…' : editing ? 'Zapisz zmiany' : 'Zakończ trening'}
+        {saving ? t('Zapisuję…') : editing ? t('Zapisz zmiany') : t('Zakończ trening')}
       </button>
       <button className="btn danger block" onClick={cancel} style={{ marginTop: 8 }}>
-        {editing ? 'Anuluj edycję' : 'Porzuć trening'}
+        {editing ? t('Anuluj edycję') : t('Porzuć trening')}
       </button>
 
       {rest && (
         <div className={`rest ${restLeft <= 0 ? 'over' : ''}`}>
           <div className="row between">
             <div>
-              <div className="mute small">{restLeft <= 0 ? 'Przerwa minęła' : 'Przerwa'}</div>
-              <div className="time">{restLeft <= 0 ? 'Kolejna seria' : mmss(restLeft)}</div>
+              <div className="mute small">{restLeft <= 0 ? t('Przerwa minęła') : t('Przerwa')}</div>
+              <div className="time">{restLeft <= 0 ? t('Kolejna seria') : mmss(restLeft)}</div>
             </div>
             <div className="row">
               {restLeft > 0 && (
@@ -632,7 +690,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 </>
               )}
               <button className="btn small primary" onClick={() => setRest(null)}>
-                {restLeft > 0 ? 'Pomiń' : 'OK'}
+                {restLeft > 0 ? t('Pomiń') : 'OK'}
               </button>
             </div>
           </div>
@@ -645,9 +703,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       {picking && (
         <div className="modal">
           <div className="modal-head">
-            <span>Wybierz ćwiczenie</span>
+            <span>{t('Wybierz ćwiczenie')}</span>
             <button className="btn small" onClick={() => setPicking(false)}>
-              Zamknij
+              {t('Zamknij')}
             </button>
           </div>
           <div className="modal-body">

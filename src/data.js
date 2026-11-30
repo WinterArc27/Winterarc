@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { e1rm, setLoad } from './lib';
+import { e1rm, setLoad, tagRatio } from './lib';
 
 // Pobiera treningi całej ekipy i profile. Dla ~12 osób to małe dane,
 // więc całą resztę (rekordy, ranking, wykresy) liczymy w przeglądarce.
@@ -8,7 +8,7 @@ export async function fetchAll() {
     supabase
       .from('workouts')
       .select(
-        'id,user_id,name,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(id,position,exercise_id,note,shared_to_crew,photo_path,exercises(name,muscle_group,equipment),sets(set_number,weight_kg,reps,rpe,is_warmup))'
+        'id,user_id,name,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(id,position,exercise_id,note,shared_to_crew,photo_path,superset_group,pulley_ratio,exercises(name,name_en,muscle_group,equipment),sets(set_number,weight_kg,reps,rpe,is_warmup))'
       )
       .order('started_at', { ascending: false })
       .limit(1000),
@@ -17,6 +17,7 @@ export async function fetchAll() {
   // masa ciała osoby (z profilu) przy każdym treningu: potrzebna do ćwiczeń z masą ciała
   const bwOf = Object.fromEntries((p.data || []).map((x) => [x.id, Number(x.body_weight_kg) || 0]));
   for (const x of w.data || []) x._bw = bwOf[x.user_id] || 0;
+  tagRatio(w.data); // układ bloczków do przeliczenia siły (patrz setLoad w lib.js)
   return {
     workouts: (w.data || []).slice().reverse(), // od najstarszego do najnowszego
     profiles: p.data || [],
@@ -45,6 +46,7 @@ export function sessions(workouts) {
           workout_id: w.id,
           exercise_id: we.exercise_id,
           name: we.exercises?.name,
+          name_en: we.exercises?.name_en,
           group: we.exercises?.muscle_group,
           best,
         });

@@ -1,5 +1,5 @@
 import { e1rm, sexFactor, setLoad, MUSCLES } from './lib';
-import { exFactor, isMachine } from './standards';
+import { exThresholds, isMachine } from './standards';
 
 const TWO_WEEKS = 14 * 24 * 3600 * 1000;
 
@@ -13,16 +13,15 @@ export const LEVELS = [
   { name: 'Bóg', color: '#D6B66F', ink: '#111111' },
 ];
 
-// Progi (ustalone przez właściciela dla wyciskania leżąc): od tego szacowanego maxa ÷ masa ciała
-// zaczyna się kolejny poziom (Średniozaawansowany, Zaawansowany, Pro, Bóg).
-// Każde inne ćwiczenie ma progi w proporcji z norm siły (src/standards.js): progi × mnożnik ćwiczenia.
+// Progi: każde ćwiczenie ma własne mnożniki masy ciała ze Strength Level (src/standards.js):
+// Novice → Średniozaawansowany, Intermediate → Zaawansowany, Advanced → Pro, Elite → Bóg.
 // Wyniki kobiet są przed porównaniem mnożone przez wyrównanie płci (sexFactor). Orientacyjne.
-export const BASE = [1, 1.35, 1.7, 2];
 
-// progi danego ćwiczenia (null = ćwiczenie nie liczy się do ludzika)
-export function exThresholds(name, group, equipment) {
-  const f = exFactor(name, group, equipment);
-  return f ? BASE.map((v) => v * f) : null;
+// poziom (0–4) i postęp w nim dla mnożnika masy ciała względem progów ćwiczenia
+function levelOf(ratio, t) {
+  let lvl = 0;
+  while (lvl < t.length && ratio >= t[lvl]) lvl += 1;
+  return { lvl, next: levelProgress(ratio, t, lvl) };
 }
 
 // Dla każdej partii: najlepszy wynik względem masy ciała, poziom i postęp do następnego.
@@ -31,7 +30,7 @@ export function exThresholds(name, group, equipment) {
 // była porównana z wagą z przeszłości.
 export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity, to = Infinity) {
   const bwAt = typeof bodyWeight === 'function' ? bodyWeight : () => bodyWeight;
-  const out = Object.fromEntries(MUSCLES.map((g) => [g, { g, eq: 0, ratio: 0, f: 1, best: null, level: -1, next: 0 }]));
+  const out = Object.fromEntries(MUSCLES.map((g) => [g, { g, score: -1, ratio: 0, t: null, best: null, level: -1, next: 0 }]));
   if (!bodyWeight) return out;
   // Priorytet wolnego ciężaru (decyzja właściciela): seria na wyciągu/maszynie liczy się tylko wtedy,
   // gdy w ciągu 2 tygodni (przed albo po) osoba nie zrobiła w tej partii żadnej serii na wolnym ciężarze.
@@ -46,8 +45,8 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
     for (const we of w.workout_exercises || []) {
       const g = we.exercises?.muscle_group;
       if (!out[g]) continue;
-      const f = exFactor(we.exercises?.name, g, we.exercises?.equipment);
-      if (!f) continue;
+      const th = exThresholds(we.exercises?.name, g);
+      if (!th) continue;
       const machine = isMachine(we.exercises?.equipment);
       for (const s of we.sets || []) {
         if (s.is_warmup) continue;
@@ -55,28 +54,23 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
         const raw = e1rm(setLoad(s, we.exercises, bw), s.reps, s.rpe);
         if (!raw) continue;
         if (!machine) freeAt[g].push(t);
-        sets.push({ g, t, bw, raw, f, machine, ex: we.exercises, date: w.started_at });
+        sets.push({ g, t, bw, raw, th, machine, ex: we.exercises, date: w.started_at });
       }
     }
   }
   for (const x of sets) {
     if (x.machine && freeAt[x.g].some((tf) => Math.abs(tf - x.t) < TWO_WEEKS)) continue;
     const ratio = (x.raw * sexFactor(sex, x.ex?.name, x.g)) / x.bw;
-    // porównanie między ćwiczeniami w skali wyciskania leżąc (ratio ÷ mnożnik ćwiczenia)
-    const eq = ratio / x.f;
-    if (eq > out[x.g].eq) out[x.g] = { ...out[x.g], eq, ratio, f: x.f, best: { name: x.ex?.name, name_en: x.ex?.name_en, e1rm: x.raw, date: x.date } };
+    // ćwiczenia porównujemy wynikiem 0–100 względem ich własnych progów
+    const { lvl, next } = levelOf(ratio, x.th);
+    const score = groupScore(lvl, next);
+    if (score > out[x.g].score) out[x.g] = { ...out[x.g], score, ratio, t: x.th, level: lvl, next, best: { name: x.ex?.name, name_en: x.ex?.name_en, e1rm: x.raw, date: x.date } };
   }
   for (const g of MUSCLES) {
     const o = out[g];
     if (!o.best) continue;
-    const t = BASE;
-    let lvl = 0;
-    while (lvl < t.length && o.eq >= t[lvl]) lvl += 1;
-    o.level = lvl;
-    // postęp w obrębie poziomu (0-1)
-    o.next = levelProgress(o.eq, t, lvl);
     // próg następnego poziomu dla najlepszego ćwiczenia (× masy ciała)
-    o.nextAt = lvl >= t.length ? null : t[lvl] * o.f;
+    o.nextAt = o.level >= o.t.length ? null : o.t[o.level];
   }
   return out;
 }
@@ -118,12 +112,10 @@ export function overallLevel(levels) {
 
 // wynik 0-100 dla jednej serii/ćwiczenia, w tej samej skali co ludzik
 // e1rmKg: szacowany max ćwiczenia (przy wyciągach/maszynach już po układzie bloczków)
-export function exerciseScore(e1rmKg, name, group, bodyWeight, sex, equipment) {
-  const f = exFactor(name, group, equipment);
-  const t = BASE;
-  if (!f || !bodyWeight || !e1rmKg) return null;
-  const ratio = (e1rmKg * sexFactor(sex, name, group)) / bodyWeight / f;
-  let lvl = 0;
-  while (lvl < t.length && ratio >= t[lvl]) lvl += 1;
-  return Math.min(100, Math.floor(groupScore(lvl, levelProgress(ratio, t, lvl))));
+export function exerciseScore(e1rmKg, name, group, bodyWeight, sex) {
+  const t = exThresholds(name, group);
+  if (!t || !bodyWeight || !e1rmKg) return null;
+  const ratio = (e1rmKg * sexFactor(sex, name, group)) / bodyWeight;
+  const { lvl, next } = levelOf(ratio, t);
+  return Math.min(100, Math.floor(groupScore(lvl, next)));
 }

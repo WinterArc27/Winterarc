@@ -8,7 +8,7 @@ export async function fetchAll() {
     supabase
       .from('workouts')
       .select(
-        'id,user_id,started_at,duration_min,workout_exercises(position,exercise_id,exercises(name,muscle_group),sets(weight_kg,reps,rpe,is_warmup))'
+        'id,user_id,started_at,duration_min,visibility,workout_shares(user_id),workout_exercises(id,position,exercise_id,exercises(name,muscle_group),sets(set_number,weight_kg,reps,rpe,is_warmup))'
       )
       .order('started_at', { ascending: false })
       .limit(1000),

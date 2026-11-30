@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import Exercises from './Exercises';
+import { ShareChooser } from '../SocialUI';
+import { saveSharing } from '../socialData';
 import { parseNum, fmtDateLong, RPE_VALUES, effortText, effortName } from '../lib';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -26,6 +28,16 @@ export default function Workout({ me, draft, setDraft, onDone }) {
   const [now, setNow] = useState(Date.now());
   // przerwa nie trafia do szkicu: to chwilowy stan, nie dane treningu
   const [rest, setRest] = useState(null); // { end, len }
+  const [profiles, setProfiles] = useState([]);
+  const [asking, setAsking] = useState(null); // serie gotowe do zapisu, czekają na wybór komu pokazać
+
+  useEffect(() => {
+    supabase
+      .from('profiles')
+      .select('id,name')
+      .order('name')
+      .then(({ data }) => setProfiles(data || []));
+  }, []);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -34,6 +46,8 @@ export default function Workout({ me, draft, setDraft, onDone }) {
 
   const items = draft.items;
   const editing = Boolean(draft.editingId);
+  const share = draft.share || { visibility: 'crew', users: [] };
+  const setShare = (v) => setDraft({ ...draft, share: v });
   const mode = me.effortMode || 'rpe';
   const update = (next) => setDraft({ ...draft, items: next });
   const elapsed = Math.max(0, Math.floor((now - draft.startedAt) / 1000));
@@ -107,21 +121,32 @@ export default function Workout({ me, draft, setDraft, onDone }) {
       return;
     }
 
-    if (editing) return saveEdit(valid);
-
-    // serie wypełnione, ale bez ptaszka, mogą być tylko podpowiedzią z ostatniego treningu
-    const filled = valid.flatMap((it) => it.sets);
-    const unticked = filled.filter((s) => !s.done).length;
-    if (unticked > 0) {
-      const text =
-        unticked === filled.length
-          ? 'Żadna seria nie jest odhaczona. Zapisać wszystkie wypełnione serie?'
-          : `${unticked} wypełnionych serii nie ma ptaszka. Zapisać je też?`;
-      if (!window.confirm(text)) return;
+    if (!editing) {
+      // serie wypełnione, ale bez ptaszka, mogą być tylko podpowiedzią z ostatniego treningu
+      const filled = valid.flatMap((it) => it.sets);
+      const unticked = filled.filter((s) => !s.done).length;
+      if (unticked > 0) {
+        const text =
+          unticked === filled.length
+            ? 'Żadna seria nie jest odhaczona. Zapisać wszystkie wypełnione serie?'
+            : `${unticked} wypełnionych serii nie ma ptaszka. Zapisać je też?`;
+        if (!window.confirm(text)) return;
+      }
     }
 
-    setSaving(true);
     setErr('');
+    setAsking(valid); // najpierw wybór: cała ekipa czy wybrane osoby
+  }
+
+  async function confirmSave() {
+    const valid = asking;
+    if (share.visibility === 'selected' && share.users.length === 0) {
+      setErr('Wybierz przynajmniej jedną osobę albo udostępnij całej ekipie.');
+      return;
+    }
+    setErr('');
+    if (editing) return saveEdit(valid);
+    setSaving(true);
 
     const { data: w, error: e1 } = await supabase
       .from('workouts')
@@ -129,6 +154,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
         user_id: me.id,
         started_at: new Date(draft.startedAt).toISOString(),
         duration_min: Math.max(1, Math.round((Date.now() - draft.startedAt) / 60000)),
+        visibility: share.visibility,
       })
       .select()
       .single();
@@ -154,6 +180,11 @@ export default function Workout({ me, draft, setDraft, onDone }) {
     const { error: e3 } = await supabase.from('sets').insert(rows);
     if (e3) return fail(e3, w.id);
 
+    if (share.visibility === 'selected') {
+      const e4 = await saveSharing(w.id, 'selected', share.users);
+      if (e4) return fail(e4, w.id);
+    }
+
     setSaving(false);
     onDone();
   }
@@ -175,9 +206,15 @@ export default function Workout({ me, draft, setDraft, onDone }) {
       p_workout_id: draft.editingId,
       p_items: payload,
     });
-    setSaving(false);
     if (error) {
+      setSaving(false);
       setErr('Nie udało się zapisać zmian: ' + error.message);
+      return;
+    }
+    const e2 = await saveSharing(draft.editingId, share.visibility, share.users);
+    setSaving(false);
+    if (e2) {
+      setErr('Serie zapisane, ale nie udało się zmienić udostępnienia: ' + e2.message);
       return;
     }
     onDone();
@@ -187,6 +224,7 @@ export default function Workout({ me, draft, setDraft, onDone }) {
     // sprzątamy niedokończony zapis (serie i ćwiczenia usuną się kaskadowo)
     if (workoutId) await supabase.from('workouts').delete().eq('id', workoutId);
     setSaving(false);
+    setAsking(null);
     setErr('Nie udało się zapisać: ' + error.message);
   }
 
@@ -328,6 +366,27 @@ export default function Workout({ me, draft, setDraft, onDone }) {
           </div>
           <div className="bar">
             <i style={{ width: `${Math.max(0, Math.min(100, (restLeft / rest.len) * 100))}%` }} />
+          </div>
+        </div>
+      )}
+
+      {asking && (
+        <div className="modal">
+          <div className="modal-head">
+            <span>Komu pokazać?</span>
+            <button className="btn small" onClick={() => setAsking(null)} disabled={saving}>
+              Wróć
+            </button>
+          </div>
+          <div className="modal-body">
+            <p className="mute" style={{ marginTop: 0 }}>
+              Trening pojawi się w feedzie Ekipy u wybranych osób. Będą mogli dać reakcję 🔥 💪.
+            </p>
+            <ShareChooser profiles={profiles} me={me} value={share} onChange={setShare} />
+            {err && <p className="err">{err}</p>}
+            <button className="btn primary block" onClick={confirmSave} disabled={saving} style={{ marginTop: 12 }}>
+              {saving ? 'Zapisuję…' : editing ? 'Zapisz zmiany' : 'Zapisz trening'}
+            </button>
           </div>
         </div>
       )}

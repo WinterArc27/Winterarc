@@ -646,6 +646,238 @@ label.field select {
   display: block;
 }
 
+/* ---------- ekipa: feed, reakcje, kalendarz, porównanie ---------- */
+.tabs.scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs.scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.tabs.scroll .chip {
+  flex: 0 0 auto;
+  padding: 9px 12px;
+}
+
+.card.tap {
+  cursor: pointer;
+}
+
+.linklike {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line-lime);
+  text-underline-offset: 3px;
+}
+
+.list-item.picked {
+  border-color: var(--line-lime);
+  background: var(--lime-soft);
+}
+
+.list-item:disabled {
+  opacity: 0.55;
+}
+
+.rank-num.small-rank {
+  width: 26px;
+  font-size: 22px;
+}
+
+.stat.small-stat {
+  font-size: 22px;
+  color: var(--lime);
+}
+
+.reacts {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.reacts.compact {
+  margin-top: 0;
+  gap: 4px;
+}
+
+.react {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  min-width: 44px;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 17px;
+}
+
+.reacts.compact .react {
+  min-height: 32px;
+  min-width: 38px;
+  padding: 2px 8px;
+  font-size: 15px;
+}
+
+.react b {
+  font-family: var(--display);
+  font-size: 16px;
+}
+
+.react.on {
+  border-color: var(--lime);
+  background: var(--lime-soft);
+}
+
+.react.on span {
+  animation: pop 0.25s ease-out;
+}
+
+.detail-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+  gap: 8px;
+  margin: 12px 0 6px;
+  text-align: center;
+}
+
+.detail-set {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 19px;
+}
+
+.detail-set:first-of-type {
+  margin-top: 8px;
+}
+
+.setnum-mini {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mute);
+  font-size: 15px;
+}
+
+.setnum-mini.warm {
+  border-color: rgba(255, 190, 60, 0.5);
+  color: #ffbe3c;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.cal-head {
+  text-align: center;
+  font-size: 12px;
+  color: var(--mute);
+  padding-bottom: 2px;
+}
+
+.cal-day {
+  aspect-ratio: 1 / 1.15;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  padding: 3px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cal-day:disabled {
+  cursor: default;
+}
+
+.cal-day.out {
+  opacity: 0.35;
+}
+
+.cal-day.today {
+  border-color: var(--lime);
+}
+
+.cal-day.has {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.cal-num {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.cal-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px;
+}
+
+.cal-dots .ini {
+  font-style: normal;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 10px;
+  line-height: 13px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--text);
+  text-align: center;
+}
+
+.cal-dots .ini.me,
+.cal-dots .dot.me {
+  background: var(--lime);
+  color: #0b0b0b;
+}
+
+.cal-dots .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 3px;
+}
+
+.vs-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.vs-grid .card {
+  padding: 10px;
+  margin-bottom: 0;
+}
+
 /* ---------- animacje (tylko jako odpowiedź na działanie) ---------- */
 @keyframes pop {
   0% {

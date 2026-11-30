@@ -1,12 +1,25 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { parseNum } from '../lib';
+import { fetchAll } from '../data';
+import { fetchReactions, weekStreak } from '../socialData';
+import { Calendar, DayList, WorkoutDetail, PersonView } from '../SocialUI';
 
 export default function Profile({ me, profile, onSaved }) {
   const [name, setName] = useState('');
   const [weight, setWeight] = useState('');
   const [mode, setMode] = useState('rpe');
   const [msg, setMsg] = useState('');
+  const [data, setData] = useState(null);
+  const [reactions, setReactions] = useState([]);
+  const [day, setDay] = useState(null);
+  const [open, setOpen] = useState(null);
+  const [person, setPerson] = useState(null);
+
+  useEffect(() => {
+    fetchAll().then(setData);
+    fetchReactions().then(setReactions);
+  }, []);
 
   useEffect(() => {
     if (!profile) return;
@@ -28,6 +41,38 @@ export default function Profile({ me, profile, onSaved }) {
       setMsg('Zapisano.');
       onSaved();
     }
+  }
+
+  const names = data ? Object.fromEntries(data.profiles.map((p) => [p.id, p.name])) : {};
+
+  if (data && person) {
+    return (
+      <PersonView
+        userId={person}
+        workouts={data.workouts}
+        profiles={data.profiles}
+        me={me}
+        reactions={reactions}
+        setReactions={setReactions}
+        onClose={() => setPerson(null)}
+      />
+    );
+  }
+  if (open) {
+    return (
+      <WorkoutDetail
+        w={open}
+        names={names}
+        me={me}
+        reactions={reactions}
+        setReactions={setReactions}
+        onClose={() => setOpen(null)}
+        onPerson={(id) => {
+          setOpen(null);
+          setPerson(id);
+        }}
+      />
+    );
   }
 
   return (
@@ -64,6 +109,25 @@ export default function Profile({ me, profile, onSaved }) {
         {msg && <p className={msg.startsWith('Błąd') ? 'err' : 'mute'}>{msg}</p>}
         <button className="btn primary block">Zapisz</button>
       </form>
+
+      {data && !data.error && (
+        <>
+          <div className="section-title">Kto kiedy trenował</div>
+          <Calendar workouts={data.workouts} profiles={data.profiles} me={me} onDay={(d, list) => setDay({ d, list })} />
+          {day && <DayList day={day.d} list={day.list} names={names} me={me} onOpen={setOpen} onClose={() => setDay(null)} />}
+
+          <div className="section-title">Ekipa</div>
+          {data.profiles.map((p) => {
+            const n = weekStreak(data.workouts, p.id);
+            return (
+              <button key={p.id} className={`list-item ${p.id === me.id ? 'picked' : ''}`} onClick={() => setPerson(p.id)}>
+                <span>{p.id === me.id ? `${p.name} (Ty)` : p.name}</span>
+                <span className="mute small">{n > 0 ? `🔥 ${n} tyg. ›` : '›'}</span>
+              </button>
+            );
+          })}
+        </>
+      )}
 
       <p className="mute small">
         Sen i kroki dojdą w kolejnym etapie. Wskaźnik regeneracji też.

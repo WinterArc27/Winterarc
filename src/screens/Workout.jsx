@@ -3,10 +3,11 @@ import { supabase } from '../supabase';
 import Exercises from './Exercises';
 import { ShareBox } from '../SocialUI';
 import Select from '../Select';
+import Info from '../Info';
 import { confirmDialog } from '../Confirm';
 import { saveSharing, uploadPhoto } from '../socialData';
 import { fitJpeg } from '../Avatar';
-import { parseNum, fmt, fmtDateLong, RPE_VALUES, RATIOS, effKg, effortText, effortName , isBodyweight } from '../lib';
+import { fmt, parseNum, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight } from '../lib';
 import { useI18n } from '../i18n';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -69,6 +70,32 @@ const CheckIcon = () => (
     <path d="M5 12.5l4.5 4.5L19 7.5" />
   </svg>
 );
+
+// Podpowiedź ciężaru na dziś z ostatniego razu (włączana w Profilu).
+// Bierze najcięższy ciężar roboczy z ostatniego treningu tego ćwiczenia (tak jak wpisany, przy wyciągu ze stosu).
+// Wszystkie serie na nim z RPE 8 lub mniej → „Spróbuj” ciężar + skok; inaczej (RPE powyżej 8, brak RPE = 10,
+// albo powtórzenia spadły o 2+ w kolejnych seriach) → „Zostań przy”.
+const LEGS = ['Czworogłowe', 'Dwugłowe uda', 'Pośladki', 'Łydki'];
+function weightStep(ex) {
+  if (ex.equipment === 'hantle') return 2;
+  if (ex.equipment === 'wyciąg') return 2.5;
+  if (ex.equipment === 'maszyna') return 5;
+  if (ex.equipment === 'masa ciała') return 2.5;
+  // sztanga: nogi i martwy ciąg większy skok
+  return LEGS.includes(ex.muscle_group) || /martwy/i.test(ex.name || '') ? 5 : 2.5;
+}
+function weightTip(lastSets, ex) {
+  const work = (lastSets || []).filter((s) => !s.is_warmup && Number(s.reps) > 0);
+  if (!work.length) return null;
+  const top = Math.max(...work.map((s) => Number(s.weight_kg) || 0));
+  if (top <= 0 && ex.equipment !== 'masa ciała') return null;
+  const atTop = work.filter((s) => (Number(s.weight_kg) || 0) === top);
+  const rpe = (s) => (s.rpe === null || s.rpe === undefined || s.rpe === '' ? 10 : Number(s.rpe));
+  const repsDropped = atTop.length > 1 && Number(atTop[0].reps) - Math.min(...atTop.map((s) => Number(s.reps))) >= 2;
+  const easy = atTop.every((s) => rpe(s) <= 8) && !repsDropped;
+  if (!easy && top <= 0) return null; // „zostań przy 0 kg” przy masie ciała nic nie mówi
+  return easy ? { up: true, kg: top + weightStep(ex) } : { up: false, kg: top };
+}
 
 export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [picking, setPicking] = useState(false);
@@ -149,7 +176,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const items = draft.items;
   const editing = Boolean(draft.editingId);
   // domyślnie trening nie jest udostępniany; odhaczenie pola „Udostępnij trening” go udostępnia
-  const share = { on: false, visibility: 'crew', users: [], ...(draft.share || {}) };
+  // nowy trening domyślnie udostępniony całej ekipie (można odkliknąć)
+  const share = { on: true, visibility: 'crew', users: [], ...(draft.share || {}) };
   const setShare = (v) => setDraft({ ...draft, share: v });
   const visibility = share.on ? share.visibility : 'private';
   const mode = me.effortMode || 'rpe';
@@ -175,8 +203,6 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       .filter((w, k) => k === 0 || new Date(w.started_at).getTime() >= monthAgo)
       .map((w) => [...(w.workout_exercises?.[0]?.sets || [])].sort((a, b) => a.set_number - b.set_number));
     const longest = Math.max(0, ...past.map((p) => p.length));
-    // podpowiedzi są w układzie z ostatniego razu; bez historii układ to 1:1 (jedna linka)
-    const lastRatio = Number(data?.[0]?.workout_exercises?.[0]?.pulley_ratio) || 1;
     // podpowiedź: pola są puste, w środku przygaszony ciężar/powtórzenia/RPE.
     // Wpisanie czegoś zastępuje podpowiedź, a ptaszek przy pustym polu przepisuje ją do serii.
     const lastSets = Array.from({ length: longest }, (_, n) => {
@@ -192,7 +218,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     });
     const first = lastSets[0];
     const sets = [{ weight: '', reps: '', rpe: '', warm: first?.warm || false, done: false, hint: first?.hint }];
-    update([...items, { exercise: ex, sets, lastSets, ratio: lastRatio, group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
+    const tip = me.suggest ? weightTip(past[0], ex) : null;
+    // układ bloczków zawsze zaczyna się od 1:1 (jedna linka)
+    update([...items, { exercise: ex, sets, lastSets, tip, ratio: 1, group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
   }
 
   const setSetFields = (i, j, patch) =>
@@ -554,15 +582,17 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                   >
                     {isUni(it) ? t('✓ Unilateralnie (cofnij)') : t('Unilateralnie')}
                   </button>
-                  <button
-                    role="menuitem"
-                    onClick={() => {
-                      setMenu(null);
-                      setPulleyFor(i);
-                    }}
-                  >
-                    {t('Układ bloczków')}: {ratioOf(it)}:1
-                  </button>
+                  {hasPulley(it.exercise) && (
+                    <button
+                      role="menuitem"
+                      onClick={() => {
+                        setMenu(null);
+                        setPulleyFor(i);
+                      }}
+                    >
+                      {t('Układ bloczków')}: {ratioOf(it)}:1
+                    </button>
+                  )}
                   {it.group == null ? (
                     items.length > 1 && (
                       <button
@@ -654,6 +684,13 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
               >
                 ×
               </button>
+            </div>
+          )}
+
+          {me.suggest && it.tip && (
+            <div className={`weight-tip ${it.tip.up ? 'up' : ''}`}>
+              {it.tip.up ? t('Spróbuj {kg} kg', { kg: fmt(it.tip.kg) }) : t('Zostań przy {kg} kg', { kg: fmt(it.tip.kg) })}
+              <span className="mute"> · {it.tip.up ? t('ostatnio lekko') : t('ostatnio ciężko')}</span>
             </div>
           )}
 
@@ -797,48 +834,25 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
 
       {pulleyFor !== null && items[pulleyFor] && (() => {
         const it = items[pulleyFor];
-        const sample = it.sets.map((x) => parseNum(x.weight || x.hint?.weight)).find((v) => v > 0) || 20;
         return (
-          <div className="sheet-back" onClick={() => setPulleyFor(null)}>
-            <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Układ bloczków')}>
-              <div className="row between" style={{ marginBottom: 8 }}>
-                <h3 style={{ margin: 0 }}>{exName(it.exercise)}</h3>
+          <div className="dialog-back" onClick={() => setPulleyFor(null)}>
+            <div className="dialog pulley-box" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Układ bloczków')}>
+              <div className="row between" style={{ marginBottom: 10 }}>
+                <b>{t('Układ bloczków')}</b>
                 <button className="btn small" onClick={() => setPulleyFor(null)}>
                   {t('Gotowe')}
                 </button>
               </div>
-              <div className="sheet-title">{t('Układ bloczków')}</div>
-              <div className="chips" style={{ margin: '0 0 8px' }}>
+              <div className="chips" style={{ margin: '0 0 10px' }}>
                 {RATIOS.map((n) => (
                   <button key={n} className={`chip ${ratioOf(it) === n ? 'on' : ''}`} onClick={() => setItem(pulleyFor, { ratio: n })}>
                     {n}:1
                   </button>
                 ))}
               </div>
-              <p className="mute small" style={{ margin: '0 0 8px' }}>
-                {t('Domyślnie 1:1 (jedna linka). W polu kg wpisuj ciężar ze stosu.')}
-              </p>
-              <table className="pulley">
-                <thead>
-                  <tr>
-                    <th>{t('Układ')}</th>
-                    <th>{t('Ciężar na stosie')}</th>
-                    <th>{t('Siła na uchwycie')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {RATIOS.map((n) => (
-                    <tr key={n} className={ratioOf(it) === n ? 'on' : ''}>
-                      <td>{n}:1</td>
-                      <td>{fmt(sample, 2)} kg</td>
-                      <td>{fmt(effKg(sample, n), 2)} kgf</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="mute small" style={{ margin: '8px 0 0' }}>
-                {t('To wartości idealne, bez strat mechanicznych. Aplikacja nie przelicza ciężaru między różnymi maszynami ani między wyciągiem a wolnym ciężarem. Dzieli tylko ciężar tego ćwiczenia przez układ, który tu wybierzesz.')}
-              </p>
+              <Info short={t('Domyślnie 1:1 (jedna linka).')}>
+                {t('Układ N:1 mówi, ile razy linka przechodzi przez bloczki. W polu kg zawsze wpisujesz ciężar ze stosu, a na uchwycie jest idealnie N razy mniej: przy 20 kg na stosie 1:1 = 20 kgf, 2:1 = 10 kgf, 3:1 = 6,67 kgf, 4:1 = 5 kgf (bez strat na tarciu). Aplikacja dzieli przez ten układ tylko ciężar tego ćwiczenia, do rekordów, wykresów, objętości i ludzika.')}
+              </Info>
             </div>
           </div>
         );

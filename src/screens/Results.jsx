@@ -11,6 +11,7 @@ import Chart from '../Chart';
 import { Calendar } from '../SocialUI';
 import Spark from '../Spark';
 import { useI18n } from '../i18n';
+import { LEVELS, groupLevels, progressScore, levelOfScore } from '../levels';
 
 export default function Results({ me, onProfileSaved }) {
   const { t } = useI18n();
@@ -43,7 +44,7 @@ export default function Results({ me, onProfileSaved }) {
       </div>
 
       {view === 'rekordy' && <Records sess={sess} names={names} me={me} />}
-      {view === 'ranking' && <Ranking sess={sess} profiles={data.profiles} me={me} />}
+      {view === 'ranking' && <Ranking sess={sess} workouts={data.workouts} profiles={data.profiles} me={me} />}
       {view === 'progres' && <Progress workouts={data.workouts} profiles={data.profiles} me={me} onProfileSaved={onProfileSaved} />}
     </>
   );
@@ -96,8 +97,11 @@ function Records({ sess, names, me }) {
 }
 
 // ---------- Ranking siły względem masy ciała ----------
-function Ranking({ sess, profiles, me }) {
+// Tryby: trójbój (domyślnie), jeden z trzech bojów, albo ogólna siła = wynik 0–100 z ludzika
+// (wszystkie ćwiczenia, te same zasady co ludzik).
+function Ranking({ sess, workouts, profiles, me }) {
   const { t } = useI18n();
+  const [mode, setMode] = useState('trojboj');
   const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
 
   // szacowany max z mnożnikiem płci (dla kobiet), żeby można było rywalizować razem
@@ -116,21 +120,53 @@ function Ranking({ sess, profiles, me }) {
   };
   const total = (o) => MAIN_LIFTS.reduce((a, l) => a + o[l], 0);
 
+  const general = mode === 'ogolna';
+  const lifts = MAIN_LIFTS.includes(mode) ? [mode] : MAIN_LIFTS;
+  const sumOf = (o) => lifts.reduce((a, l) => a + o[l], 0);
+
   const all = profiles.map((p) => {
+    const bw = Number(p.body_weight_kg) || 0;
+    if (general) {
+      const sNow = bw ? progressScore(groupLevels(workouts, p.id, bw, p.sex)) : null;
+      const sOld = bw ? progressScore(groupLevels(workouts, p.id, bw, p.sex, -Infinity, cutoff)) : null;
+      return { p, bw, now: {}, sum: sNow ?? 0, ratio: sNow ?? 0, oldRatio: sOld ?? 0 };
+    }
     const now = bests(p.id, null, p.sex);
     const old = bests(p.id, cutoff, p.sex);
-    const bw = Number(p.body_weight_kg) || 0;
-    return { p, now, bw, sum: total(now), ratio: bw ? total(now) / bw : 0, oldRatio: bw ? total(old) / bw : 0 };
+    return { p, now, bw, sum: sumOf(now), ratio: bw ? sumOf(now) / bw : 0, oldRatio: bw ? sumOf(old) / bw : 0 };
   });
 
   const rows = all.filter((r) => r.ratio > 0).sort((a, b) => b.ratio - a.ratio);
-  const noWeight = all.filter((r) => r.sum > 0 && !r.bw);
+  const noWeight = all.filter((r) => (general ? workouts.some((w) => w.user_id === r.p.id) : r.sum > 0) && !r.bw);
+  const shown = (v) => (general ? `${Math.round(v)}/100` : `${fmt(v, 2)}×`);
+  const deltaTxt = (d) => (general ? `${Math.round(Math.abs(d))}` : fmt(Math.abs(d), 2));
 
   return (
     <>
+      <div className="chips" style={{ margin: '0 0 10px' }}>
+        {[
+          ['trojboj', 'Trójbój'],
+          ...MAIN_LIFTS.map((l) => [l, LIFT_SHORT[l]]),
+          ['ogolna', 'Ogólna siła'],
+        ].map(([k, label]) => (
+          <button key={k} className={`chip ${mode === k ? 'on' : ''}`} onClick={() => setMode(k)}>
+            {t(label)}
+          </button>
+        ))}
+      </div>
+      {general ? (
+        <Info short={t('Wynik 0–100 z ludzika')} style={{ marginBottom: 10 }}>
+          {t('Średni wynik 0–100 ze wszystkich partii mięśni, liczony tak samo jak ludzik: najlepszy szacowany max w każdej partii względem masy ciała, z wyrównaniem płci; wyciąg liczy się jako 50%, a maszyna jako 70% ciężaru (po układzie bloczków). Strzałka porównuje z wynikiem sprzed 30 dni.')}
+        </Info>
+      ) : lifts.length === 1 ? (
+        <Info short={t('{lift} ÷ masa ciała', { lift: t(LIFT_SHORT[lifts[0]]) })} style={{ marginBottom: 10 }}>
+          {t('Szacowany max z tego boju podzielony przez masę ciała, z zapasem powtórzeń (RIR) i wyrównaniem płci jak w trójboju. Strzałka porównuje z wynikiem sprzed 30 dni.')}
+        </Info>
+      ) : (
       <Info short={t('Trójbój ÷ masa ciała')} style={{ marginBottom: 10 }}>
         {t('Suma szacowanych maksów z wyciskania leżąc, przysiadu i martwego ciągu, podzielona przez masę ciała. Max uwzględnia zapas powtórzeń (RIR, czyli 10 − RPE): liczy się jak zrobione powtórzenia, tak samo dla osób wpisujących RPE i RIR. Wyniki kobiet są mnożone (wyciskanie ×1,85, przysiad ×1,5, martwy ×1,48), bo przy tej samej masie ciała trudniej im zbudować siłę, zwłaszcza w górnych partiach. Strzałka porównuje z wynikiem sprzed 30 dni.')}
       </Info>
+      )}
 
       {rows.length === 0 && (
         <p className="mute">{t('Brak danych. Potrzebna jest waga w profilu i trening z którymś z trzech bojów.')}</p>
@@ -140,9 +176,9 @@ function Ranking({ sess, profiles, me }) {
         const delta = r.ratio - r.oldRatio;
         let trend = null;
         if (r.oldRatio === 0) trend = <span className="mute small">{t('nowy')}</span>;
-        else if (Math.abs(delta) < 0.005) trend = <span className="mute small">=</span>;
-        else if (delta > 0) trend = <span className="up small">▲ {fmt(delta, 2)}</span>;
-        else trend = <span className="down small">▼ {fmt(Math.abs(delta), 2)}</span>;
+        else if (Math.abs(delta) < (general ? 0.5 : 0.005)) trend = <span className="mute small">=</span>;
+        else if (delta > 0) trend = <span className="up small">▲ {deltaTxt(delta)}</span>;
+        else trend = <span className="down small">▼ {deltaTxt(delta)}</span>;
 
         return (
           <div className={`card ${r.p.id === me.id ? 'hot' : ''}`} key={r.p.id}>
@@ -152,11 +188,15 @@ function Ranking({ sess, profiles, me }) {
               <div style={{ flex: 1 }}>
                 <b>{r.p.name}</b>
                 <div className="mute small">
-                  {MAIN_LIFTS.map((l) => `${t(LIFT_SHORT[l])} ${r.now[l] ? fmt(r.now[l] / r.bw, 2) + '×' : '–'}`).join(' · ')}
+                  {general
+                    ? t(LEVELS[levelOfScore(r.ratio)].name)
+                    : lifts.length === 1
+                      ? ''
+                      : MAIN_LIFTS.map((l) => `${t(LIFT_SHORT[l])} ${r.now[l] ? fmt(r.now[l] / r.bw, 2) + '×' : '–'}`).join(' · ')}
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ color: 'var(--accent-text)', fontWeight: 800, fontSize: 18 }}>{fmt(r.ratio, 2)}×</div>
+                <div style={{ color: 'var(--accent-text)', fontWeight: 800, fontSize: 18 }}>{shown(r.ratio)}</div>
                 {trend}
               </div>
             </div>
@@ -251,6 +291,20 @@ function exerciseRows(workouts, uid) {
   return out;
 }
 
+// Plateau (włączane w Profilu): szacowany max nie wzrósł od ok. 6 tygodni.
+// W ostatnich 42 dniach co najmniej 4 treningi tego ćwiczenia, a pierwszy z nich min. 28 dni temu;
+// żaden późniejszy nie przebił najlepszego wyniku do tego pierwszego włącznie (o więcej niż 0,5%).
+const PLATEAU_DAYS = 42;
+function plateauOf(rs) {
+  const start = Date.now() - PLATEAU_DAYS * 864e5;
+  const sorted = [...rs].sort((a, b) => new Date(a.date) - new Date(b.date));
+  const inWin = sorted.filter((r) => new Date(r.date).getTime() >= start);
+  if (inWin.length < 4 || new Date(inWin[0].date).getTime() > Date.now() - 28 * 864e5) return false;
+  const firstT = new Date(inWin[0].date).getTime();
+  const prior = Math.max(...sorted.filter((r) => new Date(r.date).getTime() <= firstT).map((r) => r.best.e1rm));
+  return !inWin.slice(1).some((r) => r.best.e1rm > prior * 1.005);
+}
+
 // Lista ćwiczeń z ostatnich 3 miesięcy, od największego progresu do regresu.
 function ExerciseProgress({ workouts, uid, me, person, weights }) {
   const { t, lang, exName, ago } = useI18n();
@@ -258,6 +312,8 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
   const [more, setMore] = useState(false); // pokazane wszystkie ćwiczenia, a nie tylko 3 pierwsze
   const [sort, setSort] = useState('progres');
   const [day, setDay] = useState(null); // dzień kliknięty w kalendarzu
+  const [tips, setTips] = useState(null); // ćwiczenie z otwartymi propozycjami na plateau
+  const showPlateau = me?.plateau !== false && uid === me?.id;
   const rowsAll = useMemo(() => exerciseRows(workouts, uid), [workouts, uid]);
 
   // ćwiczenia z ostatnich 3 miesięcy: start (pierwszy trening), teraz (ostatni), zmiana i przebieg do mini-wykresu
@@ -283,6 +339,7 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
         lastDate: rs[rs.length - 1].date,
         ratio: rs[rs.length - 1].best.ratio,
         series: rs.map((r) => r.best.e1rm),
+        plateau: plateauOf(rowsAll.filter((r) => r.best && r.name === name)),
       };
     });
   }, [rowsAll]);
@@ -328,6 +385,18 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
               <b>
                 {exName(x)}
                 {x.ratio > 1 && <span className="ratio-badge">{x.ratio}:1</span>}
+                {showPlateau && x.plateau && (
+                  <span
+                    className="plateau-tag"
+                    role="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setTips(x);
+                    }}
+                  >
+                    {t('stoi w miejscu od 6 tyg.')}
+                  </span>
+                )}
               </b>
               <span className="mute small">
                 {t('Start: {v}', { v: `${fmt(x.base.w)} kg × ${x.base.r}` })} · {ago(x.lastDate) || fmtDate(x.lastDate)}
@@ -355,6 +424,28 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
         <button className="btn small block" onClick={() => setMore(!more)} style={{ marginTop: 4 }}>
           {more ? t('Pokaż mniej') : `${t('Pokaż więcej')} (${list.length - 3})`}
         </button>
+      )}
+
+      {tips && (
+        <div className="dialog-back" onClick={() => setTips(null)}>
+          <div className="dialog" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Plateau')}>
+            <div className="row between" style={{ marginBottom: 8 }}>
+              <b>{exName(tips)}</b>
+              <button className="btn small" onClick={() => setTips(null)}>
+                {t('Gotowe')}
+              </button>
+            </div>
+            <p className="mute small" style={{ marginTop: 0 }}>
+              {t('Szacowany max nie wzrósł od ok. 6 tygodni. Co możesz spróbować:')}
+            </p>
+            <ul className="small" style={{ paddingLeft: 18, margin: 0, lineHeight: 1.5 }}>
+              <li>{t('Zmień zakres powtórzeń, np. z 8–10 na 4–6 albo odwrotnie, na 3–4 tygodnie.')}</li>
+              <li>{t('Zrób lżejszy tydzień (deload): ok. 60% ciężaru albo połowa serii, potem wróć.')}</li>
+              <li>{t('Zmień wariant ćwiczenia, np. hantle zamiast sztangi, inny kąt albo chwyt.')}</li>
+              <li>{t('Sprawdź sen, jedzenie i przerwy między treningami tej partii.')}</li>
+            </ul>
+          </div>
+        </div>
       )}
 
       <div className="section-title">{t('Kalendarz treningów')}</div>

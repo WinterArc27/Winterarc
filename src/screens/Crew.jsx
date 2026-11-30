@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
-import { fmt, fmtDateLong, fmtDateTime, rpeLabel, sexFactor, getLocale } from '../lib';
+import { fmt, fmtDateTime, rpeLabel, sexFactor, getLocale } from '../lib';
 import Chart from '../Chart';
 import Avatar from '../Avatar';
 import Select from '../Select';

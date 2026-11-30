@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { LEVELS, BANDS, groupLevels, overallLevel, progressScore } from './levels';
-import { fmt } from './lib';
+import { fmt, fmtDate } from './lib';
 import Figure from './Figure';
 import Info from './Info';
 import { useI18n, tt, exLabel } from './i18n';
@@ -48,6 +48,25 @@ function Scale({ score }) {
         ))}
         {score !== null && <span className="scale-dot" style={{ left: `${score}%` }} />}
       </div>
+      {/* nazwy poziomów pod odcinkami; na przemian w dwóch rzędach, bo Pro i Bóg są wąskie */}
+      <div className="scale-names">
+        {LEVELS.map((l, i) => {
+          const mid = (BANDS[i] + BANDS[i + 1]) / 2;
+          const last = i === LEVELS.length - 1;
+          // Zaawansowany kończy się na końcu swojego odcinka, żeby nie wchodził na Boga
+          const pos = last ? { right: 0 } : i === 2 ? { right: `${100 - BANDS[3]}%` } : { left: `${mid}%`, transform: 'translateX(-50%)' };
+          return (
+            <span
+              key={l.name}
+              className={i % 2 ? 'row2' : ''}
+              style={pos}
+            >
+              <i style={{ background: l.color }} />
+              {tt(l.name)}
+            </span>
+          );
+        })}
+      </div>
       <div className="scale-nums">
         <span>0</span>
         <b>{score ?? '–'}</b>
@@ -72,7 +91,15 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
   // każda seria liczona względem wagi z jej dnia (dla siebie z dziennika wagi, dla innych z profilu)
   const bwFn = useMemo(() => (t) => weightAt(weights, t, person?.body_weight_kg), [weights, person?.body_weight_kg]);
   const now = useMemo(() => groupLevels(workouts, uid, bwFn, person?.sex), [workouts, uid, bwFn, person?.sex]);
-  const then = useMemo(() => groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, from), [workouts, uid, bwFn, person?.sex, from]);
+  // pierwszy trening osoby: gdy nie ma nic sprzed wybranego okresu, „Wcześniej” = stan po dniu pierwszego treningu
+  const first = useMemo(() => {
+    let m = Infinity;
+    for (const w of workouts) if (w.user_id === uid) m = Math.min(m, new Date(w.started_at).getTime());
+    return m;
+  }, [workouts, uid]);
+  const oldest = first >= from && first < Infinity;
+  const cut = oldest ? new Date(first).setHours(24, 0, 0, 0) : from;
+  const then = useMemo(() => groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, cut), [workouts, uid, bwFn, person?.sex, cut]);
   const lvNow = overallLevel(now);
   const lvThen = overallLevel(then);
   const scoreNow = progressScore(now);
@@ -156,7 +183,7 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
 
       <div className="fig-pair compare">
         <div>
-          <div className="lbl-top">{t('Wcześniej')}</div>
+          <div className="lbl-top">{oldest ? t('Najstarsza ({d})', { d: fmtDate(first) }) : t('Wcześniej')}</div>
           <Figure sex={person?.sex} level={Math.max(0, lvThen)} side={side} levels={then} onPick={pick} picked={picked} />
           <div className="lbl">
             <Badge level={lvThen} />
@@ -181,7 +208,7 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
           {diff > 0 ? t('+{n} pkt postępu', { n: diff }) : diff < 0 ? t('{n} pkt', { n: diff }) : t('bez zmian')} {t('w {m}', { m: monthsLabel(months) })}
         </p>
       )}
-      {scoreThen === null && <p className="center-text small mute" style={{ margin: '4px 0 0' }}>{t('Brak treningów sprzed {m}.', { m: monthsLabel(months) })}</p>}
+      {oldest && <p className="center-text small mute" style={{ margin: '4px 0 0' }}>{t('Brak treningów sprzed {m}, więc pokazuję najstarszą sylwetkę: po pierwszym treningu.', { m: monthsLabel(months) })}</p>}
 
       {p ? (
         <div className="bm-info">
@@ -216,10 +243,6 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
             {t(l.name)}
           </span>
         ))}
-        <span>
-          <i style={{ background: 'var(--body-fill)' }} />
-          {t('brak danych')}
-        </span>
       </div>
       <Info short={t('Kolor = siła partii względem wagi')} style={{ marginTop: 8 }}>
         {t('Kolor partii to najlepszy szacowany max względem masy ciała (z RPE/RIR i płcią). Sylwetka pokazuje średni poziom wszystkich partii, a wynik 0–100 to ten sam średni poziom w skali punktowej. Progi są orientacyjne.')}

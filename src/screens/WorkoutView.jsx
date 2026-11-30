@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
-import { e1rm, fmt, rpeLabel, setLoad, tagRatio, effKg, getLocale } from '../lib';
+import { e1rm, fmt, rpeLabel, setLoad, tagRatio, effKg, getLocale, setKg } from '../lib';
 import { useI18n, exLabel } from '../i18n';
 import { LEVELS, groupLevels, overallLevel } from '../levels';
 import { weightAt } from '../BodyMap';
@@ -14,12 +14,14 @@ const bestE1rm = (we, bw) =>
 
 // Szczegóły zapisanego treningu (klik w historii na Start): ludzik z siłą z tego treningu
 // (tylko zaangażowane partie), rekordy i ćwiczenia z seriami.
-export default function WorkoutView({ me, workoutId, onBack }) {
+// actions (opcjonalnie, z historii na Start): { onRepeat, onEdit, onDelete } w menu ⋯ obok nazwy
+export default function WorkoutView({ me, workoutId, onBack, actions }) {
   const { t, tp, exName, group } = useI18n();
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [reload, setReload] = useState(0);
   const [editDate, setEditDate] = useState(false);
+  const [menu, setMenu] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -78,7 +80,7 @@ export default function WorkoutView({ me, workoutId, onBack }) {
     for (const we of items)
       for (const s of we.sets || []) {
         if (s.is_warmup) continue;
-        volume += Number(s.weight_kg) * s.reps;
+        volume += setKg(s, we) * s.reps;
         reps += s.reps;
         sets += 1;
       }
@@ -109,7 +111,23 @@ export default function WorkoutView({ me, workoutId, onBack }) {
       {data && !view && <p className="mute">{t('Nie znaleziono treningu.')}</p>}
       {view && (
         <>
-          <h2 className="wv-title">{view.w.name || view.groups.map(group).join(', ') || t('Trening')}</h2>
+          <div className="row between wv-head">
+            <h2 className="wv-title">{view.w.name || view.groups.map(group).join(', ') || t('Trening')}</h2>
+            {actions && (
+              <div className="menu-wrap">
+                <button className="dots" onClick={() => setMenu(!menu)} aria-label={t('Więcej opcji treningu')} aria-expanded={menu}>
+                  ⋯
+                </button>
+                {menu && (
+                  <div className="menu" role="menu">
+                    <button onClick={() => { setMenu(false); actions.onRepeat(); }}>{t('Powtórz trening')}</button>
+                    <button onClick={() => { setMenu(false); actions.onEdit(); }}>{t('Edytuj')}</button>
+                    <button className="danger-text" onClick={() => { setMenu(false); actions.onDelete(); }}>{t('Usuń')}</button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
           <div className="mute small wv-date">
             {fmtDay(view.w.started_at)}
             {view.w.duration_min ? ` · ${view.w.duration_min} ${t('min')}` : ''}

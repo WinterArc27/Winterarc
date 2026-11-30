@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { sexFactor } from './lib';
+import { sexFactor , setKg } from './lib';
 
 // ---------- widoczność treningów ----------
 // Liczby (rankingi, kalendarz, wyzwania) liczą wszystkie treningi.
@@ -21,7 +21,7 @@ export const canSee = (w, meId) => fullView(w, meId) || (w.workout_exercises || 
 // objętość tylko z widocznych ćwiczeń
 export const visibleVolume = (w, meId) =>
   visibleExercises(w, meId).reduce(
-    (a, we) => a + (we.sets || []).filter((s) => !s.is_warmup).reduce((b, s) => b + Number(s.weight_kg) * s.reps, 0),
+    (a, we) => a + (we.sets || []).filter((s) => !s.is_warmup).reduce((b, s) => b + setKg(s, we) * s.reps, 0),
     0
   );
 
@@ -45,14 +45,14 @@ export const dayKey = (d) => {
 // ---------- liczenie ----------
 const workingSets = (w) =>
   (w.workout_exercises || []).flatMap((we) =>
-    (we.sets || []).filter((s) => !s.is_warmup).map((s) => ({ ...s, ex: we.exercises?.name || '', group: we.exercises?.muscle_group || '' }))
+    (we.sets || []).filter((s) => !s.is_warmup).map((s) => ({ ...s, kg: setKg(s, we), ex: we.exercises?.name || '', group: we.exercises?.muscle_group || '' }))
   );
 
 // objętość z wyrównaniem płci (dla rankingów); sex: 'k', 'm' albo null
 export const fairVolumeOfW = (w, sex) =>
-  workingSets(w).reduce((a, s) => a + Number(s.weight_kg) * s.reps * sexFactor(sex, s.ex, s.group), 0);
+  workingSets(w).reduce((a, s) => a + s.kg * s.reps * sexFactor(sex, s.ex, s.group), 0);
 
-export const volumeOfW = (w) => workingSets(w).reduce((a, s) => a + Number(s.weight_kg) * s.reps, 0);
+export const volumeOfW = (w) => workingSets(w).reduce((a, s) => a + s.kg * s.reps, 0);
 
 // Treningi i objętość każdej osoby w tygodniu zaczynającym się w `start`
 export function weekTable(workouts, profiles, start) {
@@ -115,7 +115,7 @@ export function challengeTable(workouts, profiles, ch) {
       if (!ch.match(s.ex)) continue;
       if (ch.metric === 'sets') rows[w.user_id].score += 1;
       else if (ch.metric === 'reps') rows[w.user_id].score += s.reps * sexFactor(rows[w.user_id].p.sex, s.ex, s.group);
-      else rows[w.user_id].score += Number(s.weight_kg) * s.reps * sexFactor(rows[w.user_id].p.sex, s.ex, s.group);
+      else rows[w.user_id].score += s.kg * s.reps * sexFactor(rows[w.user_id].p.sex, s.ex, s.group);
     }
   }
   return Object.values(rows).sort((a, b) => b.score - a.score);

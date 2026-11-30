@@ -136,9 +136,9 @@ export default function App() {
     setTabState(t);
   };
 
-  const startWorkout = async (items = []) => {
+  const startWorkout = async (items = [], name = '') => {
     if (draft && items.length && !(await confirmDialog(t('Masz trwający trening. Zastąpić go?'), { ok: t('Zastąp') }))) return;
-    setDraft({ startedAt: Date.now(), items });
+    setDraft({ startedAt: Date.now(), items, name });
     setTab('trening');
   };
 
@@ -157,6 +157,8 @@ export default function App() {
     effortMode: profile?.effort_mode || 'rpe',
     effortInput: profile?.effort_input || 'select',
     showRest: profile?.show_rest !== false,
+    suggest: profile?.suggest_weight !== false,
+    plateau: profile?.plateau_alert !== false,
   };
 
   return (
@@ -177,8 +179,9 @@ export default function App() {
             me={me}
             draft={draft}
             onResume={() => setTab('trening')}
-            onRepeat={(items) => startWorkout(items)}
+            onRepeat={(items, name) => startWorkout(items, name)}
             onEdit={editWorkout}
+            sex={profile?.sex}
           />
         )}
         {tab === 'wyniki' && <Results me={me} onProfileSaved={() => loadProfile(me.id)} />}

@@ -1,0 +1,71 @@
+import { useEffect, useRef } from 'react';
+import { GROUPS, groupAt } from './Figure';
+
+// Mała sylwetka do kart treningu (Start): partie z treningu w kolorze akcentu, reszta szara.
+// Lekka wersja (oryginały 330×557, bez poświaty), żeby lista kilku kart rysowała się szybko.
+const W = 330;
+const H = 557;
+const cache = {};
+function load(key) {
+  if (!cache[key]) {
+    const img = (src) =>
+      new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = rej;
+        i.src = src;
+      });
+    cache[key] = Promise.all([img(`/body/${key}.webp`), img(`/body/${key}_map.png`)]).then(([b, m]) => {
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const x = c.getContext('2d');
+      x.drawImage(b, 0, 0, W, H);
+      const base = x.getImageData(0, 0, W, H);
+      x.clearRect(0, 0, W, H);
+      x.drawImage(m, 0, 0, W, H);
+      return { base, map: x.getImageData(0, 0, W, H) };
+    });
+  }
+  return cache[key];
+}
+
+const accentRgb = () => {
+  const v = getComputedStyle(document.documentElement).getPropertyValue('--lime').trim() || '#b6ff2e';
+  const h = v.startsWith('#') && v.length === 7 ? v : '#b6ff2e';
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+
+export default function MiniFigure({ side = 'front', sex, groups = [], color, label }) {
+  const ref = useRef(null);
+  const key = `${sex === 'k' ? 'w' : ''}${side}2`;
+  const gk = [...groups].sort().join(',');
+  useEffect(() => {
+    let alive = true;
+    load(key).then((d) => {
+      if (!alive || !ref.current) return;
+      const out = new ImageData(new Uint8ClampedArray(d.base.data), W, H);
+      const o = out.data;
+      const mp = d.map.data;
+      const c = color ? [parseInt(color.slice(1, 3), 16), parseInt(color.slice(3, 5), 16), parseInt(color.slice(5, 7), 16)] : accentRgb();
+      const on = new Set(groups.filter((g) => GROUPS.includes(g)));
+      for (let i = 0; i < o.length; i += 4) {
+        if (mp[i + 3] < 128) continue;
+        const g = groupAt(mp[i]);
+        if (!g || !on.has(g)) continue;
+        // kolor z zachowaniem ciemnych linii między mięśniami
+        const tt = Math.max(0, Math.min(1, (o[i] - 18) / 40));
+        const k = 0.08 + 0.92 * tt * tt * (3 - 2 * tt);
+        o[i] = c[0] * k;
+        o[i + 1] = c[1] * k;
+        o[i + 2] = c[2] * k;
+      }
+      ref.current.getContext('2d').putImageData(out, 0, 0);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [key, gk, color]);
+  return <canvas ref={ref} width={W} height={H} className="mini-fig" role="img" aria-label={label} />;
+}

@@ -56,12 +56,3 @@ export function sessions(workouts) {
   return out;
 }
 
-export const volumeOf = (workout) => {
-  let v = 0;
-  for (const we of workout.workout_exercises || []) {
-    for (const s of we.sets || []) {
-      if (!s.is_warmup) v += Number(s.weight_kg) * s.reps;
-    }
-  }
-  return v;
-};

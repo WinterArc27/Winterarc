@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabase';
 import Exercises from './Exercises';
 import { ShareBox } from '../SocialUI';
@@ -46,6 +46,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [rest, setRest] = useState(null); // { end, len }
   const [profiles, setProfiles] = useState([]);
   const [menu, setMenu] = useState(null); // indeks ćwiczenia z otwartym menu ⋯
+  const [dragging, setDragging] = useState(null); // indeks przeciąganego ćwiczenia
+  const cardRefs = useRef([]);
   // nowe zdjęcia do wgrania po zapisie: klucz 'workout' albo klucz ćwiczenia → { blob, url }
   const [photos, setPhotos] = useState({});
 
@@ -195,6 +197,44 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
 
   const removeSet = (i, j) =>
     update(items.map((it, a) => (a !== i ? it : { ...it, sets: it.sets.filter((_, b) => b !== j) })));
+
+  // przeciąganie ćwiczeń (uchwyt ≡ przy nazwie): ćwiczenie wskakuje tam, gdzie jest palec
+  const moveItem = (from, to) => {
+    if (from === to) return;
+    const next = [...items];
+    const [x] = next.splice(from, 1);
+    next.splice(to, 0, x);
+    update(next);
+  };
+  function startDrag(e, i) {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setMenu(null);
+    setDragging(i);
+  }
+  function moveDrag(e) {
+    if (dragging === null) return;
+    const y = e.clientY;
+    // przewijanie, gdy palec jest przy górnej albo dolnej krawędzi ekranu
+    const scroller = e.currentTarget.closest('.content');
+    if (scroller) {
+      if (y < 90) scroller.scrollTop -= 12;
+      else if (y > window.innerHeight - 130) scroller.scrollTop += 12;
+    }
+    let to = items.length - 1;
+    for (let k = 0; k < items.length; k++) {
+      const r = cardRefs.current[k]?.getBoundingClientRect();
+      if (r && y < r.top + r.height / 2) {
+        to = k;
+        break;
+      }
+    }
+    if (to !== dragging) {
+      moveItem(dragging, to);
+      setDragging(to);
+    }
+  }
+  const endDrag = () => setDragging(null);
 
   const removeExercise = (i) => update(items.filter((_, a) => a !== i));
   const setItem = (i, patch) => update(items.map((it, a) => (a !== i ? it : { ...it, ...patch })));
@@ -365,8 +405,26 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       )}
 
       {items.map((it, i) => (
-        <div className="card" key={i}>
+        <div className={`card ${dragging === i ? 'dragging' : ''}`} key={it.key || i} ref={(el) => (cardRefs.current[i] = el)}>
           <div className="ex-head">
+            {items.length > 1 && (
+              <button
+                className="drag-handle"
+                aria-label={`Przeciągnij, żeby przenieść ${it.exercise.name}`}
+                onPointerDown={(e) => startDrag(e, i)}
+                onPointerMove={moveDrag}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowUp' && i > 0) moveItem(i, i - 1);
+                  if (e.key === 'ArrowDown' && i < items.length - 1) moveItem(i, i + 1);
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 8h14M5 12h14M5 16h14" />
+                </svg>
+              </button>
+            )}
             <h3>
               {it.exercise.name}
               {isUni(it) && <span className="uni-tag">unilateralnie</span>}

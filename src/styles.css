@@ -2071,3 +2071,47 @@ body:has(.modal) .content {
   margin-top: 8px;
   max-width: 220px;
 }
+
+/* przeciąganie ćwiczeń w treningu */
+.drag-handle {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  margin: -4px 6px -4px -6px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: var(--mute);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.drag-handle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.card.dragging {
+  outline: 2px solid var(--lime);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  position: relative;
+  z-index: 2;
+}
+
+.card.dragging .drag-handle {
+  cursor: grabbing;
+  color: var(--accent-text);
+}
+
+.ex-head h3 {
+  flex: 1;
+  min-width: 0;
+}

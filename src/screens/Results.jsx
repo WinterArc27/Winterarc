@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
-import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel, sexFactor, e1rm, parseNum } from '../lib';
+import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel, sexFactor, e1rm, parseNum , setLoad } from '../lib';
 import { supabase } from '../supabase';
 import BodyMap, { RANGES, sinceMonths, weightAt } from '../BodyMap';
 import Avatar from '../Avatar';
@@ -238,7 +238,7 @@ function exerciseRows(workouts, uid) {
       let best = null;
       for (const s of we.sets || []) {
         if (s.is_warmup) continue;
-        const e = e1rm(s.weight_kg, s.reps, s.rpe);
+        const e = e1rm(setLoad(s, we.exercises, w._bw), s.reps, s.rpe);
         if (e > 0 && (!best || e > best.e1rm)) best = { e1rm: e, w: Number(s.weight_kg), r: s.reps, rpe: s.rpe };
       }
       if (we.exercises?.name && (best || we.note))

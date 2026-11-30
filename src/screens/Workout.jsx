@@ -6,7 +6,7 @@ import Select from '../Select';
 import { confirmDialog } from '../Confirm';
 import { saveSharing, uploadPhoto } from '../socialData';
 import { fitJpeg } from '../Avatar';
-import { parseNum, fmtDateLong, RPE_VALUES, effortText, effortName } from '../lib';
+import { parseNum, fmtDateLong, RPE_VALUES, effortText, effortName , isBodyweight } from '../lib';
 
 const pad = (n) => String(n).padStart(2, '0');
 const mmss = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
@@ -518,7 +518,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
 
           <div className="set-head">
             <span>Seria</span>
-            <span>kg</span>
+            <span title={isBodyweight(it.exercise) ? 'Obciążenie dodatkowe (do masy ciała)' : undefined}>{isBodyweight(it.exercise) ? '+kg' : 'kg'}</span>
             <span>Powt.</span>
             <span>{effortName(mode)}</span>
             <span />

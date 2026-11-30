@@ -94,3 +94,8 @@ export const sexFactor = (sex, exName, group) => {
 // „pon., 30 lis · 18:42”
 export const fmtDateTime = (iso) =>
   `${fmtDateLong(iso)} · ${new Date(iso).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
+
+// Ćwiczenia z masą ciała (pompki, dipy, podciąganie…): wpisany ciężar to obciążenie DODATKOWE,
+// a do siły liczy się masa ciała + dodatek (podciąganie 10 kg = masa ciała + 10 kg).
+export const isBodyweight = (ex) => ex?.equipment === 'masa ciała';
+export const setLoad = (s, ex, bodyWeight) => (Number(s.weight_kg) || 0) + (isBodyweight(ex) ? Number(bodyWeight) || 0 : 0);

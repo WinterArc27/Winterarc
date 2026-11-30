@@ -48,6 +48,7 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 ## Ważne reguły obliczeń
 
 - **Szacowany max (1RM):** wzór Epleya, `ciężar * (1 + powtórzenia / 30)`, gdzie powtórzenia = zrobione + zapas (RIR = 10 − RPE). Seria bez RPE liczy się jak RPE 10. Serie rozgrzewkowe się nie liczą.
+- **Ćwiczenia z masą ciała** (`equipment = 'masa ciała'`: pompki, dipy, podciąganie…): wpisany ciężar to dodatek, do siły (szac. max, rekordy, ludzik, wynik 0–100, wykresy) liczy się masa ciała + dodatek (`setLoad` w `src/lib.js`; masa z profilu, a dla siebie w ludziku/podsumowaniu z dziennika wagi). Na ekranie treningu kolumna „+kg”. Objętość dalej liczy tylko wpisany ciężar.
 - **RPE i RIR:** w bazie (`sets.rpe`) zawsze RPE 6–10 co 0,5. Kto w profilu wybrał RIR (`profiles.effort_mode`), wpisuje 0–4, a aplikacja zapisuje 10 − RIR. Wyniki pokazują wysiłek w skali oglądającego.
 - **Wyrównanie płci** (`sexFactor` w `src/lib.js`, `profiles.sex`): wyniki kobiet mnożone zależnie od boju/partii (wyciskanie 1,85, przysiad 1,5, martwy 1,48; partie od 1,25 pośladki do 1,85 klatka). Działa w rankingu siły, objętości tygodnia, wyzwaniach z objętością/powtórzeniami i jako dodatkowa liczba w Ja vs. Mężczyźni i „nie podaję” = 1.
 - **Ranking siły:** suma szacowanych maksów (z wyrównaniem płci) z wyciskania leżąc, przysiadu i martwego ciągu podzielona przez masę ciała. Strzałka porównuje z wynikiem sprzed 30 dni. Waga nie jest pokazywana innym.

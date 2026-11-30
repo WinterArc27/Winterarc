@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
-import { e1rm, fmt, rpeLabel } from '../lib';
+import { e1rm, fmt, rpeLabel, setLoad } from '../lib';
 import { LEVELS, groupLevels, overallLevel } from '../levels';
 import { weightAt } from '../BodyMap';
 import Figure from '../Figure';
@@ -8,8 +8,8 @@ import Figure from '../Figure';
 const fmtDay = (iso) => new Date(iso).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
 
 // najlepszy szacowany max ćwiczenia w jednym treningu (bez rozgrzewki)
-const bestE1rm = (we) =>
-  Math.max(0, ...(we.sets || []).filter((s) => !s.is_warmup).map((s) => e1rm(s.weight_kg, s.reps, s.rpe)));
+const bestE1rm = (we, bw) =>
+  Math.max(0, ...(we.sets || []).filter((s) => !s.is_warmup).map((s) => e1rm(setLoad(s, we.exercises, bw), s.reps, s.rpe)));
 
 // Szczegóły zapisanego treningu (klik w historii na Start): ludzik z siłą z tego treningu
 // (tylko zaangażowane partie), rekordy i ćwiczenia z seriami.
@@ -25,7 +25,7 @@ export default function WorkoutView({ me, workoutId, onBack }) {
       supabase
         .from('workouts')
         .select(
-          'id,user_id,name,started_at,duration_min,workout_exercises(position,exercise_id,note,unilateral,exercises(name,muscle_group,unilateral),sets(set_number,weight_kg,reps,rpe,is_warmup))'
+          'id,user_id,name,started_at,duration_min,workout_exercises(position,exercise_id,note,unilateral,exercises(name,muscle_group,unilateral,equipment),sets(set_number,weight_kg,reps,rpe,is_warmup))'
         )
         .eq('user_id', me.id)
         .order('started_at', { ascending: true }),
@@ -84,12 +84,12 @@ export default function WorkoutView({ me, workoutId, onBack }) {
     // rekord = szacowany max lepszy niż we wszystkich wcześniejszych treningach z tym ćwiczeniem
     const prs = [];
     for (const we of items) {
-      const now = bestE1rm(we);
+      const now = bestE1rm(we, bw);
       if (!now) continue;
       let before = 0;
       for (const x of data.workouts) {
         if (new Date(x.started_at).getTime() >= t) break;
-        for (const e of x.workout_exercises || []) if (e.exercise_id === we.exercise_id) before = Math.max(before, bestE1rm(e));
+        for (const e of x.workout_exercises || []) if (e.exercise_id === we.exercise_id) before = Math.max(before, bestE1rm(e, weightAt(data.weights, new Date(x.started_at).getTime(), data.profile.body_weight_kg)));
       }
       if (before > 0 && now > before + 0.01) prs.push({ name: we.exercises?.name, now, diff: now - before });
     }

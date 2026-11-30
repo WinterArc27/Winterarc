@@ -1,4 +1,4 @@
-import { e1rm, sexFactor, MUSCLES } from './lib';
+import { e1rm, sexFactor, setLoad, MUSCLES } from './lib';
 
 // Poziomy siły partii mięśni: od zielonego do czerwonego.
 // Kolory ustalone przez właściciela; ink = kolor napisu na tle danego poziomu.
@@ -47,7 +47,7 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
       if (!out[g]) continue;
       for (const s of we.sets || []) {
         if (s.is_warmup) continue;
-        const raw = e1rm(s.weight_kg, s.reps, s.rpe);
+        const raw = e1rm(setLoad(s, we.exercises, bw), s.reps, s.rpe);
         if (!raw) continue;
         const ratio = (raw * sexFactor(sex, we.exercises?.name, g)) / bw;
         if (ratio > out[g].ratio) out[g] = { ...out[g], ratio, best: { name: we.exercises?.name, e1rm: raw, date: w.started_at } };

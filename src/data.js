@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { e1rm } from './lib';
+import { e1rm, setLoad } from './lib';
 
 // Pobiera treningi całej ekipy i profile. Dla ~12 osób to małe dane,
 // więc całą resztę (rekordy, ranking, wykresy) liczymy w przeglądarce.
@@ -14,6 +14,9 @@ export async function fetchAll() {
       .limit(1000),
     supabase.from('profiles').select('id,name,body_weight_kg,weight_hidden,sex,avatar_url'),
   ]);
+  // masa ciała osoby (z profilu) przy każdym treningu: potrzebna do ćwiczeń z masą ciała
+  const bwOf = Object.fromEntries((p.data || []).map((x) => [x.id, Number(x.body_weight_kg) || 0]));
+  for (const x of w.data || []) x._bw = bwOf[x.user_id] || 0;
   return {
     workouts: (w.data || []).slice().reverse(), // od najstarszego do najnowszego
     profiles: p.data || [],
@@ -30,7 +33,7 @@ export function sessions(workouts) {
       let best = null;
       for (const s of we.sets || []) {
         if (s.is_warmup) continue;
-        const e = e1rm(s.weight_kg, s.reps, s.rpe);
+        const e = e1rm(setLoad(s, we.exercises, w._bw), s.reps, s.rpe);
         if (e > 0 && (!best || e > best.e1rm)) {
           best = { e1rm: e, w: Number(s.weight_kg), r: s.reps, rpe: s.rpe };
         }

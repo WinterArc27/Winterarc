@@ -122,4 +122,23 @@ export const EN2 = {
   'Najstarsza ({d})': 'Oldest ({d})',
   'Brak treningów sprzed {m}, więc pokazuję najstarszą sylwetkę: po pierwszym treningu.':
     'No workouts from before {m} ago, so this shows the oldest figure: after the first workout.',
+  'Spróbuj {kg} kg': 'Try {kg} kg',
+  'Zostań przy {kg} kg': 'Stay at {kg} kg',
+  'ostatnio lekko': 'last time felt easy',
+  'ostatnio ciężko': 'last time was hard',
+  'Podpowiedź ciężaru na dziś': "Today's weight suggestion",
+  'Wykrywanie plateau': 'Plateau detection',
+  'Włączone': 'On',
+  'Wyłączone': 'Off',
+  'Przy dodaniu ćwiczenia patrzy na ostatni raz: lekko (RPE 8 lub mniej) = „Spróbuj …”, ciężko albo spadły powtórzenia = „Zostań przy …”. Nic się nie wpisuje samo.':
+    'When you add an exercise it looks at last time: easy (RPE 8 or less) = "Try …", hard or reps dropped = "Stay at …". Nothing is filled in automatically.',
+  'Na liście progresu znacznik przy ćwiczeniu, w którym szacowany max nie wzrósł od ok. 6 tygodni (co najmniej 4 treningi).':
+    'A tag in the progress list for exercises whose estimated max has not gone up for about 6 weeks (at least 4 workouts).',
+  'stoi w miejscu od 6 tyg.': 'stalled for 6 wks',
+  Plateau: 'Plateau',
+  'Szacowany max nie wzrósł od ok. 6 tygodni. Co możesz spróbować:': 'Your estimated max has not gone up for about 6 weeks. Things to try:',
+  'Zmień zakres powtórzeń, np. z 8–10 na 4–6 albo odwrotnie, na 3–4 tygodnie.': 'Change the rep range, e.g. from 8–10 to 4–6 or the other way, for 3–4 weeks.',
+  'Zrób lżejszy tydzień (deload): ok. 60% ciężaru albo połowa serii, potem wróć.': 'Take a lighter week (deload): about 60% of the weight or half the sets, then come back.',
+  'Zmień wariant ćwiczenia, np. hantle zamiast sztangi, inny kąt albo chwyt.': 'Switch the variation, e.g. dumbbells instead of a barbell, a different angle or grip.',
+  'Sprawdź sen, jedzenie i przerwy między treningami tej partii.': 'Check sleep, food and the rest between workouts for this muscle group.',
 };

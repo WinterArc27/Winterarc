@@ -7,7 +7,7 @@ import Info from '../Info';
 import { confirmDialog } from '../Confirm';
 import { saveSharing, uploadPhoto } from '../socialData';
 import { fitJpeg } from '../Avatar';
-import { parseNum, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight } from '../lib';
+import { fmt, parseNum, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight } from '../lib';
 import { useI18n } from '../i18n';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -70,6 +70,32 @@ const CheckIcon = () => (
     <path d="M5 12.5l4.5 4.5L19 7.5" />
   </svg>
 );
+
+// Podpowiedź ciężaru na dziś z ostatniego razu (włączana w Profilu).
+// Bierze najcięższy ciężar roboczy z ostatniego treningu tego ćwiczenia (tak jak wpisany, przy wyciągu ze stosu).
+// Wszystkie serie na nim z RPE 8 lub mniej → „Spróbuj” ciężar + skok; inaczej (RPE powyżej 8, brak RPE = 10,
+// albo powtórzenia spadły o 2+ w kolejnych seriach) → „Zostań przy”.
+const LEGS = ['Czworogłowe', 'Dwugłowe uda', 'Pośladki', 'Łydki'];
+function weightStep(ex) {
+  if (ex.equipment === 'hantle') return 2;
+  if (ex.equipment === 'wyciąg') return 2.5;
+  if (ex.equipment === 'maszyna') return 5;
+  if (ex.equipment === 'masa ciała') return 2.5;
+  // sztanga: nogi i martwy ciąg większy skok
+  return LEGS.includes(ex.muscle_group) || /martwy/i.test(ex.name || '') ? 5 : 2.5;
+}
+function weightTip(lastSets, ex) {
+  const work = (lastSets || []).filter((s) => !s.is_warmup && Number(s.reps) > 0);
+  if (!work.length) return null;
+  const top = Math.max(...work.map((s) => Number(s.weight_kg) || 0));
+  if (top <= 0 && ex.equipment !== 'masa ciała') return null;
+  const atTop = work.filter((s) => (Number(s.weight_kg) || 0) === top);
+  const rpe = (s) => (s.rpe === null || s.rpe === undefined || s.rpe === '' ? 10 : Number(s.rpe));
+  const repsDropped = atTop.length > 1 && Number(atTop[0].reps) - Math.min(...atTop.map((s) => Number(s.reps))) >= 2;
+  const easy = atTop.every((s) => rpe(s) <= 8) && !repsDropped;
+  if (!easy && top <= 0) return null; // „zostań przy 0 kg” przy masie ciała nic nie mówi
+  return easy ? { up: true, kg: top + weightStep(ex) } : { up: false, kg: top };
+}
 
 export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [picking, setPicking] = useState(false);
@@ -150,7 +176,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const items = draft.items;
   const editing = Boolean(draft.editingId);
   // domyślnie trening nie jest udostępniany; odhaczenie pola „Udostępnij trening” go udostępnia
-  const share = { on: false, visibility: 'crew', users: [], ...(draft.share || {}) };
+  // nowy trening domyślnie udostępniony całej ekipie (można odkliknąć)
+  const share = { on: true, visibility: 'crew', users: [], ...(draft.share || {}) };
   const setShare = (v) => setDraft({ ...draft, share: v });
   const visibility = share.on ? share.visibility : 'private';
   const mode = me.effortMode || 'rpe';
@@ -191,8 +218,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     });
     const first = lastSets[0];
     const sets = [{ weight: '', reps: '', rpe: '', warm: first?.warm || false, done: false, hint: first?.hint }];
+    const tip = me.suggest ? weightTip(past[0], ex) : null;
     // układ bloczków zawsze zaczyna się od 1:1 (jedna linka)
-    update([...items, { exercise: ex, sets, lastSets, ratio: 1, group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
+    update([...items, { exercise: ex, sets, lastSets, tip, ratio: 1, group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
   }
 
   const setSetFields = (i, j, patch) =>
@@ -656,6 +684,13 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
               >
                 ×
               </button>
+            </div>
+          )}
+
+          {me.suggest && it.tip && (
+            <div className={`weight-tip ${it.tip.up ? 'up' : ''}`}>
+              {it.tip.up ? t('Spróbuj {kg} kg', { kg: fmt(it.tip.kg) }) : t('Zostań przy {kg} kg', { kg: fmt(it.tip.kg) })}
+              <span className="mute"> · {it.tip.up ? t('ostatnio lekko') : t('ostatnio ciężko')}</span>
             </div>
           )}
 

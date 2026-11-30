@@ -291,6 +291,20 @@ function exerciseRows(workouts, uid) {
   return out;
 }
 
+// Plateau (włączane w Profilu): szacowany max nie wzrósł od ok. 6 tygodni.
+// W ostatnich 42 dniach co najmniej 4 treningi tego ćwiczenia, a pierwszy z nich min. 28 dni temu;
+// żaden późniejszy nie przebił najlepszego wyniku do tego pierwszego włącznie (o więcej niż 0,5%).
+const PLATEAU_DAYS = 42;
+function plateauOf(rs) {
+  const start = Date.now() - PLATEAU_DAYS * 864e5;
+  const sorted = [...rs].sort((a, b) => new Date(a.date) - new Date(b.date));
+  const inWin = sorted.filter((r) => new Date(r.date).getTime() >= start);
+  if (inWin.length < 4 || new Date(inWin[0].date).getTime() > Date.now() - 28 * 864e5) return false;
+  const firstT = new Date(inWin[0].date).getTime();
+  const prior = Math.max(...sorted.filter((r) => new Date(r.date).getTime() <= firstT).map((r) => r.best.e1rm));
+  return !inWin.slice(1).some((r) => r.best.e1rm > prior * 1.005);
+}
+
 // Lista ćwiczeń z ostatnich 3 miesięcy, od największego progresu do regresu.
 function ExerciseProgress({ workouts, uid, me, person, weights }) {
   const { t, lang, exName, ago } = useI18n();
@@ -298,6 +312,8 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
   const [more, setMore] = useState(false); // pokazane wszystkie ćwiczenia, a nie tylko 3 pierwsze
   const [sort, setSort] = useState('progres');
   const [day, setDay] = useState(null); // dzień kliknięty w kalendarzu
+  const [tips, setTips] = useState(null); // ćwiczenie z otwartymi propozycjami na plateau
+  const showPlateau = me?.plateau !== false && uid === me?.id;
   const rowsAll = useMemo(() => exerciseRows(workouts, uid), [workouts, uid]);
 
   // ćwiczenia z ostatnich 3 miesięcy: start (pierwszy trening), teraz (ostatni), zmiana i przebieg do mini-wykresu
@@ -323,6 +339,7 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
         lastDate: rs[rs.length - 1].date,
         ratio: rs[rs.length - 1].best.ratio,
         series: rs.map((r) => r.best.e1rm),
+        plateau: plateauOf(rowsAll.filter((r) => r.best && r.name === name)),
       };
     });
   }, [rowsAll]);
@@ -368,6 +385,18 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
               <b>
                 {exName(x)}
                 {x.ratio > 1 && <span className="ratio-badge">{x.ratio}:1</span>}
+                {showPlateau && x.plateau && (
+                  <span
+                    className="plateau-tag"
+                    role="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setTips(x);
+                    }}
+                  >
+                    {t('stoi w miejscu od 6 tyg.')}
+                  </span>
+                )}
               </b>
               <span className="mute small">
                 {t('Start: {v}', { v: `${fmt(x.base.w)} kg × ${x.base.r}` })} · {ago(x.lastDate) || fmtDate(x.lastDate)}
@@ -395,6 +424,28 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
         <button className="btn small block" onClick={() => setMore(!more)} style={{ marginTop: 4 }}>
           {more ? t('Pokaż mniej') : `${t('Pokaż więcej')} (${list.length - 3})`}
         </button>
+      )}
+
+      {tips && (
+        <div className="dialog-back" onClick={() => setTips(null)}>
+          <div className="dialog" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Plateau')}>
+            <div className="row between" style={{ marginBottom: 8 }}>
+              <b>{exName(tips)}</b>
+              <button className="btn small" onClick={() => setTips(null)}>
+                {t('Gotowe')}
+              </button>
+            </div>
+            <p className="mute small" style={{ marginTop: 0 }}>
+              {t('Szacowany max nie wzrósł od ok. 6 tygodni. Co możesz spróbować:')}
+            </p>
+            <ul className="small" style={{ paddingLeft: 18, margin: 0, lineHeight: 1.5 }}>
+              <li>{t('Zmień zakres powtórzeń, np. z 8–10 na 4–6 albo odwrotnie, na 3–4 tygodnie.')}</li>
+              <li>{t('Zrób lżejszy tydzień (deload): ok. 60% ciężaru albo połowa serii, potem wróć.')}</li>
+              <li>{t('Zmień wariant ćwiczenia, np. hantle zamiast sztangi, inny kąt albo chwyt.')}</li>
+              <li>{t('Sprawdź sen, jedzenie i przerwy między treningami tej partii.')}</li>
+            </ul>
+          </div>
+        </div>
       )}
 
       <div className="section-title">{t('Kalendarz treningów')}</div>

@@ -157,6 +157,8 @@ export default function App() {
     effortMode: profile?.effort_mode || 'rpe',
     effortInput: profile?.effort_input || 'select',
     showRest: profile?.show_rest !== false,
+    suggest: profile?.suggest_weight !== false,
+    plateau: profile?.plateau_alert !== false,
   };
 
   return (

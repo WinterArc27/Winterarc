@@ -8,7 +8,7 @@ export async function fetchAll() {
     supabase
       .from('workouts')
       .select(
-        'id,user_id,started_at,duration_min,workout_exercises(position,exercise_id,exercises(name,muscle_group),sets(weight_kg,reps,is_warmup))'
+        'id,user_id,started_at,duration_min,workout_exercises(position,exercise_id,exercises(name,muscle_group,kind),sets(set_number,weight_kg,reps,is_warmup))'
       )
       .order('started_at', { ascending: false })
       .limit(1000),
@@ -59,4 +59,19 @@ export const volumeOf = (workout) => {
     }
   }
   return v;
+};
+
+// Liczba serii roboczych (bez rozgrzewkowych), objętość i liczba ćwiczeń jednego treningu.
+export const statsOf = (workout) => {
+  let sets = 0;
+  let volume = 0;
+  for (const we of workout.workout_exercises || []) {
+    for (const s of we.sets || []) {
+      if (!s.is_warmup) {
+        sets += 1;
+        volume += Number(s.weight_kg) * s.reps;
+      }
+    }
+  }
+  return { sets, volume, exercises: (workout.workout_exercises || []).length };
 };

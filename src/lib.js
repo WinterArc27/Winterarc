@@ -31,3 +31,17 @@ export const fmtDate = (iso) =>
 
 export const fmtDateLong = (iso) =>
   new Date(iso).toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
+
+export const fmtTime = (iso) =>
+  new Date(iso).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+
+// polska odmiana liczebników: plural(3, 'trening', 'treningi', 'treningów')
+export const plural = (n, one, few, many) => {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  if (n === 1) return one;
+  if (m10 >= 2 && m10 <= 4 && !(m100 >= 12 && m100 <= 14)) return few;
+  return many;
+};
+
+export const fmtInt = (n) => Math.round(Number(n) || 0).toLocaleString('pl-PL');

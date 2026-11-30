@@ -1,8 +1,36 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { parseNum } from '../lib';
+import Calendar from './Calendar';
+import Journal from './Journal';
+
+const TABS = [
+  ['kalendarz', 'Kalendarz'],
+  ['dziennik', 'Dziennik'],
+  ['konto', 'Konto'],
+];
 
 export default function Profile({ me, profile, onSaved }) {
+  const [tab, setTab] = useState('kalendarz');
+
+  return (
+    <>
+      <div className="tabs">
+        {TABS.map(([id, label]) => (
+          <button key={id} className={`chip ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'kalendarz' && <Calendar me={me} />}
+      {tab === 'dziennik' && <Journal me={me} />}
+      {tab === 'konto' && <Account me={me} profile={profile} onSaved={onSaved} />}
+    </>
+  );
+}
+
+function Account({ me, profile, onSaved }) {
   const [name, setName] = useState('');
   const [weight, setWeight] = useState('');
   const [msg, setMsg] = useState('');
@@ -45,10 +73,6 @@ export default function Profile({ me, profile, onSaved }) {
         {msg && <p className={msg.startsWith('Błąd') ? 'err' : 'mute'}>{msg}</p>}
         <button className="btn primary block">Zapisz</button>
       </form>
-
-      <p className="mute small">
-        Sen i kroki dojdą w kolejnym etapie. Wskaźnik regeneracji też.
-      </p>
 
       <button className="btn danger block" onClick={() => supabase.auth.signOut()}>
         Wyloguj

@@ -721,3 +721,113 @@ label.field select {
 .recov-note {
   font-size: 12.5px;
 }
+
+/* ---- Kalendarz ekipy ---- */
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.cal-head h3 {
+  margin: 0;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.cal-wd {
+  text-align: center;
+  font-size: 12px;
+  color: var(--mute);
+  padding-bottom: 2px;
+}
+.cal-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  min-height: 46px;
+  padding: 6px 0 4px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-family: var(--body);
+  font-size: 15px;
+}
+.cal-day.empty {
+  pointer-events: none;
+}
+.cal-day.today {
+  border-color: var(--line);
+  font-weight: 700;
+}
+.cal-day.sel {
+  border-color: var(--lime);
+  background: rgba(182, 255, 46, 0.08);
+}
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  min-height: 8px;
+}
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.more {
+  font-size: 9px;
+  line-height: 8px;
+  color: var(--mute);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---- Podgląd treningu ---- */
+.sr {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+.sr.best {
+  color: var(--lime);
+  font-weight: 700;
+}
+.card.click {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: var(--text);
+  font-family: var(--body);
+  font-size: inherit;
+}
+.card.click:active {
+  transform: scale(0.99);
+}
+@media (prefers-reduced-motion: reduce) {
+  .card.click:active {
+    transform: none;
+  }
+}

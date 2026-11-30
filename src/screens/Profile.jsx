@@ -4,18 +4,32 @@ import { parseNum } from '../lib';
 import { fetchAll } from '../data';
 import { fetchReactions, weekStreak } from '../socialData';
 import { Calendar, DayList, WorkoutDetail, PersonView } from '../SocialUI';
+import { applyTheme, DEFAULT_ACCENT, ACCENT_PRESETS } from '../theme';
 
 export default function Profile({ me, profile, onSaved }) {
   const [name, setName] = useState('');
   const [weight, setWeight] = useState('');
   const [mode, setMode] = useState('rpe');
   const [sex, setSex] = useState('');
+  const [theme, setTheme] = useState(profile?.theme || 'dark');
+  const [accent, setAccent] = useState(profile?.accent || DEFAULT_ACCENT);
   const [msg, setMsg] = useState('');
   const [data, setData] = useState(null);
   const [reactions, setReactions] = useState([]);
   const [day, setDay] = useState(null);
   const [open, setOpen] = useState(null);
   const [person, setPerson] = useState(null);
+
+  // podgląd na żywo; bez zapisu po wyjściu z Profilu wraca zapisany motyw
+  useEffect(() => {
+    applyTheme(theme, accent, false);
+  }, [theme, accent]);
+  useEffect(
+    () => () => {
+      if (profile) applyTheme(profile.theme, profile.accent);
+    },
+    [profile]
+  );
 
   useEffect(() => {
     fetchAll().then(setData);
@@ -28,6 +42,8 @@ export default function Profile({ me, profile, onSaved }) {
     setWeight(profile.body_weight_kg ? String(profile.body_weight_kg).replace('.', ',') : '');
     setMode(profile.effort_mode || 'rpe');
     setSex(profile.sex || '');
+    setTheme(profile.theme || 'dark');
+    setAccent(profile.accent || DEFAULT_ACCENT);
   }, [profile]);
 
   async function save(e) {
@@ -36,7 +52,14 @@ export default function Profile({ me, profile, onSaved }) {
     const kg = parseNum(weight);
     const { error } = await supabase
       .from('profiles')
-      .update({ name: name.trim(), body_weight_kg: kg > 0 ? kg : null, effort_mode: mode, sex: sex || null })
+      .update({
+        name: name.trim(),
+        body_weight_kg: kg > 0 ? kg : null,
+        effort_mode: mode,
+        sex: sex || null,
+        theme,
+        accent: accent.toLowerCase() === DEFAULT_ACCENT ? null : accent.toLowerCase(),
+      })
       .eq('id', me.id);
     if (error) setMsg('Błąd: ' + error.message);
     else {
@@ -125,6 +148,54 @@ export default function Profile({ me, profile, onSaved }) {
         <p className="mute small" style={{ marginTop: 0 }}>
           RPE: jak ciężka była seria (10 = do upadku). RIR: ile powtórzeń zostało w zapasie (0 = do upadku).
           Strona przelicza jedno na drugie (RPE = 10 − RIR), więc rankingi liczą się tak samo dla wszystkich.
+        </p>
+        <div className="field">
+          Motyw
+          <div className="tabs" style={{ marginTop: 6 }}>
+            {[
+              ['dark', 'Ciemny'],
+              ['light', 'Jasny'],
+              ['system', 'Jak urządzenie'],
+            ].map(([k, label]) => (
+              <button type="button" key={k} className={`chip ${theme === k ? 'on' : ''}`} onClick={() => setTheme(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="field">
+          Kolor akcentu
+          <div className="swatches" style={{ marginTop: 6 }}>
+            {ACCENT_PRESETS.map((c) => (
+              <button
+                type="button"
+                key={c}
+                className={`swatch ${accent.toLowerCase() === c ? 'on' : ''}`}
+                style={{ background: c }}
+                onClick={() => setAccent(c)}
+                aria-label={`Kolor ${c}`}
+                aria-pressed={accent.toLowerCase() === c}
+              />
+            ))}
+            <label className="swatch picker" aria-label="Dowolny kolor z palety">
+              <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} />
+              <span aria-hidden="true">+</span>
+            </label>
+          </div>
+          <div className="mute small" style={{ marginTop: 6 }}>
+            {accent.toUpperCase()}
+            {accent.toLowerCase() !== DEFAULT_ACCENT && (
+              <>
+                {' · '}
+                <button type="button" className="linklike" onClick={() => setAccent(DEFAULT_ACCENT)}>
+                  przywróć domyślny
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+        <p className="mute small" style={{ marginTop: 0 }}>
+          Zmiany widać od razu. Kliknij Zapisz, żeby zostały na stałe (także na innych urządzeniach).
         </p>
         {msg && <p className={msg.startsWith('Błąd') ? 'err' : 'mute'}>{msg}</p>}
         <button className="btn primary block">Zapisz</button>

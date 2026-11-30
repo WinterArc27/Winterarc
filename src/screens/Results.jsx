@@ -62,7 +62,7 @@ function Records({ sess, names, me }) {
             <b>{o.name}</b>
             <div className="small" style={{ marginTop: 4 }}>
               Rekord ekipy:{' '}
-              <span style={{ color: 'var(--lime)' }}>
+              <span style={{ color: 'var(--accent-text)' }}>
                 {fmt(o.top.best.w)} kg × {o.top.best.r}{rpeLabel(o.top.best.rpe, me.effortMode)}
               </span>{' '}
               · {names[o.top.user_id] || '?'}
@@ -147,7 +147,7 @@ function Ranking({ sess, profiles, me }) {
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ color: 'var(--lime)', fontWeight: 800, fontSize: 18 }}>{fmt(r.ratio, 2)}×</div>
+                <div style={{ color: 'var(--accent-text)', fontWeight: 800, fontSize: 18 }}>{fmt(r.ratio, 2)}×</div>
                 {trend}
               </div>
             </div>

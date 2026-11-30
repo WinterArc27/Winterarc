@@ -1,16 +1,53 @@
 :root {
+  /* ciemny motyw (domyślny); kolor akcentu i pochodne ustawia src/theme.js */
   --bg: #090909;
   --card: rgba(20, 20, 18, 0.86);
   --card-solid: #141412;
   --lime: #b6ff2e;
   --lime-soft: rgba(182, 255, 46, 0.14);
-  --line: rgba(255, 255, 255, 0.09);
   --line-lime: rgba(182, 255, 46, 0.4);
+  --accent-glow: rgba(182, 255, 46, 0.3);
+  --accent-text: #b6ff2e;
+  --on-accent: #0b0b0b;
+  --line: rgba(255, 255, 255, 0.09);
   --text: #f3f3ee;
   --mute: #8f8f88;
   --danger: #ff6b5c;
+  --fill: rgba(255, 255, 255, 0.04);
+  --fill-2: rgba(255, 255, 255, 0.06);
+  --fill-3: rgba(255, 255, 255, 0.08);
+  --fill-4: rgba(255, 255, 255, 0.16);
+  --nav-bg: rgba(9, 9, 9, 0.92);
+  --menu-bg: #1b1b19;
+  --shade-1: rgba(0, 0, 0, 0.7);
+  --shade-2: rgba(0, 0, 0, 0.94);
+  --chart-grid: rgba(255, 255, 255, 0.12);
+  --chart-text: #9a9a9a;
   --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --body: 'Barlow', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+
+/* jasny motyw */
+:root[data-theme='light'] {
+  --bg: #f4f4f1;
+  --card: rgba(255, 255, 255, 0.92);
+  --card-solid: #ffffff;
+  --line: rgba(0, 0, 0, 0.1);
+  --text: #141412;
+  --mute: #6b6b66;
+  --danger: #d63c2c;
+  --fill: rgba(0, 0, 0, 0.035);
+  --fill-2: rgba(0, 0, 0, 0.05);
+  --fill-3: rgba(0, 0, 0, 0.07);
+  --fill-4: rgba(0, 0, 0, 0.12);
+  --nav-bg: rgba(250, 250, 248, 0.92);
+  --menu-bg: #ffffff;
+  --shade-1: rgba(244, 244, 241, 0.75);
+  --shade-2: rgba(244, 244, 241, 0.95);
+  --chart-grid: rgba(0, 0, 0, 0.1);
+  --chart-text: #6b6b66;
+  color-scheme: light;
 }
 
 * {
@@ -42,7 +79,7 @@ body {
   margin: 0 auto;
   padding-top: env(safe-area-inset-top);
   /* zdjęcie z public/bg/*.jpg pod przyciemnioną warstwą; brak pliku = czarne tło */
-  background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.94)), var(--photo) center / cover no-repeat,
+  background: linear-gradient(var(--shade-1), var(--shade-2)), var(--photo) center / cover no-repeat,
     var(--bg);
 }
 
@@ -75,7 +112,7 @@ body {
   border-radius: 12px;
   border: 0;
   background: var(--lime);
-  color: #0b0b0b;
+  color: var(--on-accent);
   font-family: var(--display);
   font-weight: 800;
   font-size: 20px;
@@ -94,7 +131,7 @@ body {
   align-items: flex-end;
   justify-content: space-around;
   padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
-  background: rgba(9, 9, 9, 0.92);
+  background: var(--nav-bg);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid var(--line);
@@ -128,7 +165,7 @@ body {
 }
 
 .nav button.on {
-  color: var(--lime);
+  color: var(--accent-text);
   font-weight: 600;
 }
 
@@ -149,11 +186,11 @@ body {
   margin: -26px 4px 2px;
   border-radius: 20px;
   background: var(--lime);
-  color: #0b0b0b;
+  color: var(--on-accent);
   padding: 0;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 22px rgba(182, 255, 46, 0.32);
+  box-shadow: 0 6px 22px var(--accent-glow);
   transition: transform 0.12s;
 }
 
@@ -197,7 +234,7 @@ body {
   font-weight: 700;
   font-size: 24px;
   line-height: 1;
-  color: var(--lime);
+  color: var(--accent-text);
 }
 
 .row {
@@ -237,7 +274,7 @@ body {
 /* ---------- przyciski i pola ---------- */
 .btn {
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--fill);
   color: var(--text);
   border-radius: 12px;
   padding: 12px 16px;
@@ -254,7 +291,7 @@ body {
 .btn.primary {
   background: var(--lime);
   border-color: var(--lime);
-  color: #0b0b0b;
+  color: var(--on-accent);
   font-weight: 700;
 }
 
@@ -282,7 +319,7 @@ body {
 input,
 select {
   width: 100%;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--fill-2);
   border: 1px solid var(--line);
   color: var(--text);
   border-radius: 12px;
@@ -332,7 +369,7 @@ label.field select {
 .chip {
   flex: 0 0 auto;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--fill);
   color: var(--text);
   border-radius: 999px;
   padding: 7px 14px;
@@ -344,7 +381,7 @@ label.field select {
 .chip.on {
   background: var(--lime);
   border-color: var(--lime);
-  color: #0b0b0b;
+  color: var(--on-accent);
   font-weight: 700;
 }
 
@@ -353,7 +390,7 @@ label.field select {
   gap: 6px;
   margin-bottom: 14px;
   padding: 4px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--fill-2);
   border-radius: 14px;
 }
 
@@ -384,7 +421,7 @@ label.field select {
   font-size: 38px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: var(--lime);
+  color: var(--accent-text);
 }
 
 .ex-head {
@@ -450,13 +487,13 @@ label.field select {
 }
 
 .set-row.done select.rpe {
-  color: var(--lime);
+  color: var(--accent-text);
   border-color: transparent;
   background: transparent;
 }
 
 .set-row.done input {
-  color: var(--lime);
+  color: var(--accent-text);
   border-color: transparent;
   background: transparent;
 }
@@ -507,7 +544,7 @@ label.field select {
 }
 
 .check.on svg {
-  stroke: #0b0b0b;
+  stroke: var(--on-accent);
   opacity: 1;
 }
 
@@ -539,14 +576,14 @@ label.field select {
   font-weight: 800;
   font-size: 34px;
   line-height: 1;
-  color: var(--lime);
+  color: var(--accent-text);
   font-variant-numeric: tabular-nums;
 }
 
 .rest .bar {
   height: 4px;
   border-radius: 2px;
-  background: rgba(182, 255, 46, 0.2);
+  background: var(--lime-soft);
   margin-top: 10px;
   overflow: hidden;
 }
@@ -614,7 +651,7 @@ label.field select {
 .badge {
   display: inline-block;
   background: var(--lime);
-  color: #0b0b0b;
+  color: var(--on-accent);
   font-family: var(--display);
   font-weight: 800;
   font-size: 14px;
@@ -629,11 +666,11 @@ label.field select {
   font-weight: 800;
   font-size: 32px;
   line-height: 1;
-  color: var(--lime);
+  color: var(--accent-text);
 }
 
 .up {
-  color: var(--lime);
+  color: var(--accent-text);
 }
 
 .down {
@@ -646,6 +683,105 @@ label.field select {
   display: block;
 }
 
+/* ---------- wybór koloru akcentu ---------- */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.swatch {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  padding: 0;
+  position: relative;
+}
+
+.swatch.on {
+  border-color: var(--text);
+  box-shadow: 0 0 0 3px var(--lime-soft);
+}
+
+.swatch.picker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.swatch.picker input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.swatch.picker span {
+  color: #fff;
+  font-weight: 800;
+  font-size: 20px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+/* ---------- komentarze i ćwiczenia w feedzie ---------- */
+.comments {
+  margin-top: 10px;
+}
+
+.comment {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 14.5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.small-x {
+  font-size: 18px;
+  padding: 0 2px;
+}
+
+.comment-form {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.comment-form input {
+  flex: 1;
+  padding: 9px 12px;
+  font-size: 15px;
+}
+
+.mute-link {
+  color: var(--mute);
+  margin-bottom: 4px;
+}
+
+.feed-ex {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.tap {
+  cursor: pointer;
+}
+
+.open-hint {
+  color: var(--accent-text);
+}
+
 /* ---------- ćwiczenie w treningu: menu ⋯, notatka, udostępnianie ---------- */
 .shared-tag {
   display: inline-block;
@@ -653,7 +789,7 @@ label.field select {
   padding: 1px 7px;
   border-radius: 6px;
   background: var(--lime-soft);
-  color: var(--lime);
+  color: var(--accent-text);
   font-family: var(--body);
   font-size: 12px;
   font-weight: 600;
@@ -682,7 +818,7 @@ label.field select {
   top: 42px;
   z-index: 5;
   min-width: 240px;
-  background: #1b1b19;
+  background: var(--menu-bg);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 4px;
@@ -704,7 +840,7 @@ label.field select {
 }
 
 .menu button:active {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--fill-2);
 }
 
 .menu .danger-text {
@@ -717,7 +853,7 @@ textarea.note {
   margin: 0 0 10px;
   padding: 9px 12px;
   resize: vertical;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--fill);
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--text);
@@ -804,7 +940,7 @@ textarea.note:focus {
 
 .stat.small-stat {
   font-size: 22px;
-  color: var(--lime);
+  color: var(--accent-text);
 }
 
 .reacts {
@@ -828,7 +964,7 @@ textarea.note:focus {
   padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--fill);
   color: var(--text);
   font-size: 17px;
 }
@@ -935,7 +1071,7 @@ textarea.note:focus {
 }
 
 .cal-day.has {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--fill-2);
 }
 
 .cal-num {
@@ -962,7 +1098,7 @@ textarea.note:focus {
   height: 13px;
   padding: 0 2px;
   border-radius: 7px;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--fill-4);
   color: var(--text);
   text-align: center;
 }
@@ -970,7 +1106,7 @@ textarea.note:focus {
 .cal-dots .ini.me,
 .cal-dots .dot.me {
   background: var(--lime);
-  color: #0b0b0b;
+  color: var(--on-accent);
 }
 
 .cal-dots .dot {
@@ -1017,7 +1153,7 @@ textarea.note:focus {
 
 @keyframes glow {
   50% {
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 0 4px rgba(182, 255, 46, 0.25);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 0 4px var(--accent-glow);
   }
 }
 
@@ -1050,7 +1186,7 @@ textarea.note:focus {
 }
 
 .recov-tag.ok {
-  color: var(--lime);
+  color: var(--accent-text);
 }
 
 .recov-tag.mid {
@@ -1064,7 +1200,7 @@ textarea.note:focus {
 .recov-bar {
   height: 6px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--fill-3);
   margin: 4px 0 3px;
   overflow: hidden;
 }

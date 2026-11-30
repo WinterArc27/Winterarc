@@ -1,0 +1,100 @@
+// Motyw (ciemny / jasny / jak urządzenie) i kolor akcentu.
+// Ustawienia są w profilu (profiles.theme, profiles.accent), a kopia w localStorage,
+// żeby przy starcie aplikacji nie mignął zły motyw, zanim wczyta się profil.
+
+export const DEFAULT_ACCENT = '#b6ff2e';
+const KEY = 'silownia_theme_v1';
+
+const hexToRgb = (hex) => {
+  const h = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  if (!h) return null;
+  const n = parseInt(h[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const rgbToHex = (rgb) => '#' + rgb.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+
+// względna jasność (WCAG)
+const lum = ([r, g, b]) => {
+  const f = (v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+const contrast = (a, b) => {
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+
+const BG = { dark: [9, 9, 9], light: [244, 244, 241] };
+
+// kolor tekstu w akcencie: przyciemniony/rozjaśniony tak, żeby był czytelny na tle
+function readableAccent(rgb, mode) {
+  const bg = BG[mode];
+  const target = mode === 'light' ? [0, 0, 0] : [255, 255, 255];
+  let c = rgb;
+  for (let t = 0.1; contrast(c, bg) < 3.2 && t <= 1; t += 0.1) c = mix(rgb, target, t);
+  return c;
+}
+
+export const resolveMode = (theme) =>
+  theme === 'system'
+    ? window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+      ? 'light'
+      : 'dark'
+    : theme === 'light'
+    ? 'light'
+    : 'dark';
+
+let mql = null;
+let current = { theme: 'dark', accent: DEFAULT_ACCENT };
+
+function paint() {
+  const mode = resolveMode(current.theme);
+  const rgb = hexToRgb(current.accent) || hexToRgb(DEFAULT_ACCENT);
+  const root = document.documentElement;
+  root.dataset.theme = mode;
+  const [r, g, b] = rgb;
+  root.style.setProperty('--lime', rgbToHex(rgb));
+  root.style.setProperty('--lime-soft', `rgba(${r}, ${g}, ${b}, ${mode === 'light' ? 0.18 : 0.14})`);
+  root.style.setProperty('--line-lime', `rgba(${r}, ${g}, ${b}, 0.45)`);
+  root.style.setProperty('--accent-glow', `rgba(${r}, ${g}, ${b}, 0.3)`);
+  root.style.setProperty('--accent-text', rgbToHex(readableAccent(rgb, mode)));
+  // tekst na tle akcentu (np. na zielonym przycisku): czarny albo biały, co lepiej widać
+  root.style.setProperty('--on-accent', contrast(rgb, [11, 11, 11]) >= contrast(rgb, [255, 255, 255]) ? '#0b0b0b' : '#ffffff');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', mode === 'light' ? '#f4f4f1' : '#0b0b0b');
+}
+
+// nakłada motyw; persist = zapamiętaj na tym urządzeniu jako start
+export function applyTheme(theme, accent, persist = true) {
+  current = { theme: theme || 'dark', accent: hexToRgb(accent) ? accent : DEFAULT_ACCENT };
+  paint();
+  if (mql) mql.removeEventListener?.('change', paint);
+  mql = null;
+  if (current.theme === 'system' && window.matchMedia) {
+    mql = window.matchMedia('(prefers-color-scheme: light)');
+    mql.addEventListener?.('change', paint);
+  }
+  if (persist) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(current));
+    } catch {
+      /* brak localStorage nie psuje działania */
+    }
+  }
+}
+
+// przy starcie: ostatni zapamiętany motyw z tego urządzenia
+export function applySavedTheme() {
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(KEY));
+  } catch {
+    saved = null;
+  }
+  applyTheme(saved?.theme || 'dark', saved?.accent || DEFAULT_ACCENT, false);
+}
+
+export const ACCENT_PRESETS = ['#b6ff2e', '#2ee6a6', '#2ec5ff', '#5b7cff', '#a66bff', '#ff4fa3', '#ff5c5c', '#ff9f2e', '#ffd60a', '#ffffff'];

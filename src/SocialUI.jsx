@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { fmt, fmtDateLong, rpeLabel } from './lib';
-import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleReaction, dayKey, weekStreak, addDays } from './socialData';
+import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleReaction, dayKey, weekStreak, addDays, fetchComments, addComment, deleteComment } from './socialData';
 
 // ---------- reakcje (ogień, mięsień) ----------
 export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
@@ -36,8 +36,95 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
   );
 }
 
+// ---------- komentarze ----------
+// comments/setComments: wspólna lista (wszystkie komentarze z feedu albo z jednego treningu)
+export function Comments({ comments, setComments, workoutId, weId = null, ownerId, me, names, limit = 0 }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [all, setAll] = useState(false);
+  const here = comments.filter((c) => c.workout_id === workoutId && (c.workout_exercise_id || null) === weId);
+  const shown = limit && !all ? here.slice(-limit) : here;
+
+  async function send(e) {
+    e.preventDefault();
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    setErr('');
+    const { data, error } = await addComment({ workoutId, weId, meId: me.id, body: text });
+    setBusy(false);
+    if (error) return setErr('Nie udało się dodać komentarza.');
+    setComments([...comments, data]);
+    setText('');
+  }
+
+  async function remove(c) {
+    if (!window.confirm('Usunąć komentarz?')) return;
+    if (!(await deleteComment(c.id))) setComments(comments.filter((x) => x.id !== c.id));
+  }
+
+  return (
+    <div className="comments" onClick={(e) => e.stopPropagation()}>
+      {limit > 0 && here.length > limit && !all && (
+        <button className="linklike small mute-link" onClick={() => setAll(true)}>
+          Pokaż wszystkie komentarze ({here.length})
+        </button>
+      )}
+      {shown.map((c) => (
+        <div className="comment" key={c.id}>
+          <span>
+            <b>{c.user_id === me.id ? 'Ty' : names[c.user_id] || '?'}</b> {c.body}
+          </span>
+          {(c.user_id === me.id || ownerId === me.id) && (
+            <button className="x small-x" onClick={() => remove(c)} aria-label="Usuń komentarz">
+              ×
+            </button>
+          )}
+        </div>
+      ))}
+      <form className="comment-form" onSubmit={send}>
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Dodaj komentarz…"
+          maxLength={500}
+          aria-label="Treść komentarza"
+        />
+        <button className="btn small primary" disabled={busy || !text.trim()}>
+          Wyślij
+        </button>
+      </form>
+      {err && <p className="err">{err}</p>}
+    </div>
+  );
+}
+
+// ---------- serie ćwiczenia (używane w szczegółach i w feedzie) ----------
+export function ExerciseSets({ we, me }) {
+  return (
+    <>
+      {we.note && <p className="note-view">{we.note}</p>}
+      {[...(we.sets || [])]
+        .sort((a, b) => a.set_number - b.set_number)
+        .map((s, i) => (
+          <div className="detail-set" key={i}>
+            <span className={`setnum-mini ${s.is_warmup ? 'warm' : ''}`}>{s.is_warmup ? 'R' : s.set_number}</span>
+            <span>
+              {fmt(s.weight_kg)} kg × {s.reps}
+              <span className="mute">{rpeLabel(s.rpe, me.effortMode)}</span>
+            </span>
+          </div>
+        ))}
+    </>
+  );
+}
+
 // ---------- szczegóły treningu ----------
 export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, onPerson }) {
+  const [comments, setComments] = useState([]);
+  useEffect(() => {
+    fetchComments(w.id).then(setComments);
+  }, [w.id]);
   const who = w.user_id === me.id ? 'Ty' : names[w.user_id] || '?';
   const exercises = visibleExercises(w, me.id);
   const partial = !fullView(w, me.id);
@@ -87,6 +174,9 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
             <div className="mute small">Trening nieudostępniony{exercises.some((we) => we.shared_to_crew) ? ' (część ćwiczeń udostępniona)' : ''}</div>
           )}
           <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} me={me} />
+          {!partial && (
+            <Comments comments={comments} setComments={setComments} workoutId={w.id} ownerId={w.user_id} me={me} names={names} />
+          )}
         </div>
 
         {exercises.map((we) => (
@@ -95,18 +185,18 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
               <b>{we.exercises?.name || 'Ćwiczenie'}</b>
               <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} weId={we.id} me={me} compact />
             </div>
-            {we.note && <p className="note-view">{we.note}</p>}
-            {[...(we.sets || [])]
-              .sort((a, b) => a.set_number - b.set_number)
-              .map((s, i) => (
-                <div className="detail-set" key={i}>
-                  <span className={`setnum-mini ${s.is_warmup ? 'warm' : ''}`}>{s.is_warmup ? 'R' : s.set_number}</span>
-                  <span>
-                    {fmt(s.weight_kg)} kg × {s.reps}
-                    <span className="mute">{rpeLabel(s.rpe, me.effortMode)}</span>
-                  </span>
-                </div>
-              ))}
+            <ExerciseSets we={we} me={me} />
+            {(partial || we.shared_to_crew) && (
+            <Comments
+              comments={comments}
+              setComments={setComments}
+              workoutId={w.id}
+              weId={we.id}
+              ownerId={w.user_id}
+              me={me}
+              names={names}
+            />
+            )}
           </div>
         ))}
       </div>

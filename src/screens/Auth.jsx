@@ -43,7 +43,7 @@ export default function Auth() {
     <div className="content" style={{ paddingTop: 48 }}>
       <h1
         style={{
-          color: 'var(--lime)',
+          color: 'var(--accent-text)',
           fontFamily: 'var(--display)',
           fontWeight: 800,
           fontSize: 64,

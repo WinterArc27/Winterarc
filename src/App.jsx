@@ -7,6 +7,7 @@ import Exercises from './screens/Exercises';
 import Results from './screens/Results';
 import Crew from './screens/Crew';
 import Profile from './screens/Profile';
+import { applyTheme } from './theme';
 
 const DRAFT_KEY = 'silownia_draft_v1';
 
@@ -78,6 +79,11 @@ export default function App() {
     if (session?.user) loadProfile(session.user.id);
     else setProfile(null);
   }, [session?.user?.id]);
+
+  // motyw i kolor akcentu z profilu
+  useEffect(() => {
+    if (profile) applyTheme(profile.theme, profile.accent);
+  }, [profile?.theme, profile?.accent]);
 
   const setDraft = (d) => {
     setDraftState(d);

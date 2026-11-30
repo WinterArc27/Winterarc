@@ -72,6 +72,7 @@ function compute(workouts, now) {
 
 export default function Recovery({ me, refreshKey }) {
   const [rows, setRows] = useState(null);
+  const [all, setAll] = useState(false);
 
   useEffect(() => {
     const since = new Date(Date.now() - DAYS * 24 * 3600 * 1000).toISOString();
@@ -95,7 +96,9 @@ export default function Recovery({ me, refreshKey }) {
     .slice(0, 3)
     .map((r) => r.g);
 
-  const sorted = [...rows].sort((a, b) => (b.ratio === Infinity ? 1e9 : b.ratio) - (a.ratio === Infinity ? 1e9 : a.ratio));
+  // od najbardziej zmęczonej partii; na start widać 3, reszta po kliknięciu „Zobacz więcej”
+  const sorted = [...rows].sort((a, b) => (a.ratio === Infinity ? 1e9 : a.ratio) - (b.ratio === Infinity ? 1e9 : b.ratio));
+  const shown = all ? sorted : sorted.slice(0, 3);
 
   return (
     <div className="card">
@@ -111,7 +114,7 @@ export default function Recovery({ me, refreshKey }) {
         <p className="small" style={{ margin: '0 0 10px' }}>
           {ready.length ? (
             <>
-              Dziś najlepiej: <b style={{ color: 'var(--lime)' }}>{ready.join(', ')}</b>
+              Dziś najlepiej: <b style={{ color: 'var(--accent-text)' }}>{ready.join(', ')}</b>
             </>
           ) : (
             'Wszystkie partie jeszcze regenerują, dziś lżejszy dzień albo odpoczynek.'
@@ -120,7 +123,7 @@ export default function Recovery({ me, refreshKey }) {
       )}
 
       {trainedAny &&
-        sorted.map((r) => {
+        shown.map((r) => {
           const s = r.never ? 'ok' : status(r);
           const pct = r.never ? 100 : Math.min(100, Math.round(r.ratio * 100));
           return (
@@ -142,6 +145,12 @@ export default function Recovery({ me, refreshKey }) {
             </div>
           );
         })}
+
+      {trainedAny && sorted.length > 3 && (
+        <button className="btn small block" onClick={() => setAll(!all)} style={{ marginTop: 6 }} aria-expanded={all}>
+          {all ? 'Pokaż mniej' : `Zobacz więcej (${sorted.length - 3})`}
+        </button>
+      )}
 
       {trainedAny && (
         <p className="mute small" style={{ margin: '10px 0 0' }}>

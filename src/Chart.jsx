@@ -31,23 +31,23 @@ export default function Chart({ pts, unit = 'kg' }) {
     <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="Wykres progresu">
       {ticks.map((t, i) => (
         <g key={i}>
-          <line x1={P.l} x2={W - P.r} y1={sy(t)} y2={sy(t)} stroke="rgba(255,255,255,.12)" />
-          <text x={P.l - 6} y={sy(t) + 4} textAnchor="end" fontSize="10" fill="#9a9a9a">
+          <line x1={P.l} x2={W - P.r} y1={sy(t)} y2={sy(t)} style={{ stroke: 'var(--chart-grid)' }} />
+          <text x={P.l - 6} y={sy(t) + 4} textAnchor="end" fontSize="10" style={{ fill: 'var(--chart-text)' }}>
             {fmt(t, 0)}
           </text>
         </g>
       ))}
-      <path d={path} fill="none" stroke="#b6ff2e" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d={path} fill="none" style={{ stroke: 'var(--accent-text)' }} strokeWidth="2.5" strokeLinejoin="round" />
       {pts.map((p, i) => (
-        <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r="3.5" fill="#b6ff2e" />
+        <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r="3.5" style={{ fill: 'var(--accent-text)' }} />
       ))}
-      <text x={P.l} y={H - 6} fontSize="10" fill="#9a9a9a">
+      <text x={P.l} y={H - 6} fontSize="10" style={{ fill: 'var(--chart-text)' }}>
         {fmtDate(x0)}
       </text>
-      <text x={W - P.r} y={H - 6} textAnchor="end" fontSize="10" fill="#9a9a9a">
+      <text x={W - P.r} y={H - 6} textAnchor="end" fontSize="10" style={{ fill: 'var(--chart-text)' }}>
         {fmtDate(x1)}
       </text>
-      <text x={W - P.r} y={10} textAnchor="end" fontSize="10" fill="#9a9a9a">
+      <text x={W - P.r} y={10} textAnchor="end" fontSize="10" style={{ fill: 'var(--chart-text)' }}>
         {unit}
       </text>
     </svg>

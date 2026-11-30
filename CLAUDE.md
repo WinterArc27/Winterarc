@@ -26,10 +26,11 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 ## Co jest zrobione
 
 - Logowanie e-mail + hasło, rejestracja wymaga **kodu zaproszenia** (tabela `app_settings`, klucz `invite_code`), opcja Zapamiętaj mnie.
-- Zakładki: Start (wskaźnik regeneracji i ostatnie treningi z przyciskiem Powtórz), Wyniki (rekordy po partiach mięśni, ranking siły, wykresy progresu), Ćwiczenia, Ekipa (podzakładki: Aktywność z reakcjami, Tydzień, Kalendarz, Ja vs, Wyzwanie), Profil (imię, masa ciała, płeć, wybór RPE/RIR, kalendarz ekipy, lista osób). Na środku paska zielony przycisk treningu.
+- Zakładki: Start (wskaźnik regeneracji: 3 najbardziej zmęczone partie + „Zobacz więcej”; ostatnie treningi z przyciskiem Powtórz), Wyniki (rekordy po partiach mięśni, ranking siły, wykresy progresu), Ćwiczenia, Ekipa (podzakładki: Aktywność z reakcjami, Tydzień, Kalendarz, Ja vs, Wyzwanie), Profil (imię, masa ciała, płeć, wybór RPE/RIR, motyw i kolor akcentu, kalendarz ekipy, lista osób). Na środku paska zielony przycisk treningu.
 - Ekran treningu: notatka pod nazwą ćwiczenia (`workout_exercises.note`), menu ⋯ przy ćwiczeniu (udostępnij to ćwiczenie ekipie, usuń), serie z ptaszkiem, seria rozgrzewkowa (kliknięcie numeru), RPE albo RIR z listy, podpowiedzi z ostatniego razu (bez RPE), timer przerwy. Nad „Zakończ trening” pole „Udostępnij trening”.
 - Zapisane treningi można edytować i usuwać (Start → Edytuj / Usuń). Edycja idzie przez funkcję `replace_workout_sets` w bazie (jedna transakcja).
 - Udostępnianie: domyślnie trening jest nieudostępniony (`visibility = 'private'`). Odhaczenie „Udostępnij trening” daje wybór „Cała ekipa” albo „Wybrane osoby” z wyszukiwarką (`visibility` `crew`/`selected`, tabela `workout_shares`). Pojedyncze ćwiczenie można udostępnić ekipie przez ⋯ (`workout_exercises.shared_to_crew`): wtedy inni widzą w feedzie tylko te ćwiczenia. Udostępnione treningi są w feedzie Ekipy, można je otworzyć (ćwiczenia, serie, ciężary, czas) i dać reakcję 🔥/💪 pod treningiem lub ćwiczeniem (tabela `reactions`). Dostęp pilnuje funkcja `can_see_workout` w RLS.
+- Feed: udostępnione pojedyncze ćwiczenia są pokazane od razu w całości (serie, notatka), z reakcjami i komentarzami. Pełne treningi: podsumowanie, klik = szczegóły. Komentarze (tabela `comments`, te same zasady co reakcje; usuwa autor albo właściciel treningu).
 - Na razie „ekipa” = wszyscy w aplikacji. W przyszłości mają być różne ekipy: wtedy `visibility = 'crew'` trzeba zamienić na konkretną ekipę.
 - Liczby (rankingi, kalendarz, ranking tygodnia, serie tygodni, wyzwanie) liczą wszystkie treningi, także nieudostępnione.
 - Profil osoby (klik w imię): seria tygodni, kalendarz, jej udostępnione treningi.
@@ -48,7 +49,8 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 
 ## Wygląd
 
-- Czarne tło, limonkowy akcent `#b6ff2e`, czcionki Barlow Condensed (nagłówki, liczby) i Barlow.
+- Domyślnie czarne tło, limonkowy akcent `#b6ff2e`, czcionki Barlow Condensed (nagłówki, liczby) i Barlow.
+- Motyw ciemny/jasny/jak urządzenie i dowolny kolor akcentu (`profiles.theme`, `profiles.accent`, `src/theme.js`). Kolory w CSS tylko przez zmienne (`--lime` tło akcentu, `--accent-text` tekst w akcencie, `--on-accent` tekst na akcencie, `--fill*`, `--nav-bg`, `--menu-bg`), bez sztywnych kolorów, żeby działały oba motywy.
 - Duże pola do wpisywania serii, obsługa jedną ręką na siłowni.
 - Tło ze zdjęciem na ekranach Start, Wyniki i Trening: pliki `public/bg/start.jpg`, `wyniki.jpg`, `trening.jpg` (właściciel jeszcze ich nie wgrał, bez nich tło jest czarne).
 - Animacje tylko jako odpowiedź na działanie użytkownika, z poszanowaniem `prefers-reduced-motion`.

@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
 import { fmt, fmtDateLong, rpeLabel, sexFactor } from '../lib';
 import Chart from '../Chart';
-import { canSee, fullView, visibleExercises, visibleVolume, weekStart, addDays, weekTable, weekStreak, monthChallenge, challengeTable, fetchReactions } from '../socialData';
-import { Reactions, WorkoutDetail, Calendar, DayList, PersonView } from '../SocialUI';
+import { canSee, fullView, visibleExercises, visibleVolume, weekStart, addDays, weekTable, weekStreak, monthChallenge, challengeTable, fetchReactions, fetchComments } from '../socialData';
+import { Reactions, Comments, ExerciseSets, WorkoutDetail, Calendar, DayList, PersonView } from '../SocialUI';
 
 // Ekipa: feed z reakcjami, tydzień, kalendarz, porównanie i wyzwanie miesiąca.
 export default function Crew({ me }) {
   const [data, setData] = useState(null);
   const [reactions, setReactions] = useState([]);
+  const [comments, setComments] = useState([]);
   const [view, setView] = useState('feed');
   const [open, setOpen] = useState(null); // trening do podglądu
   const [person, setPerson] = useState(null); // id osoby do podglądu
@@ -16,6 +17,7 @@ export default function Crew({ me }) {
   useEffect(() => {
     fetchAll().then(setData);
     fetchReactions().then(setReactions);
+    fetchComments().then(setComments);
   }, []);
 
   if (!data) return <p className="mute">Ładuję…</p>;
@@ -67,7 +69,9 @@ export default function Crew({ me }) {
         ))}
       </div>
 
-      {view === 'feed' && <Feed data={data} {...shared} onOpen={setOpen} onPerson={setPerson} />}
+      {view === 'feed' && (
+        <Feed data={data} {...shared} comments={comments} setComments={setComments} onOpen={setOpen} onPerson={setPerson} />
+      )}
       {view === 'tydzien' && <Week data={data} me={me} onPerson={setPerson} />}
       {view === 'kalendarz' && <CrewCalendar data={data} me={me} names={names} onOpen={setOpen} />}
       {view === 'vs' && <Versus data={data} me={me} />}
@@ -77,7 +81,7 @@ export default function Crew({ me }) {
 }
 
 // ---------- feed: udostępnione treningi z reakcjami ----------
-function Feed({ data, me, names, reactions, setReactions, onOpen, onPerson }) {
+function Feed({ data, me, names, reactions, setReactions, comments, setComments, onOpen, onPerson }) {
   // rekordy: najlepszy szacowany max danej osoby w danym ćwiczeniu do tej pory
   const prsByWorkout = useMemo(() => {
     const best = {};
@@ -91,57 +95,90 @@ function Feed({ data, me, names, reactions, setReactions, onOpen, onPerson }) {
     return out;
   }, [data]);
 
-  const feed = [...data.workouts].reverse().filter((w) => canSee(w, me.id)).slice(0, 30);
+  // feed = to, co jest udostępnione; własny nieudostępniony trening bez udostępnionych ćwiczeń tu nie trafia
+  const inFeed = (w) =>
+    canSee(w, me.id) &&
+    !(w.user_id === me.id && w.visibility === 'private' && !(w.workout_exercises || []).some((we) => we.shared_to_crew));
+  const feed = [...data.workouts].reverse().filter(inFeed).slice(0, 30);
   if (!feed.length) return <p className="mute">Nikt jeszcze nic nie udostępnił. Pierwszy trening wpada tutaj.</p>;
 
   return feed.map((w) => {
-    const vis = visibleExercises(w, me.id);
     const partial = !fullView(w, me.id);
+    // „post z ćwiczeniem”: trening nieudostępniony, ale z ćwiczeniami udostępnionymi przez ⋯.
+    // Pokazujemy od razu całe ćwiczenie (serie, notatka), z reakcjami i komentarzami, bez wchodzenia.
+    const exercisePost = partial || (w.user_id === me.id && w.visibility === 'private');
+    const vis = visibleExercises(w, me.id).filter((we) => !exercisePost || we.shared_to_crew);
     const exNames = vis.map((we) => we.exercises?.name).filter(Boolean);
     const visIds = new Set(vis.map((we) => we.exercise_id));
     const prs = (prsByWorkout[w.id] || []).filter((s) => visIds.has(s.exercise_id));
-    return (
-      <div
-        className={`card tap ${w.user_id === me.id ? 'hot' : ''}`}
-        key={w.id}
-        onClick={() => onOpen(w)}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => e.key === 'Enter' && onOpen(w)}
-      >
-        <div className="row between">
-          {w.user_id === me.id ? (
-            <b>Ty</b>
-          ) : (
-            <button
-              className="linklike"
-              onClick={(e) => {
-                e.stopPropagation();
-                onPerson(w.user_id);
-              }}
-            >
-              <b>{names[w.user_id] || '?'}</b>
-            </button>
-          )}
-          <span className="mute small">{fmtDateLong(w.started_at)}</span>
-        </div>
-        <div className="mute small" style={{ margin: '4px 0' }}>
-          {exNames.slice(0, 4).join(', ')}
-          {exNames.length > 4 ? ` +${exNames.length - 4}` : ''}
-        </div>
-        <div className="mute small">
-          {w.duration_min && !partial ? `${w.duration_min} min · ` : ''}objętość {fmt(visibleVolume(w, me.id), 0)} kg
-          {partial ? ' · udostępnione ćwiczenie' : w.visibility === 'selected' ? ' · dla wybranych' : ''}
-          {w.user_id === me.id && w.visibility === 'private' ? ' · tylko część udostępniona' : ''}
-        </div>
-        {prs.map((s, i) => (
-          <div key={i} className="small" style={{ marginTop: 6 }}>
-            <span className="badge">REKORD</span>
-            {s.name}: {fmt(s.best.w)} kg × {s.best.r}
-            {rpeLabel(s.best.rpe, me.effortMode)}
+    const cProps = { comments, setComments, ownerId: w.user_id, me, names, limit: 2 };
+
+    const head = (
+      <div className="row between">
+        {w.user_id === me.id ? (
+          <b>Ty</b>
+        ) : (
+          <button
+            className="linklike"
+            onClick={(e) => {
+              e.stopPropagation();
+              onPerson(w.user_id);
+            }}
+          >
+            <b>{names[w.user_id] || '?'}</b>
+          </button>
+        )}
+        <span className="mute small">{fmtDateLong(w.started_at)}</span>
+      </div>
+    );
+
+    if (exercisePost) {
+      return (
+        <div className={`card ${w.user_id === me.id ? 'hot' : ''}`} key={w.id}>
+          {head}
+          <div className="mute small" style={{ marginTop: 2 }}>
+            {vis.length === 1 ? 'udostępnione ćwiczenie' : `udostępnione ćwiczenia (${vis.length})`}
           </div>
-        ))}
+          {vis.map((we) => {
+            const pr = prs.find((s) => s.exercise_id === we.exercise_id);
+            return (
+              <div className="feed-ex" key={we.id}>
+                <div className="row between">
+                  <b>{we.exercises?.name || 'Ćwiczenie'}</b>
+                  {pr && <span className="badge">REKORD</span>}
+                </div>
+                <ExerciseSets we={we} me={me} />
+                <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} weId={we.id} me={me} />
+                <Comments {...cProps} workoutId={w.id} weId={we.id} />
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    return (
+      <div className={`card ${w.user_id === me.id ? 'hot' : ''}`} key={w.id}>
+        <div className="tap" onClick={() => onOpen(w)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(w)}>
+          {head}
+          <div className="mute small" style={{ margin: '4px 0' }}>
+            {exNames.slice(0, 4).join(', ')}
+            {exNames.length > 4 ? ` +${exNames.length - 4}` : ''}
+          </div>
+          <div className="mute small">
+            {w.duration_min ? `${w.duration_min} min · ` : ''}objętość {fmt(visibleVolume(w, me.id), 0)} kg
+            {w.visibility === 'selected' ? ' · dla wybranych' : ''} · <span className="open-hint">szczegóły ›</span>
+          </div>
+          {prs.map((s, i) => (
+            <div key={i} className="small" style={{ marginTop: 6 }}>
+              <span className="badge">REKORD</span>
+              {s.name}: {fmt(s.best.w)} kg × {s.best.r}
+              {rpeLabel(s.best.rpe, me.effortMode)}
+            </div>
+          ))}
+        </div>
         <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} me={me} />
+        <Comments {...cProps} workoutId={w.id} />
       </div>
     );
   });

@@ -164,3 +164,27 @@ export async function saveSharing(workoutId, visibility, userIds) {
   }
   return null;
 }
+
+// ---------- komentarze ----------
+const C_FIELDS = 'id,workout_id,workout_exercise_id,user_id,body,created_at';
+
+export async function fetchComments(workoutId = null) {
+  let q = supabase.from('comments').select(C_FIELDS).order('created_at');
+  if (workoutId) q = q.eq('workout_id', workoutId);
+  const { data } = await q;
+  return data || [];
+}
+
+export async function addComment({ workoutId, weId = null, meId, body }) {
+  const { data, error } = await supabase
+    .from('comments')
+    .insert({ workout_id: workoutId, workout_exercise_id: weId, user_id: meId, body: body.trim() })
+    .select(C_FIELDS)
+    .single();
+  return { data, error };
+}
+
+export async function deleteComment(id) {
+  const { error } = await supabase.from('comments').delete().eq('id', id);
+  return error;
+}

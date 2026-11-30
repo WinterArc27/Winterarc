@@ -111,4 +111,12 @@ export const EN2 = {
   'Domyślnie 1:1 (jedna linka).': 'Default 1:1 (single cable).',
   'Układ N:1 mówi, ile razy linka przechodzi przez bloczki. W polu kg zawsze wpisujesz ciężar ze stosu, a na uchwycie jest idealnie N razy mniej: przy 20 kg na stosie 1:1 = 20 kgf, 2:1 = 10 kgf, 3:1 = 6,67 kgf, 4:1 = 5 kgf (bez strat na tarciu). Aplikacja dzieli przez ten układ tylko ciężar tego ćwiczenia, do rekordów, wykresów, objętości i ludzika.':
     'An N:1 setup tells how many times the cable runs through the pulleys. In the kg field always enter the stack weight; the handle gets ideally N times less: with 20 kg on the stack 1:1 = 20 kgf, 2:1 = 10 kgf, 3:1 = 6.67 kgf, 4:1 = 5 kgf (no friction losses). The app divides only this exercise’s weight by the setup, for records, charts, volume and the body figure.',
+  Trójbój: 'Powerlifting total',
+  'Ogólna siła': 'Overall strength',
+  'Wynik 0–100 z ludzika': 'Body figure score 0–100',
+  '{lift} ÷ masa ciała': '{lift} ÷ body weight',
+  'Średni wynik 0–100 ze wszystkich partii mięśni, liczony tak samo jak ludzik: najlepszy szacowany max w każdej partii względem masy ciała, z wyrównaniem płci; wyciąg liczy się jako 50%, a maszyna jako 70% ciężaru (po układzie bloczków). Strzałka porównuje z wynikiem sprzed 30 dni.':
+    'Average 0–100 score across all muscle groups, calculated like the body figure: best estimated max in each group relative to body weight, with the sex adjustment; cables count as 50% and machines as 70% of the weight (after the pulley ratio). The arrow compares with the score from 30 days ago.',
+  'Szacowany max z tego boju podzielony przez masę ciała, z zapasem powtórzeń (RIR) i wyrównaniem płci jak w trójboju. Strzałka porównuje z wynikiem sprzed 30 dni.':
+    'Estimated max for this lift divided by body weight, with reps in reserve (RIR) and the sex adjustment as in the total. The arrow compares with the result from 30 days ago.',
 };

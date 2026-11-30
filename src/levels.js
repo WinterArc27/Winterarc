@@ -12,20 +12,21 @@ export const LEVELS = [
 
 // Progi: najlepszy szacowany max w partii ÷ masa ciała, od którego zaczyna się
 // kolejny poziom (Średniozaawansowany, Zaawansowany, Pro, Bóg).
-// Oparte na typowych normach siły dla głównego ćwiczenia partii; to orientacyjne wartości.
+// Ustalone przez właściciela dla klatki (wyciskanie leżąc): Pro od 1,7, Bóg od 2,0; pozostałe partie
+// przeskalowane w tej samej proporcji co klatka (Średnio ×1,33, Zaaw. ×1,35, Pro ×1,36, Bóg ×1,25). Orientacyjne.
 // Wyniki kobiet są przed porównaniem mnożone przez wyrównanie płci (sexFactor).
 export const THRESHOLDS = {
-  Klatka: [0.75, 1.0, 1.25, 1.6], // wyciskanie leżąc
-  Plecy: [1.25, 1.75, 2.25, 2.75], // martwy ciąg
-  Barki: [0.45, 0.65, 0.85, 1.05], // wyciskanie żołnierskie
-  Biceps: [0.3, 0.45, 0.6, 0.75], // uginanie ze sztangą
-  Triceps: [0.6, 0.85, 1.1, 1.35], // wyciskanie wąsko / dipy z obciążeniem
-  Przedramiona: [0.25, 0.4, 0.55, 0.7],
-  Brzuch: [0.2, 0.35, 0.5, 0.7], // ćwiczenia z obciążeniem
-  Czworogłowe: [1.0, 1.4, 1.8, 2.3], // przysiad
-  'Dwugłowe uda': [0.9, 1.3, 1.7, 2.1], // martwy rumuński
-  Pośladki: [1.0, 1.5, 2.0, 2.6], // hip thrust
-  Łydki: [0.8, 1.2, 1.6, 2.0],
+  Klatka: [1, 1.35, 1.7, 2], // wyciskanie leżąc
+  Plecy: [1.67, 2.36, 3.06, 3.44], // martwy ciąg
+  Barki: [0.6, 0.88, 1.16, 1.31], // wyciskanie żołnierskie
+  Biceps: [0.4, 0.61, 0.82, 0.94], // uginanie ze sztangą
+  Triceps: [0.8, 1.15, 1.5, 1.69], // wyciskanie wąsko / dipy z obciążeniem
+  Przedramiona: [0.33, 0.54, 0.75, 0.88],
+  Brzuch: [0.27, 0.47, 0.68, 0.88], // ćwiczenia z obciążeniem
+  Czworogłowe: [1.33, 1.89, 2.45, 2.88], // przysiad
+  'Dwugłowe uda': [1.2, 1.76, 2.31, 2.62], // martwy rumuński
+  Pośladki: [1.33, 2.03, 2.72, 3.25], // hip thrust
+  Łydki: [1.07, 1.62, 2.18, 2.5],
 };
 
 // Ludzik i wynik 0–100 (decyzja właściciela): wyciąg liczy się jako 50% ciężaru, maszyna jako 70%,

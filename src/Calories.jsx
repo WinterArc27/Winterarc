@@ -8,7 +8,7 @@ import Info from './Info';
 // (kroki × masa × 0,0005 kcal; bez danych 5000 kroków) + treningi × 0,3, a całość ÷ 0,9 (trawienie ok. 10%).
 // Treningi × 0,3: kompensacja do 70% (spadek BMR i NEAT, lepsza ekonomia ruchu; przegląd Pontzer i Trexler 2026),
 // czyli tylko ok. 30% teoretycznie spalonych kalorii z treningu zostaje.
-// Trening siłowy: (MET 5 − 1) × masa × godziny; cardio: kcal z serii, a bez nich (MET 8 − 1) × masa × godziny.
+// Trening siłowy: (MET 5 − 1) × masa × godziny (czas ≥ 2,5 min na serię roboczą); cardio: kcal z serii, a bez nich (MET 8 − 1) × masa × godziny.
 const DAYS = 14;
 const KEEP = 0.3;
 
@@ -23,7 +23,7 @@ export default function Calories({ me, profile }) {
       supabase.from('health_daily').select('day,steps').eq('user_id', me.id).gte('day', day),
       supabase
         .from('workouts')
-        .select('duration_min,workout_exercises(exercises(muscle_group),sets(duration_sec,kcal))')
+        .select('duration_min,workout_exercises(exercises(muscle_group),sets(duration_sec,kcal,is_warmup))')
         .eq('user_id', me.id)
         .gte('started_at', from.toISOString()),
     ]).then(([h, w]) => setData({ health: h.data || [], workouts: w.data || [] }));
@@ -49,13 +49,19 @@ export default function Calories({ me, profile }) {
   let train = 0;
   for (const w of data.workouts) {
     let cardioMin = 0;
+    let liftSets = 0;
     for (const we of w.workout_exercises || [])
       for (const s of we.sets || []) {
-        if (s.duration_sec == null) continue;
+        if (s.duration_sec == null) {
+          if (!s.is_warmup) liftSets += 1;
+          continue;
+        }
         cardioMin += s.duration_sec / 60;
         train += s.kcal != null ? s.kcal : (8 - 1) * kg * (s.duration_sec / 3600);
       }
-    const strengthMin = Math.max(0, (w.duration_min || 0) - cardioMin);
+    // czas siłowy: zapisany czas treningu, ale nie mniej niż 2,5 min na serię roboczą (z przerwą),
+    // bo trening wpisany po fakcie ma czas ok. 1 min
+    const strengthMin = Math.max((w.duration_min || 0) - cardioMin, liftSets * 2.5);
     train += (5 - 1) * kg * (strengthMin / 60);
   }
   const trainDay = (train / DAYS) * KEEP;

@@ -10,6 +10,7 @@ import { confirmDialog } from '../Confirm';
 import Avatar, { squareJpeg } from '../Avatar';
 import { useI18n } from '../i18n';
 import HealthLink from '../HealthLink';
+import Calories from '../Calories';
 
 // pole do wpisania własnego koloru HEX (np. #b6ff2e); zapisuje dopiero poprawny kod
 function HexInput({ value, onChange }) {
@@ -45,6 +46,8 @@ export default function Profile({ me, profile, onSaved }) {
   }
   const [name, setName] = useState('');
   const [weight, setWeight] = useState('');
+  const [height, setHeight] = useState(''); // wzrost (cm), do kalorii
+  const [born, setBorn] = useState(''); // rok urodzenia, do kalorii
   const [mode, setMode] = useState('rpe');
   const [sex, setSex] = useState('');
   const [effortInput, setEffortInput] = useState('select');
@@ -117,6 +120,8 @@ export default function Profile({ me, profile, onSaved }) {
     loaded.current = true;
     setName(profile.name || '');
     setWeight(profile.body_weight_kg ? String(profile.body_weight_kg).replace('.', ',') : '');
+    setHeight(profile.height_cm ? String(profile.height_cm) : '');
+    setBorn(profile.birth_year ? String(profile.birth_year) : '');
     setMode(profile.effort_mode || 'rpe');
     setSex(profile.sex || '');
     setEffortInput(profile.effort_input || 'select');
@@ -142,6 +147,12 @@ export default function Profile({ me, profile, onSaved }) {
       accent: accent.toLowerCase() === DEFAULT_ACCENT ? null : accent.toLowerCase(),
     };
     if (name.trim()) patch.name = name.trim(); // puste imię się nie zapisuje
+    const h = Math.round(parseNum(height));
+    if (height.trim() === '') patch.height_cm = null;
+    else if (h >= 100 && h <= 250) patch.height_cm = h;
+    const y = Math.round(parseNum(born));
+    if (born.trim() === '') patch.birth_year = null;
+    else if (y >= 1920 && y <= 2020) patch.birth_year = y;
     if (weight.trim() === '') patch.body_weight_kg = null;
     else if (kg >= 20 && kg <= 400) patch.body_weight_kg = kg; // niedokończona liczba (np. „8”) czeka
     const same = Object.entries(patch).every(([k, v]) =>
@@ -151,7 +162,7 @@ export default function Profile({ me, profile, onSaved }) {
     const t = setTimeout(() => save(patch), 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, weight, mode, sex, effortInput, showRest, suggest, plateau, theme, accent]);
+  }, [name, weight, height, born, mode, sex, effortInput, showRest, suggest, plateau, theme, accent]);
 
   async function save(patch) {
     setMsg('');
@@ -239,6 +250,17 @@ export default function Profile({ me, profile, onSaved }) {
         <p className="mute small" style={{ marginTop: 0 }}>
           {tr('Twoja waga nie jest nigdzie wyświetlana innym, służy tylko do wyliczenia rankingu.')}
         </p>
+        <div className="row" style={{ gap: 10 }}>
+          <label className="field" style={{ flex: 1 }}>
+            {tr('Wzrost (cm)')}
+            <input inputMode="numeric" value={height} onChange={(e) => setHeight(e.target.value)} placeholder={tr('np. 180')} />
+          </label>
+          <label className="field" style={{ flex: 1 }}>
+            {tr('Rok urodzenia')}
+            <input inputMode="numeric" value={born} onChange={(e) => setBorn(e.target.value)} placeholder={tr('np. 1998')} />
+          </label>
+        </div>
+        <Calories me={me} profile={profile} />
         <div className="field">
           {tr('Płeć (do wyrównania rankingów)')}
           <div className="tabs" style={{ marginTop: 6 }}>

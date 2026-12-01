@@ -2656,3 +2656,24 @@ body:has(.modal) .content {
   grid-template-columns: 30px 1fr 1fr 1fr 1fr 44px 22px;
   gap: 6px;
 }
+
+/* zero kaloryczne (Profil) */
+.kcal-box {
+  margin: 4px 0 6px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+
+.kcal-total {
+  font-family: var(--display);
+  font-size: 24px;
+  color: var(--accent-text);
+}
+
+.kcal-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 6px 0 4px;
+}

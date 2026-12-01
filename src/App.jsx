@@ -173,6 +173,7 @@ export default function App() {
     showRest: profile?.show_rest !== false,
     suggest: profile?.suggest_weight !== false,
     plateau: profile?.plateau_alert !== false,
+    cardioGoal: profile?.cardio_goal_min || null,
   };
 
   return (

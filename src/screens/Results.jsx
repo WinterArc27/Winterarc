@@ -10,6 +10,7 @@ import Info from '../Info';
 import Chart from '../Chart';
 import { Calendar } from '../SocialUI';
 import Spark from '../Spark';
+import CardioProgress from '../CardioProgress';
 import { useI18n } from '../i18n';
 import { LEVELS, groupLevels, progressScore, levelOfScore } from '../levels';
 
@@ -266,7 +267,10 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
       {tab === 'waga' && isMe ? (
         <WeightLog me={me} weights={weights} reload={loadWeights} onProfileSaved={onProfileSaved} />
       ) : (
-        <ExerciseProgress key={uid} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} />
+        <>
+          <ExerciseProgress key={uid} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} />
+          <CardioProgress workouts={workouts} uid={uid} goal={isMe ? me.cardioGoal : null} />
+        </>
       )}
     </>
   );

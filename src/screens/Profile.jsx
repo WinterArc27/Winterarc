@@ -52,6 +52,7 @@ export default function Profile({ me, profile, onSaved }) {
   const [showRest, setShowRest] = useState(true); // czy pokazywać odliczanie przerwy w treningu
   const [suggest, setSuggest] = useState(true); // podpowiedź ciężaru na dziś
   const [plateau, setPlateau] = useState(true); // znacznik „stoi w miejscu”
+  const [cardioGoal, setCardioGoal] = useState(''); // tygodniowy cel minut cardio ('' = wyłączony)
   const [theme, setTheme] = useState(profile?.theme || 'dark');
   const [accent, setAccent] = useState(profile?.accent || DEFAULT_ACCENT);
   const [wheel, setWheel] = useState(false);
@@ -126,6 +127,7 @@ export default function Profile({ me, profile, onSaved }) {
     setShowRest(profile.show_rest !== false);
     setSuggest(profile.suggest_weight !== false);
     setPlateau(profile.plateau_alert !== false);
+    setCardioGoal(profile.cardio_goal_min ? String(profile.cardio_goal_min) : '');
     setTheme(profile.theme || 'dark');
     setAccent(profile.accent || DEFAULT_ACCENT);
   }, [profile]);
@@ -145,6 +147,9 @@ export default function Profile({ me, profile, onSaved }) {
       accent: accent.toLowerCase() === DEFAULT_ACCENT ? null : accent.toLowerCase(),
     };
     if (name.trim()) patch.name = name.trim(); // puste imię się nie zapisuje
+    const cg = Math.round(parseNum(cardioGoal));
+    if (cardioGoal === '') patch.cardio_goal_min = null;
+    else if (cg >= 10 && cg <= 2000) patch.cardio_goal_min = cg;
     const h = Math.round(parseNum(height));
     if (height.trim() === '') patch.height_cm = null;
     else if (h >= 100 && h <= 250) patch.height_cm = h;
@@ -160,7 +165,7 @@ export default function Profile({ me, profile, onSaved }) {
     const t = setTimeout(() => save(patch), 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, weight, height, born, mode, sex, effortInput, showRest, suggest, plateau, theme, accent]);
+  }, [name, weight, height, born, cardioGoal, mode, sex, effortInput, showRest, suggest, plateau, theme, accent]);
 
   async function save(patch) {
     setMsg('');
@@ -340,6 +345,24 @@ export default function Profile({ me, profile, onSaved }) {
             <span className="mute small">{tr(hint)}</span>
           </div>
         ))}
+        <div className="field" style={{ margin: '14px 0 0' }}>
+          {tr('Tygodniowy cel cardio')}
+          <div className="tabs" style={{ marginTop: 6 }}>
+            <button type="button" className={`chip ${cardioGoal ? 'on' : ''}`} onClick={() => setCardioGoal(cardioGoal || '150')}>
+              {tr('Włączone')}
+            </button>
+            <button type="button" className={`chip ${!cardioGoal ? 'on' : ''}`} onClick={() => setCardioGoal('')}>
+              {tr('Wyłączone')}
+            </button>
+          </div>
+          {cardioGoal !== '' && (
+            <label className="row" style={{ gap: 8, marginTop: 8 }}>
+              <input inputMode="numeric" value={cardioGoal} onChange={(e) => setCardioGoal(e.target.value.replace(/\D/g, '') || '0')} style={{ width: 90 }} aria-label={tr('Minut tygodniowo')} />
+              <span className="mute small">{tr('min tygodniowo (WHO zaleca 150)')}</span>
+            </label>
+          )}
+          <span className="mute small">{tr('Pasek postępu minut cardio w Wyniki → Progres.')}</span>
+        </div>
         </div>
 
         <div className="section-title">{tr('Wygląd')}</div>

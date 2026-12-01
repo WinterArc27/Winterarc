@@ -14,8 +14,8 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 2. Nigdy nie commituj `.env` ani kluczy `secret` / `service_role`. W aplikacji jest tylko klucz publishable (w `netlify.toml`, publiczny z założenia).
 3. Zmiany bazy = **nowy plik w `sql/`** (`vNN_opis.sql`, kolejny numer), bezpieczny do ponownego uruchomienia. Każda nowa tabela ma RLS i polityki.
 4. Nie usuwaj ani nie przepisuj danych użytkowników bez wyraźnej zgody właściciela.
-6. Folder `archiwum/` to kod odłożony na później: nie usuwać.
 5. Sandbox zwykle nie ma sieci (`npm install`/`npm run build` nie działają). Sprawdzaj `bash tools/check.sh` i wynik budowania w Netlify.
+6. Folder `archiwum/` to kod odłożony na później: nie usuwać.
 
 ## Jak robić zmiany (najkrótsza droga)
 

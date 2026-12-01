@@ -124,6 +124,17 @@ export default function Summary({ me, workoutId, onClose }) {
         </div>
         {view.w.name && <div className="wo-title">{view.w.name}</div>}
         <div className="mute small">{fmtDateLong(view.w.started_at)}</div>
+        {view.scoreAfter !== null && (
+          <div className="sum-body big">
+            <b
+              className="lvl-tag"
+              style={view.lvAfter >= 0 ? { background: LEVELS[view.lvAfter].color, color: LEVELS[view.lvAfter].ink } : {}}
+            >
+              {view.lvAfter >= 0 ? t(LEVELS[view.lvAfter].name) : ''} · {view.scoreAfter}/100
+            </b>
+            {dBody !== null && <Delta d={dBody} />}
+          </div>
+        )}
         <div className="detail-stats">
           <div>
             <div className="stat">{view.w.duration_min || '–'}</div>
@@ -142,24 +153,12 @@ export default function Summary({ me, workoutId, onClose }) {
             <div className="mute small">{t('kg objętości')}</div>
           </div>
         </div>
-        {view.scoreAfter !== null && (
-          <div className="sum-body">
-            <span className="mute small">{t('Sylwetka')}</span>
-            <b
-              className="lvl-tag"
-              style={view.lvAfter >= 0 ? { background: LEVELS[view.lvAfter].color, color: LEVELS[view.lvAfter].ink } : {}}
-            >
-              {view.lvAfter >= 0 ? t(LEVELS[view.lvAfter].name) : ''} · {view.scoreAfter}/100
-            </b>
-            {dBody !== null && <Delta d={dBody} />}
-          </div>
-        )}
       </div>
 
       <div className="section-title">{t('Wynik')}</div>
       {view.rows.map((r) =>
         r.cardio ? (
-          <div className="card sum-row" key={r.we.id}>
+          <div className={`card sum-row ${r.d > 0 ? 'sum-up' : r.d < 0 ? 'sum-down' : ''}`} key={r.we.id}>
             <div style={{ minWidth: 0 }}>
               <b>{exLabel(r.we.exercises) || r.name}</b>
               <div className="mute small">
@@ -178,7 +177,7 @@ export default function Summary({ me, workoutId, onClose }) {
             </div>
           </div>
         ) : (
-        <div className="card sum-row" key={r.we.id}>
+        <div className={`card sum-row ${r.d > 0 ? 'sum-up' : r.d < 0 ? 'sum-down' : ''}`} key={r.we.id}>
           <div style={{ minWidth: 0 }}>
             <b>{exLabel(r.we.exercises) || r.name}</b>
             <div className="mute small">

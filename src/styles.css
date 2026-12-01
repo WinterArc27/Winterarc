@@ -2881,6 +2881,39 @@ body:has(.modal) .content {
   cursor: pointer;
 }
 
-.sum-score .delta.up {
+.sum-body.big {
+  align-items: center;
+  margin: 10px 0 4px;
+  gap: 10px;
+}
+.sum-body.big .lvl-tag {
+  font-size: 18px;
+  padding: 6px 14px;
+}
+.sum-body.big .delta {
+  font-size: 30px;
+  line-height: 1;
+}
+.sum-body .delta.up {
   color: var(--done);
+}
+.sum-body .delta.down {
+  color: var(--danger);
+}
+.sum-body .delta.mute {
+  color: var(--mute);
+}
+.sum-row.sum-up {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--done) 40%, transparent), color-mix(in srgb, var(--done) 12%, transparent));
+  border-color: var(--done);
+}
+.sum-row.sum-down {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--danger) 40%, transparent), color-mix(in srgb, var(--danger) 12%, transparent));
+  border-color: var(--danger);
+}
+.sum-row.sum-up .delta,
+.sum-row.sum-down .delta,
+.sum-row.sum-up .sum-small,
+.sum-row.sum-down .sum-small {
+  color: var(--text);
 }

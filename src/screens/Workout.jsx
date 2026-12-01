@@ -8,7 +8,7 @@ import { confirmDialog } from '../Confirm';
 import { saveSharing, uploadPhoto } from '../socialData';
 import { fitJpeg } from '../Avatar';
 import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight } from '../lib';
-import { useI18n } from '../i18n';
+import { useI18n, exLabel } from '../i18n';
 
 const pad = (n) => String(n).padStart(2, '0');
 const mmss = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
@@ -342,17 +342,13 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       return;
     }
 
-    if (!editing) {
-      // serie wypełnione, ale bez ptaszka, mogą być tylko podpowiedzią z ostatniego treningu
-      const filled = valid.flatMap((it) => it.sets);
-      const unticked = filled.filter((s) => !s.done).length;
-      if (unticked > 0) {
-        const text =
-          unticked === filled.length
-            ? t('Żadna seria nie jest odhaczona. Zapisać wszystkie wypełnione serie?')
-            : t('{n} wypełnionych serii nie ma ptaszka. Zapisać je też?', { n: unticked });
-        if (!(await confirmDialog(text, { ok: t('Zapisz') }))) return;
-      }
+    // nieuzupełnione serie (bez powtórzeń / czasu) — zwróć uwagę; wypełnione bez ptaszka liczą się jak odhaczone
+    const missing = items.flatMap((it) =>
+      it.sets.map((st, n) => (filledSet(it, st) ? null : `${exLabel(it.exercise) || it.exercise?.name} (${t('seria')} ${n + 1})`)).filter(Boolean)
+    );
+    if (missing.length) {
+      const list = missing.slice(0, 4).join(', ') + (missing.length > 4 ? '…' : '');
+      if (!(await confirmDialog(t('Nieuzupełnione serie: {list}. Zapisać bez nich?', { list }), { ok: t('Zapisz') }))) return;
     }
 
     if (share.on && share.visibility === 'selected' && share.users.length === 0) {

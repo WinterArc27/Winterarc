@@ -258,7 +258,7 @@ function Ranking({ sess, workouts, profiles, me }) {
         else trend = <span className="down small">▼ {deltaTxt(delta)}</span>;
 
         return (
-          <div className={`card ${r.p.id === me.id ? 'hot' : ''}`} key={r.p.id}>
+          <div className={`card ${r.p.id === me.id ? 'hot' : ''} ${i < 3 ? `rank-${i + 1}` : ''}`} key={r.p.id}>
             <div className="row">
               <span className="rank-num">{i + 1}</span>
               <Avatar profile={r.p} size={34} />

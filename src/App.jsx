@@ -95,6 +95,7 @@ export default function App() {
   const [profile, setProfile] = useState(null);
   const [streak, setStreak] = useState(null); // tygodnie z rzędu z treningiem (płomyk na Start)
   const { t, setLang } = useI18n();
+  const [crewNew, setCrewNew] = useState(false);
   const [tab, setTabState] = useState('start');
   const [draft, setDraftState] = useState(loadDraft);
   const [summary, setSummary] = useState(null); // id zapisanego treningu do podsumowania
@@ -133,6 +134,31 @@ export default function App() {
   };
 
   // wyjście z ekranu treningu: nietknięty trening znika
+  // czerwona kropka przy Ekipie: nowy trening innej osoby albo komentarz od ostatniej wizyty w Ekipie
+  useEffect(() => {
+    const uid = session?.user?.id;
+    if (!uid) return;
+    const key = 'silownia_crew_seen_' + uid;
+    if (tab === 'ekipa') {
+      try { localStorage.setItem(key, new Date().toISOString()); } catch {}
+      setCrewNew(false);
+      return;
+    }
+    let seen = null;
+    try { seen = localStorage.getItem(key); } catch {}
+    if (!seen) {
+      try { localStorage.setItem(key, new Date().toISOString()); } catch {}
+      return;
+    }
+    let off = false;
+    const now = new Date().toISOString();
+    Promise.all([
+      supabase.from('workouts').select('id').neq('user_id', uid).neq('visibility', 'private').gt('started_at', seen).lte('started_at', now).limit(1),
+      supabase.from('comments').select('id').neq('user_id', uid).gt('created_at', seen).limit(1),
+    ]).then(([a, b]) => !off && setCrewNew(!!(a.data?.length || b.data?.length)));
+    return () => { off = true; };
+  }, [tab, session]);
+
   const setTab = (t) => {
     if (t !== 'trening' && draft && isPristine(draft)) setDraft(null);
     setTabState(t);
@@ -271,6 +297,7 @@ export default function App() {
           {t('Ćwiczenia')}
         </button>
         <button className={tab === 'ekipa' ? 'on' : ''} onClick={() => setTab('ekipa')}>
+          {crewNew && tab !== 'ekipa' && <span className="nav-dot" aria-label={t('Nowe w Ekipie')} />}
           <Icon name="ekipa" />
           {t('Ekipa')}
         </button>

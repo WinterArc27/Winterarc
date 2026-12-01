@@ -42,6 +42,7 @@ export default function Profile({ me, profile, onSaved }) {
     await supabase.from('profiles').update({ language: l }).eq('id', me.id);
     onSaved();
   }
+  const [sec, setSec] = useState('Konto');
   const [name, setName] = useState('');
   const [weight, setWeight] = useState('');
   const [height, setHeight] = useState(''); // wzrost (cm), do kalorii
@@ -223,8 +224,12 @@ export default function Profile({ me, profile, onSaved }) {
   return (
     <>
       <form onSubmit={(e) => e.preventDefault()}>
-        <div className="section-title">{tr('Konto')}</div>
-        <div className="card">
+        <div className="section-title">
+          <button type="button" className="sec-toggle" onClick={() => setSec(sec === 'Konto' ? '' : 'Konto')} aria-expanded={sec === 'Konto'}>
+            {tr('Konto')} <span>{sec === 'Konto' ? '▾' : '▸'}</span>
+          </button>
+        </div>
+        <div className="card" style={sec === 'Konto' ? undefined : { display: 'none' }}>
         <div className="avatar-edit">
           <Avatar profile={profile} size={72} />
           <div>
@@ -282,8 +287,12 @@ export default function Profile({ me, profile, onSaved }) {
         </p>
         </div>
 
-        <div className="section-title">{tr('Trening')}</div>
-        <div className="card">
+        <div className="section-title">
+          <button type="button" className="sec-toggle" onClick={() => setSec(sec === 'Trening' ? '' : 'Trening')} aria-expanded={sec === 'Trening'}>
+            {tr('Trening')} <span>{sec === 'Trening' ? '▾' : '▸'}</span>
+          </button>
+        </div>
+        <div className="card" style={sec === 'Trening' ? undefined : { display: 'none' }}>
         <div className="field">
           {tr('Jak wpisujesz wysiłek serii')}
           <div className="tabs" style={{ marginTop: 6 }}>
@@ -365,8 +374,12 @@ export default function Profile({ me, profile, onSaved }) {
         </div>
         </div>
 
-        <div className="section-title">{tr('Wygląd')}</div>
-        <div className="card">
+        <div className="section-title">
+          <button type="button" className="sec-toggle" onClick={() => setSec(sec === 'Wygląd' ? '' : 'Wygląd')} aria-expanded={sec === 'Wygląd'}>
+            {tr('Wygląd')} <span>{sec === 'Wygląd' ? '▾' : '▸'}</span>
+          </button>
+        </div>
+        <div className="card" style={sec === 'Wygląd' ? undefined : { display: 'none' }}>
         <div className="field">
           {tr('Język')}
           <div className="tabs" style={{ marginTop: 6 }}>

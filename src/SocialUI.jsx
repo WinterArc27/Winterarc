@@ -489,7 +489,7 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
           {onNote && (
             <textarea
               className="wo-desc-input"
-              rows={2}
+              rows={1}
               maxLength={500}
               value={note || ''}
               onChange={(e) => onNote(e.target.value)}

@@ -2751,7 +2751,8 @@ body:has(.modal) .content {
 
 .share-cam {
   flex: none;
-  width: 52px;
+  width: 44px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2773,7 +2774,7 @@ body:has(.modal) .content {
 .wo-desc-input {
   flex: 1;
   width: 100%;
-  min-height: 60px;
+  min-height: 44px;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -2850,4 +2851,32 @@ body:has(.modal) .content {
 
 .yg-cell.on {
   background: var(--lime);
+}
+
+.rank-1 { background: linear-gradient(135deg, rgba(214, 182, 111, 0.45), rgba(214, 182, 111, 0.12)); border-color: #d6b66f; }
+.rank-2 { background: linear-gradient(135deg, rgba(200, 205, 212, 0.4), rgba(200, 205, 212, 0.1)); border-color: #c8cdd4; }
+.rank-3 { background: linear-gradient(135deg, rgba(205, 127, 50, 0.42), rgba(205, 127, 50, 0.1)); border-color: #cd7f32; }
+
+.nav-dot {
+  position: absolute;
+  top: 6px;
+  left: calc(50% + 8px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+  border: 2px solid var(--bg);
+}
+
+.sec-toggle {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
 }

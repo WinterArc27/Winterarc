@@ -273,4 +273,7 @@ export const EN2 = {
   "vs ostatnio": "vs last time",
   "ostatnio": "last time",
   "Dodaj zdjęcie do treningu": "Add a photo to the workout",
+  "Nieuzupełnione serie: {list}. Zapisać bez nich?": "Unfinished sets: {list}. Save without them?",
+  "seria": "set",
+  "Nowe w Ekipie": "New in Crew",
 };

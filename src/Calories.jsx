@@ -20,7 +20,7 @@ export default function Calories({ me, profile }) {
     const from = new Date(Date.now() - DAYS * 864e5);
     const day = from.toISOString().slice(0, 10);
     Promise.all([
-      supabase.from('health_daily').select('day,steps').eq('user_id', me.id).gte('day', day),
+      supabase.from('health_daily').select('day,steps,active_kcal,exercise_min').eq('user_id', me.id).gte('day', day),
       supabase
         .from('workouts')
         .select('duration_min,workout_exercises(exercises(muscle_group),sets(duration_sec,kcal,is_warmup))')
@@ -64,8 +64,14 @@ export default function Calories({ me, profile }) {
     const strengthMin = Math.max((w.duration_min || 0) - cardioMin, liftSets * 2.5);
     train += (5 - 1) * kg * (strengthMin / 60);
   }
-  const trainDay = (train / DAYS) * KEEP;
-  const total = (bmr * 1.1 + stepKcal + trainDay) / 0.9;
+  // Aktywna energia z zegarka (gdy jest): zastępuje szacunek z kroków. Zawiera też treningi, więc odejmujemy
+  // ich szacunek i dodajemy go z powrotem tylko w 30% (kompensacja).
+  const actDays = data.health.filter((d) => d.active_kcal != null);
+  const active = actDays.length ? actDays.reduce((a, d) => a + d.active_kcal, 0) / actDays.length : null;
+  const trainRaw = train / DAYS;
+  const trainDay = trainRaw * KEEP;
+  const moveKcal = active !== null ? Math.max(0, active - trainRaw) : stepKcal;
+  const total = (bmr * 1.1 + moveKcal + trainDay) / 0.9;
   const r = (v) => Math.round(v / 10) * 10;
 
   return (
@@ -76,11 +82,17 @@ export default function Calories({ me, profile }) {
       </div>
       <div className="mute small kcal-parts">
         <span>{t('Podstawowa przemiana (BMR)')}: {r(bmr)}</span>
-        <span>
-          {t('Kroki')} ({stepDays.length ? t('śr. {n}', { n: Math.round(steps).toLocaleString() }) : t('brak danych, przyjęto 5000')}): {r(stepKcal)}
-        </span>
+        {active !== null ? (
+          <span>
+            {t('Ruch z zegarka (aktywna energia bez treningów)')}: {r(moveKcal)}
+          </span>
+        ) : (
+          <span>
+            {t('Kroki')} ({stepDays.length ? t('śr. {n}', { n: Math.round(steps).toLocaleString() }) : t('brak danych, przyjęto 5000')}): {r(stepKcal)}
+          </span>
+        )}
         <span>{t('Treningi (30% po kompensacji)')}: {r(trainDay)}</span>
-        <span>{t('Drobne czynności i trawienie')}: {r(total - bmr - stepKcal - trainDay)}</span>
+        <span>{t('Drobne czynności i trawienie')}: {r(total - bmr - moveKcal - trainDay)}</span>
       </div>
       <Info short={t('Orientacyjnie, średnia z 14 dni.')}>
         {t(

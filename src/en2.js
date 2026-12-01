@@ -222,4 +222,5 @@ export const EN2 = {
   "np. 1998": "e.g. 1998",
   "Dodaj czynność „Znajdź próbki zdrowotne”: Typ = Kroki, Data początkowa = dzisiaj, bez grupowania i bez limitu.": "Add \"Find Health Samples\": Type = Steps, Start Date = today, no grouping and no limit.",
   "Dodaj „Pobierz zawartość URL”: adres poniżej, Metoda POST, Treść żądania JSON. Pola typu Text: token = Twój klucz, steps = wynik poprzedniej czynności. Serwer sam zsumuje kroki.": "Add \"Get Contents of URL\": the address below, Method POST, Request Body JSON. Text fields: token = your key, steps = result of the previous action. The server sums the steps itself.",
+  'Ruch z zegarka (aktywna energia bez treningów)': 'Movement from watch (active energy minus workouts)',
 };

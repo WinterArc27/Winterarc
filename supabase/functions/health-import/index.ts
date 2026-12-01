@@ -42,6 +42,13 @@ Deno.serve(async (req) => {
   // kroki: jedna liczba albo lista wpisów ze skrótu (po jednym w wierszu) — sumujemy wiersze
   const stepLines = String(body.steps ?? '').split(/[\n;]+/).map((x) => num(x)).filter((x): x is number => x !== null);
   const steps = stepLines.length ? stepLines.reduce((a, b) => a + b, 0) : null;
+  // aktywna energia (kcal) i minuty ćwiczeń: też listy wpisów z dzisiaj, sumowane
+  const sumLines = (v: unknown) => {
+    const xs = String(v ?? '').split(/[\n;]+/).map((x) => num(x)).filter((x): x is number => x !== null);
+    return xs.length ? xs.reduce((a, b) => a + b, 0) : null;
+  };
+  const active = sumLines(body.active);
+  const exercise = sumLines(body.exercise);
   // sen: lista czasów faz snu ze skrótu (po jednym w wierszu), sumowana. Wiersz: „1:23:45”, „2 h 15 min”, „45 min”
   // albo sama liczba (gdy same liczby: suma > 1440 = sekundy, <= 24 = godziny, inaczej minuty)
   let sleep: number | null = null;
@@ -78,10 +85,12 @@ Deno.serve(async (req) => {
   const weight = num(body.weight ?? body.weight_kg);
   const saved: Record<string, number> = {};
 
-  if (steps !== null || sleep !== null) {
+  if (steps !== null || sleep !== null || active !== null || exercise !== null) {
     const row: Record<string, unknown> = { user_id: uid, day, updated_at: new Date().toISOString() };
     if (steps !== null && steps >= 0 && steps < 200000) row.steps = saved.steps = Math.round(steps);
     if (sleep !== null && sleep >= 0 && sleep <= 1440) row.sleep_min = saved.sleep_min = Math.round(sleep);
+    if (active !== null && active >= 0 && active < 20000) row.active_kcal = saved.active_kcal = Math.round(active);
+    if (exercise !== null && exercise >= 0 && exercise <= 1440) row.exercise_min = saved.exercise_min = Math.round(exercise);
     const { error } = await db.from('health_daily').upsert(row, { onConflict: 'user_id,day' });
     if (error) return reply(500, { ok: false, error: error.message });
   }

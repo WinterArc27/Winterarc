@@ -2880,3 +2880,7 @@ body:has(.modal) .content {
   padding: 0;
   cursor: pointer;
 }
+
+.sum-score .delta.up {
+  color: var(--done);
+}

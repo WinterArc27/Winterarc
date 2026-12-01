@@ -17,7 +17,7 @@ import { LEVELS, groupLevels, progressScore, levelOfScore } from '../levels';
 export default function Results({ me, onProfileSaved }) {
   const { t } = useI18n();
   const [data, setData] = useState(null);
-  const [view, setView] = useState('rekordy');
+  const [view, setView] = useState('progres');
 
   useEffect(() => {
     fetchAll().then(setData);
@@ -34,9 +34,9 @@ export default function Results({ me, onProfileSaved }) {
     <>
       <div className="tabs">
         {[
-          ['rekordy', 'Rekordy'],
-          ['ranking', 'Ranking'],
           ['progres', 'Progres'],
+          ['ranking', 'Ranking'],
+          ['rekordy', 'Rekordy'],
         ].map(([k, label]) => (
           <button key={k} className={`chip ${view === k ? 'on' : ''}`} onClick={() => setView(k)}>
             {t(label)}

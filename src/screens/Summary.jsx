@@ -78,7 +78,10 @@ export default function Summary({ me, workoutId, onClose }) {
           }
         }
         return { we, name, best, score, prev, prevIso, hasPrev: pool.length > 0 };
-      });
+      })
+      // od największego progresu, przez utrzymanie (i nowe), do regresu
+      .map((r) => ({ ...r, d: r.cardio ? (r.cprev ? Math.round((r.cardio.dur - r.cprev.dur) / 60) : 0) : r.score !== null && r.prev !== null ? r.score - r.prev : 0 }))
+      .sort((a, b) => b.d - a.d);
 
     const lvBefore = groupLevels(before, me.id, bwAt, sex);
     const lvAfter = groupLevels([...before, w], me.id, bwAt, sex);

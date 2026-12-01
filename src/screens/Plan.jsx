@@ -4,6 +4,7 @@ import { getLocale } from '../lib';
 import { useI18n } from '../i18n';
 import { confirmDialog } from '../Confirm';
 import Exercises from './Exercises';
+import { lastByExercise, hintOf, hintedSets } from '../prefill';
 
 // Własny plan (Start, u góry): kalendarz bieżącego tygodnia z kropkami w kolorach treningów z planu,
 // karta wybranego dnia („Zacznij”) i lista tygodnia. Plan: tabela workout_plans (v18),
@@ -63,37 +64,18 @@ export default function PlanWeek({ me, recent, onStart }) {
   // start treningu z planu: ćwiczenia z planu, serie z podpowiedziami z ostatniego razu
   async function start(p) {
     const ids = (p.exercises || []).map((e) => e.id);
-    const { data } = ids.length
-      ? await supabase
-          .from('workouts')
-          .select('started_at,workout_exercises!inner(exercise_id,pulley_ratio,sets(set_number,weight_kg,reps,rpe,is_warmup))')
-          .eq('user_id', me.id)
-          .in('workout_exercises.exercise_id', ids)
-          .order('started_at', { ascending: false })
-          .limit(40)
-      : { data: [] };
-    const last = {};
-    for (const w of data || [])
-      for (const we of w.workout_exercises || []) if (!last[we.exercise_id]) last[we.exercise_id] = we;
+    // podpowiedzi z ostatniego razu w tym treningu z planu (po nazwie), inaczej z ostatniego razu gdziekolwiek
+    const last = await lastByExercise(me.id, ids, p.name);
     const items = (p.exercises || [])
       .filter((e) => exMap[e.id])
       .map((e, k) => {
         const prev = last[e.id];
-        const ps = [...(prev?.sets || [])].sort((a, b) => a.set_number - b.set_number);
-        const hint = (s) =>
-          s && {
-            weight: String(s.weight_kg).replace('.', ','),
-            reps: String(s.reps),
-            rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '',
-          };
+        const ps = prev?.sets || [];
         const n = Math.max(1, Number(e.sets) || ps.length || 1);
         return {
           exercise: exMap[e.id],
-          sets: Array.from({ length: n }, (_, j) => {
-            const s = ps[j] || ps[ps.length - 1];
-            return { weight: '', reps: '', rpe: '', warm: ps[j]?.is_warmup || false, done: false, hint: hint(s) };
-          }),
-          lastSets: ps.map((s) => ({ warm: s.is_warmup, hint: hint(s) })),
+          sets: hintedSets(n, ps),
+          lastSets: ps.map((s) => ({ warm: s.is_warmup, hint: hintOf(s) })),
           note: '',
           unilateral: Boolean(exMap[e.id].unilateral),
           ratio: prev?.pulley_ratio || 1,
@@ -112,6 +94,7 @@ export default function PlanWeek({ me, recent, onStart }) {
   const selDone = done.includes(sel);
   const planned = days.filter((d) => planFor(d));
   const doneCount = planned.filter((d) => done.includes(d.getTime())).length;
+  const allDone = planned.length > 0 && doneCount === planned.length; // cały tydzień z planu zrobiony = złota karta
 
   const countEl = planned.length > 0 && (
     <span className="plan-count" title={t('Ten tydzień')} aria-label={`${t('Ten tydzień')}: ${doneCount}/${planned.length}`}>
@@ -177,9 +160,9 @@ export default function PlanWeek({ me, recent, onStart }) {
       ) : (
         <div
           className="card plan-card clickable"
-          // kolor karty (ten sam gradient): zrobiony = zielony, zaplanowany i niezrobiony (dziś albo pominięty) = czerwony,
+          // kolor karty (ten sam gradient): cały tydzień z planu zrobiony = złoty; zrobiony = zielony, zaplanowany i niezrobiony (dziś albo pominięty) = czerwony,
           // dzień wolny = kolor akcentu, przyszły zaplanowany = kolor treningu z planu
-          style={{ '--plan': selDone ? 'var(--done)' : selPlan ? (sel <= today ? 'var(--danger)' : selPlan.color) : 'var(--lime)' }}
+          style={{ '--plan': allDone ? 'var(--gold)' : selDone ? 'var(--done)' : selPlan ? (sel <= today ? 'var(--danger)' : selPlan.color) : 'var(--lime)' }}
           role="button"
           tabIndex={0}
           aria-label={t('Mój plan')}

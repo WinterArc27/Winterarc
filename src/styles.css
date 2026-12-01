@@ -14,6 +14,7 @@
   --mute: #8f8f88;
   --danger: #ff6b5c;
   --done: #2fbf71;
+  --gold: #d6b66f;
   --fill: rgba(255, 255, 255, 0.04);
   --fill-2: rgba(255, 255, 255, 0.06);
   --fill-3: rgba(255, 255, 255, 0.08);
@@ -40,6 +41,7 @@
   --mute: #6b6b66;
   --danger: #d63c2c;
   --done: #1e9e57;
+  --gold: #b8933f;
   --fill: rgba(0, 0, 0, 0.035);
   --fill-2: rgba(0, 0, 0, 0.05);
   --fill-3: rgba(0, 0, 0, 0.07);

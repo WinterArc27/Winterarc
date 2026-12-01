@@ -5,6 +5,7 @@ import Recovery from './Recovery';
 import { confirmDialog } from '../Confirm';
 import WorkoutView from './WorkoutView';
 import MiniFigure from '../MiniFigure';
+import { lastByExercise, hintOf, hintedSets } from '../prefill';
 import PlanWeek from './Plan';
 import { useI18n } from '../i18n';
 
@@ -53,6 +54,19 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex }) {
     }
   }
 
+  // Powtórz (bez planu): podpowiedzi z ostatniego razu z tym ćwiczeniem, w dowolnym treningu
+  async function repeat(w) {
+    const items = toItems(w);
+    const last = await lastByExercise(me.id, items.map((it) => it.exercise?.id).filter(Boolean));
+    for (const it of items) {
+      const ps = last[it.exercise?.id]?.sets;
+      if (!ps?.length) continue;
+      it.sets = hintedSets(it.sets.length, ps);
+      it.lastSets = ps.map((s) => ({ warm: s.is_warmup, hint: hintOf(s) }));
+    }
+    onRepeat(items, w.name || '');
+  }
+
   const edit = (w) =>
     onEdit({
       editingId: w.id,
@@ -82,7 +96,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex }) {
 
   if (viewing) {
     const w = list?.find((x) => x.id === viewing);
-    const actions = w && { onRepeat: () => onRepeat(toItems(w), w.name || ''), onEdit: () => edit(w), onDelete: () => remove(w) };
+    const actions = w && { onRepeat: () => repeat(w), onEdit: () => edit(w), onDelete: () => remove(w) };
     return <WorkoutView me={me} workoutId={viewing} onBack={() => setViewing(null)} actions={actions} />;
   }
 

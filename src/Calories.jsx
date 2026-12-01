@@ -66,7 +66,8 @@ export default function Calories({ me, profile }) {
   }
   // Aktywna energia z zegarka (gdy jest): zastępuje szacunek z kroków. Zawiera też treningi, więc odejmujemy
   // ich szacunek i dodajemy go z powrotem tylko w 30% (kompensacja).
-  const actDays = data.health.filter((d) => d.active_kcal != null);
+  // tylko dni z minutami ćwiczeń (czyli z zegarkiem): sam iPhone zapisuje zaniżoną aktywną energię
+  const actDays = data.health.filter((d) => d.active_kcal != null && d.exercise_min != null);
   const active = actDays.length ? actDays.reduce((a, d) => a + d.active_kcal, 0) / actDays.length : null;
   const trainRaw = train / DAYS;
   const trainDay = trainRaw * KEEP;

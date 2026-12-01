@@ -30,6 +30,12 @@ Deno.serve(async (req) => {
   } catch {
     return reply(400, { ok: false, error: 'Zły format (oczekiwany JSON)' });
   }
+  // nazwy pól dowolnie zapisane w skrócie: „active energy”, „Exercise Minutes”, „steps” → bez spacji i wielkości liter
+  const ALIAS: Record<string, string> = { activeenergy: 'active', aktywnaenergia: 'active', exerciseminutes: 'exercise', minutycwiczen: 'exercise', 'minutyćwiczeń': 'exercise', kroki: 'steps', sen: 'sleep', waga: 'weight', masaciala: 'weight', 'masaciała': 'weight' };
+  body = Object.fromEntries(Object.entries(body).map(([k, v]) => {
+    const n = k.toLowerCase().replace(/[\s_-]+/g, '');
+    return [ALIAS[n] || n, v];
+  }));
   const token = String(body.token || '').trim();
   if (token.length < 20) return reply(401, { ok: false, error: 'Brak klucza' });
 

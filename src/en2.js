@@ -109,7 +109,7 @@ export const EN2 = {
   'A–Z': 'A–Z',
   nowe: 'new',
   'Domyślnie 1:1 (jedna linka).': 'Default 1:1 (single cable).',
-  'Układ N:1 mówi, ile razy linka przechodzi przez bloczki. W polu kg zawsze wpisujesz ciężar ze stosu, a na uchwycie jest idealnie N razy mniej: przy 20 kg na stosie 1:1 = 20 kgf, 2:1 = 10 kgf, 3:1 = 6,67 kgf, 4:1 = 5 kgf (bez strat na tarciu). Aplikacja dzieli przez ten układ tylko ciężar tego ćwiczenia, do rekordów, wykresów, objętości i ludzika.':
+  'Układ N:1 mówi, ile razy linka przechodzi przez bloczki. W polu kg zawsze wpisujesz ciężar ze stosu, a na uchwycie jest idealnie N razy mniej: przy 20 kg na stosie 1:1 = 20 kgf, 2:1 = 10 kgf, 3:1 = 6,67 kgf, 4:1 = 5 kgf (bez strat na tarciu). Aplikacja dzieli przez ten układ tylko ciężar tego ćwiczenia, do rekordów, wykresów, objętości i poziomu zaawansowania.':
     'An N:1 setup tells how many times the cable runs through the pulleys. In the kg field always enter the stack weight; the handle gets ideally N times less: with 20 kg on the stack 1:1 = 20 kgf, 2:1 = 10 kgf, 3:1 = 6.67 kgf, 4:1 = 5 kgf (no friction losses). The app divides only this exercise’s weight by the setup, for records, charts, volume and the body figure.',
   Trójbój: 'Powerlifting total',
   'Ogólna siła': 'Overall strength',
@@ -241,4 +241,11 @@ export const EN2 = {
   "Minut tygodniowo": "Minutes per week",
   "min tygodniowo (WHO zaleca 150)": "min per week (WHO recommends 150)",
   "Pasek postępu minut cardio w Wyniki → Progres.": "Cardio minutes progress bar in Results → Progress.",
+  "Ranking": "Ranking",
+  "Bój": "Lift",
+  "Minuty cardio z ostatnich 30 dni": "Cardio minutes, last 30 days",
+  "Suma minut ze wszystkich serii cardio z ostatnich 30 dni, każdy rodzaj cardio liczy się tak samo. Strzałka porównuje z poprzednimi 30 dniami.": "Total minutes from all cardio sets in the last 30 days; every type of cardio counts the same. The arrow compares with the previous 30 days.",
+  "Wynik 0–100 z poziomu zaawansowania": "Score 0–100 from training level",
+  "Średni wynik 0–100 ze wszystkich partii mięśni: w każdej partii najlepsze ćwiczenie porównane z normami siły (Strength Level) względem masy ciała, z wyrównaniem płci. Ten sam wynik co w Progresie. Strzałka porównuje z wynikiem sprzed 30 dni.": "Average 0–100 score across all muscle groups: in each group the best exercise compared with strength standards (Strength Level) relative to body weight, with sex adjustment. Same score as in Progress. The arrow compares with 30 days ago.",
+  "{n} treningów z cardio": "{n} workouts with cardio",
 };

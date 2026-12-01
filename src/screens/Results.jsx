@@ -35,7 +35,7 @@ export default function Results({ me, onProfileSaved }) {
       <div className="tabs">
         {[
           ['rekordy', 'Rekordy'],
-          ['ranking', 'Ranking siły'],
+          ['ranking', 'Ranking'],
           ['progres', 'Progres'],
         ].map(([k, label]) => (
           <button key={k} className={`chip ${view === k ? 'on' : ''}`} onClick={() => setView(k)}>
@@ -97,12 +97,14 @@ function Records({ sess, names, me }) {
   return <>{sections}</>;
 }
 
-// ---------- Ranking siły względem masy ciała ----------
+// ---------- Ranking: ogólna siła (domyślnie), trójbój, jeden bój, cardio ----------
 // Tryby: trójbój (domyślnie), jeden z trzech bojów, albo ogólna siła = wynik 0–100 z ludzika
 // (wszystkie ćwiczenia, te same zasady co ludzik).
 function Ranking({ sess, workouts, profiles, me }) {
   const { t } = useI18n();
-  const [mode, setMode] = useState('trojboj');
+  const [mode, setMode] = useState('ogolna');
+  const [lift, setLift] = useState(MAIN_LIFTS[0]); // ostatnio wybrany bój
+  const [liftMenu, setLiftMenu] = useState(false);
   const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
 
   // szacowany max z mnożnikiem płci (dla kobiet), żeby można było rywalizować razem
@@ -122,11 +124,36 @@ function Ranking({ sess, workouts, profiles, me }) {
   const total = (o) => MAIN_LIFTS.reduce((a, l) => a + o[l], 0);
 
   const general = mode === 'ogolna';
+  const cardio = mode === 'cardio';
+  // cardio: minuty z 30 dni vs poprzednie 30 dni
+  const cardioMin = (uid, from, to) => {
+    let m = 0;
+    let n = 0;
+    for (const w of workouts) {
+      if (w.user_id !== uid) continue;
+      const at = new Date(w.started_at).getTime();
+      if (at < from || at >= to) continue;
+      let any = false;
+      for (const we of w.workout_exercises || [])
+        for (const st of we.sets || [])
+          if (st.duration_sec) {
+            m += st.duration_sec / 60;
+            any = true;
+          }
+      if (any) n += 1;
+    }
+    return { m, n };
+  };
   const lifts = MAIN_LIFTS.includes(mode) ? [mode] : MAIN_LIFTS;
   const sumOf = (o) => lifts.reduce((a, l) => a + o[l], 0);
 
   const all = profiles.map((p) => {
     const bw = Number(p.body_weight_kg) || 0;
+    if (cardio) {
+      const nowC = cardioMin(p.id, cutoff, Infinity);
+      const oldC = cardioMin(p.id, cutoff - 30 * 24 * 3600 * 1000, cutoff);
+      return { p, bw, now: {}, sessions: nowC.n, sum: nowC.m, ratio: nowC.m, oldRatio: oldC.m, cardioRow: true };
+    }
     if (general) {
       const sNow = bw ? progressScore(groupLevels(workouts, p.id, bw, p.sex)) : null;
       const sOld = bw ? progressScore(groupLevels(workouts, p.id, bw, p.sex, -Infinity, cutoff)) : null;
@@ -138,26 +165,55 @@ function Ranking({ sess, workouts, profiles, me }) {
   });
 
   const rows = all.filter((r) => r.ratio > 0).sort((a, b) => b.ratio - a.ratio);
-  const noWeight = all.filter((r) => (general ? workouts.some((w) => w.user_id === r.p.id) : r.sum > 0) && !r.bw);
-  const shown = (v) => (general ? `${Math.round(v)}/100` : `${fmt(v, 2)}×`);
-  const deltaTxt = (d) => (general ? `${Math.round(Math.abs(d))}` : fmt(Math.abs(d), 2));
+  const noWeight = cardio ? [] : all.filter((r) => (general ? workouts.some((w) => w.user_id === r.p.id) : r.sum > 0) && !r.bw);
+  const shown = (v) => (cardio ? `${Math.round(v)} min` : general ? `${Math.round(v)}/100` : `${fmt(v, 2)}×`);
+  const deltaTxt = (d) => (cardio ? `${Math.round(Math.abs(d))} min` : general ? `${Math.round(Math.abs(d))}` : fmt(Math.abs(d), 2));
 
   return (
     <>
       <div className="chips" style={{ margin: '0 0 10px' }}>
-        {[
-          ['trojboj', 'Trójbój'],
-          ...MAIN_LIFTS.map((l) => [l, LIFT_SHORT[l]]),
-          ['ogolna', 'Ogólna siła'],
-        ].map(([k, label]) => (
-          <button key={k} className={`chip ${mode === k ? 'on' : ''}`} onClick={() => setMode(k)}>
-            {t(label)}
+        <button className={`chip ${general ? 'on' : ''}`} onClick={() => setMode('ogolna')}>
+          {t('Ogólna siła')}
+        </button>
+        <button className={`chip ${mode === 'trojboj' ? 'on' : ''}`} onClick={() => setMode('trojboj')}>
+          {t('Trójbój')}
+        </button>
+        <span className="menu-wrap">
+          <button
+            className={`chip ${MAIN_LIFTS.includes(mode) ? 'on' : ''}`}
+            onClick={() => (MAIN_LIFTS.includes(mode) ? setLiftMenu(!liftMenu) : setMode(lift))}
+            aria-expanded={liftMenu}
+          >
+            {t('Bój')}: {t(LIFT_SHORT[lift])} ▾
           </button>
-        ))}
+          {liftMenu && (
+            <div className="menu" role="menu">
+              {MAIN_LIFTS.map((l) => (
+                <button
+                  key={l}
+                  onClick={() => {
+                    setLift(l);
+                    setMode(l);
+                    setLiftMenu(false);
+                  }}
+                >
+                  {t(LIFT_SHORT[l])}
+                </button>
+              ))}
+            </div>
+          )}
+        </span>
+        <button className={`chip ${cardio ? 'on' : ''}`} onClick={() => setMode('cardio')}>
+          {t('Cardio')}
+        </button>
       </div>
-      {general ? (
-        <Info short={t('Wynik 0–100 z ludzika')} style={{ marginBottom: 10 }}>
-          {t('Średni wynik 0–100 ze wszystkich partii mięśni, liczony tak samo jak ludzik: najlepszy szacowany max w każdej partii względem masy ciała, z wyrównaniem płci; wyciąg liczy się jako 50%, a maszyna jako 70% ciężaru (po układzie bloczków). Strzałka porównuje z wynikiem sprzed 30 dni.')}
+      {cardio ? (
+        <Info short={t('Minuty cardio z ostatnich 30 dni')} style={{ marginBottom: 10 }}>
+          {t('Suma minut ze wszystkich serii cardio z ostatnich 30 dni, każdy rodzaj cardio liczy się tak samo. Strzałka porównuje z poprzednimi 30 dniami.')}
+        </Info>
+      ) :       {general ? (
+        <Info short={t('Wynik 0–100 z poziomu zaawansowania')} style={{ marginBottom: 10 }}>
+          {t('Średni wynik 0–100 ze wszystkich partii mięśni: w każdej partii najlepsze ćwiczenie porównane z normami siły (Strength Level) względem masy ciała, z wyrównaniem płci. Ten sam wynik co w Progresie. Strzałka porównuje z wynikiem sprzed 30 dni.')}
         </Info>
       ) : lifts.length === 1 ? (
         <Info short={t('{lift} ÷ masa ciała', { lift: t(LIFT_SHORT[lifts[0]]) })} style={{ marginBottom: 10 }}>
@@ -177,7 +233,7 @@ function Ranking({ sess, workouts, profiles, me }) {
         const delta = r.ratio - r.oldRatio;
         let trend = null;
         if (r.oldRatio === 0) trend = <span className="mute small">{t('nowy')}</span>;
-        else if (Math.abs(delta) < (general ? 0.5 : 0.005)) trend = <span className="mute small">=</span>;
+        else if (Math.abs(delta) < (cardio ? 1 : general ? 0.5 : 0.005)) trend = <span className="mute small">=</span>;
         else if (delta > 0) trend = <span className="up small">▲ {deltaTxt(delta)}</span>;
         else trend = <span className="down small">▼ {deltaTxt(delta)}</span>;
 
@@ -189,7 +245,9 @@ function Ranking({ sess, workouts, profiles, me }) {
               <div style={{ flex: 1 }}>
                 <b>{r.p.name}</b>
                 <div className="mute small">
-                  {general
+                  {r.cardioRow
+                    ? t('{n} treningów z cardio', { n: r.sessions })
+                    : general
                     ? t(LEVELS[levelOfScore(r.ratio)].name)
                     : lifts.length === 1
                       ? ''
@@ -269,7 +327,6 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
       ) : (
         <>
           <ExerciseProgress key={uid} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} />
-          <CardioProgress workouts={workouts} uid={uid} goal={isMe ? me.cardioGoal : null} />
         </>
       )}
     </>
@@ -451,6 +508,8 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
           </div>
         </div>
       )}
+
+      <CardioProgress workouts={workouts} uid={uid} goal={uid === me?.id ? me.cardioGoal : null} />
 
       <div className="section-title">{t('Kalendarz treningów')}</div>
       <Calendar

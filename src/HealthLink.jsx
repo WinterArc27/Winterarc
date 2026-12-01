@@ -95,10 +95,8 @@ export default function HealthLink({ me }) {
       {help && (
         <ol className="small health-steps">
           <li>{t('Otwórz aplikację Skróty → zakładka Skróty → „+”.')}</li>
-          <li>{t('Dodaj czynność „Znajdź próbki zdrowotne”: Typ = Kroki, Data początkowa = dzisiaj. Potem „Oblicz statystyki”: Suma.')}</li>
-          <li>{t('Dodaj „Znajdź próbki zdrowotne”: Typ = Analiza snu, Wartość = Śpi, Data początkowa = w ostatnich 1 dniach. Potem „Pobierz szczegóły próbek zdrowotnych”: Czas trwania, i „Oblicz statystyki”: Suma.')}</li>
-          <li>{t('Dodaj „Znajdź próbki zdrowotne”: Typ = Masa ciała, Sortuj wg Data początkowa, Od najnowszych, Limit 1.')}</li>
-          <li>{t('Dodaj „Pobierz zawartość URL”: adres poniżej, Metoda POST, Treść żądania JSON z polami: token (Twój klucz), steps (suma kroków), sleep (suma snu), weight (masa ciała).')}</li>
+          <li>{t('Dodaj czynność „Znajdź próbki zdrowotne”: Typ = Kroki, Data początkowa = dzisiaj, bez grupowania i bez limitu.')}</li>
+          <li>{t('Dodaj „Pobierz zawartość URL”: adres poniżej, Metoda POST, Treść żądania JSON. Pola typu Text: token = Twój klucz, steps = wynik poprzedniej czynności. Serwer sam zsumuje kroki.')}</li>
           <li>{t('W zakładce Automatyzacja → „+” → Pora dnia, np. 22:00, codziennie → uruchom ten skrót, bez pytania.')}</li>
           <li>
             {t('Adres:')} <span className="health-key">{HEALTH_URL}</span>{' '}

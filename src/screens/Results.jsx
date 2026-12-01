@@ -104,9 +104,7 @@ function Ranking({ sess, workouts, profiles, me }) {
   const { t } = useI18n();
   const [mode, setMode] = useState('ogolna');
   const [lift, setLift] = useState(MAIN_LIFTS[0]); // ostatnio wybrany bój
-  const [liftMenu, setLiftMenu] = useState(false);
   const [period, setPeriod] = useState('month'); // cardio: day / week / month / year
-  const [periodMenu, setPeriodMenu] = useState(false);
   const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
 
   // szacowany max z mnożnikiem płci (dla kobiet), żeby można było rywalizować razem
@@ -193,58 +191,39 @@ function Ranking({ sess, workouts, profiles, me }) {
         <button className={`chip ${mode === 'trojboj' ? 'on' : ''}`} onClick={() => setMode('trojboj')}>
           {t('Trójbój')}
         </button>
-        <span className="menu-wrap">
-          <button
-            className={`chip ${MAIN_LIFTS.includes(mode) ? 'on' : ''}`}
-            onClick={() => (MAIN_LIFTS.includes(mode) ? setLiftMenu(!liftMenu) : setMode(lift))}
-            aria-expanded={liftMenu}
-          >
-            {t('Bój')}: {t(LIFT_SHORT[lift])} ▾
-          </button>
-          {liftMenu && (
-            <div className="menu" role="menu">
-              {MAIN_LIFTS.map((l) => (
-                <button
-                  key={l}
-                  onClick={() => {
-                    setLift(l);
-                    setMode(l);
-                    setLiftMenu(false);
-                  }}
-                >
-                  {t(LIFT_SHORT[l])}
-                </button>
-              ))}
-            </div>
-          )}
-        </span>
+        <button className={`chip ${MAIN_LIFTS.includes(mode) ? 'on' : ''}`} onClick={() => setMode(lift)}>
+          {t('Bój')}
+        </button>
         <button className={`chip ${cardio ? 'on' : ''}`} onClick={() => setMode('cardio')}>
           {t('Cardio')}
         </button>
       </div>
+      {MAIN_LIFTS.includes(mode) && (
+        <div className="seg" role="tablist" aria-label={t('Bój')}>
+          {MAIN_LIFTS.map((l) => (
+            <button
+              key={l}
+              role="tab"
+              aria-selected={mode === l}
+              className={mode === l ? 'on' : ''}
+              onClick={() => {
+                setLift(l);
+                setMode(l);
+              }}
+            >
+              {t(LIFT_SHORT[l])}
+            </button>
+          ))}
+        </div>
+      )}
       {cardio ? (
         <>
-          <div className="row" style={{ gap: 8, margin: '0 0 8px' }}>
-            <span className="menu-wrap">
-              <button className="chip on" onClick={() => setPeriodMenu(!periodMenu)} aria-expanded={periodMenu}>
-                {t('Okres')}: {t(PERIODS[period])} ▾
+          <div className="seg" role="tablist" aria-label={t('Okres')}>
+            {Object.entries(PERIODS).map(([k, label]) => (
+              <button key={k} role="tab" aria-selected={period === k} className={period === k ? 'on' : ''} onClick={() => setPeriod(k)}>
+                {t(label)}
               </button>
-              {periodMenu && (
-                <div className="menu" role="menu">
-                  {Object.entries(PERIODS).map(([k, label]) => (
-                    <button
-                      key={k}
-                      onClick={() => {
-                        setPeriod(k);
-                        setPeriodMenu(false);
-                      }}
-                    >
-                      {t(label)}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </span>
+            ))}
           </div>
           <Info short={t('Minuty cardio w wybranym okresie')} style={{ marginBottom: 10 }}>
             {t('Suma minut ze wszystkich serii cardio: dziś, w tym tygodniu (od poniedziałku), w tym miesiącu albo w tym roku. Każdy rodzaj cardio liczy się tak samo. Strzałka porównuje z poprzednim takim okresem.')}
@@ -265,7 +244,9 @@ function Ranking({ sess, workouts, profiles, me }) {
       )}
 
       {rows.length === 0 && (
-        <p className="mute">{t('Brak danych. Potrzebna jest waga w profilu i trening z którymś z trzech bojów.')}</p>
+        <p className="mute">
+          {cardio ? t('Nikt nie ma jeszcze cardio w tym okresie.') : t('Brak danych. Potrzebna jest waga w profilu i trening z którymś z trzech bojów.')}
+        </p>
       )}
 
       {rows.map((r, i) => {

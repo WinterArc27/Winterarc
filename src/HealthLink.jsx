@@ -94,16 +94,16 @@ export default function HealthLink({ me }) {
       {err && <p className="err">{err}</p>}
       {help && (
         <ol className="small health-steps">
-          <li>{t('Otwórz aplikację Skróty → zakładka Skróty → „+”.')}</li>
-          <li>{t('Dodaj czynność „Znajdź próbki zdrowotne”: Typ = Kroki, Data początkowa = dzisiaj, bez grupowania i bez limitu.')}</li>
-          <li>{t('Dodaj „Pobierz zawartość URL”: adres poniżej, Metoda POST, Treść żądania JSON. Pola typu Text: token = Twój klucz, steps = wynik poprzedniej czynności. Serwer sam zsumuje kroki.')}</li>
-          <li>{t('W zakładce Automatyzacja → „+” → Pora dnia, np. 22:00, codziennie → uruchom ten skrót, bez pytania.')}</li>
+          <li>{t('Kliknij „Połącz z Apple Zdrowie” i skopiuj klucz.')}</li>
           <li>
-            {t('Adres:')} <span className="health-key">{HEALTH_URL}</span>{' '}
-            <button className="btn small" onClick={() => copy(HEALTH_URL)}>
-              {t('Kopiuj adres')}
-            </button>
+            <a className="btn small primary" href="/skrot/beyond-zdrowie.shortcut" download>
+              {t('Dodaj gotowy skrót')}
+            </a>{' '}
+            {t('→ otwórz w Skrótach → „Dodaj skrót”.')}
           </li>
+          <li>{t('Otwórz skrót (⋯), w czynności „Pobierz zawartość URL” rozwiń › i wklej klucz w pole token.')}</li>
+          <li>{t('Przy pierwszym uruchomieniu (▶) zezwól na dostęp do Zdrowia.')}</li>
+          <li>{t('Automatyzacja → „+” → Pora dnia, np. 22:00, codziennie → ten skrót → „Uruchom natychmiast”.')}</li>
         </ol>
       )}
     </div>

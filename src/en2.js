@@ -223,4 +223,10 @@ export const EN2 = {
   "Dodaj czynność „Znajdź próbki zdrowotne”: Typ = Kroki, Data początkowa = dzisiaj, bez grupowania i bez limitu.": "Add \"Find Health Samples\": Type = Steps, Start Date = today, no grouping and no limit.",
   "Dodaj „Pobierz zawartość URL”: adres poniżej, Metoda POST, Treść żądania JSON. Pola typu Text: token = Twój klucz, steps = wynik poprzedniej czynności. Serwer sam zsumuje kroki.": "Add \"Get Contents of URL\": the address below, Method POST, Request Body JSON. Text fields: token = your key, steps = result of the previous action. The server sums the steps itself.",
   'Ruch z zegarka (aktywna energia bez treningów)': 'Movement from watch (active energy minus workouts)',
+  "Kliknij „Połącz z Apple Zdrowie” i skopiuj klucz.": "Tap \"Connect Apple Health\" and copy the key.",
+  "Dodaj gotowy skrót": "Add ready shortcut",
+  "→ otwórz w Skrótach → „Dodaj skrót”.": "→ open in Shortcuts → \"Add Shortcut\".",
+  "Otwórz skrót (⋯), w czynności „Pobierz zawartość URL” rozwiń › i wklej klucz w pole token.": "Open the shortcut (⋯), expand › in \"Get Contents of URL\" and paste the key into the token field.",
+  "Przy pierwszym uruchomieniu (▶) zezwól na dostęp do Zdrowia.": "On the first run (▶) allow access to Health.",
+  "Automatyzacja → „+” → Pora dnia, np. 22:00, codziennie → ten skrót → „Uruchom natychmiast”.": "Automation → \"+\" → Time of Day, e.g. 22:00, daily → this shortcut → \"Run Immediately\".",
 };

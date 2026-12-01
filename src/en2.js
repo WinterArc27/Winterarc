@@ -174,4 +174,5 @@ export const EN2 = {
   "So": "Sa",
   "Nd": "Su",
   "Ten tydzień": "This week",
+  'Seria tygodni z treningiem: {n}': 'Weekly training streak: {n}',
 };

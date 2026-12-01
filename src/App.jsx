@@ -11,6 +11,7 @@ import Summary from './screens/Summary';
 import { applyTheme } from './theme';
 import { ConfirmHost, confirmDialog } from './Confirm';
 import Avatar from './Avatar';
+import { weekStreak } from './socialData';
 import { useI18n, readLang } from './i18n';
 
 const DRAFT_KEY = 'silownia_draft_v1';
@@ -92,6 +93,7 @@ const BG = {
 export default function App() {
   const [session, setSession] = useState(undefined);
   const [profile, setProfile] = useState(null);
+  const [streak, setStreak] = useState(null); // tygodnie z rzędu z treningiem (płomyk na Start)
   const { t, setLang } = useI18n();
   const [tab, setTabState] = useState('start');
   const [draft, setDraftState] = useState(loadDraft);
@@ -136,6 +138,18 @@ export default function App() {
     setTabState(t);
   };
 
+  // seria tygodni: liczona na nowo przy wejściu na Start (np. po zapisaniu treningu)
+  useEffect(() => {
+    if (!session?.user?.id || tab !== 'start') return;
+    supabase
+      .from('workouts')
+      .select('user_id,started_at')
+      .eq('user_id', session.user.id)
+      .order('started_at', { ascending: false })
+      .limit(400)
+      .then(({ data }) => setStreak(weekStreak(data || [], session.user.id)));
+  }, [session?.user?.id, tab, summary]);
+
   const startWorkout = async (items = [], name = '') => {
     if (draft && items.length && !(await confirmDialog(t('Masz trwający trening. Zastąpić go?'), { ok: t('Zastąp') }))) return;
     setDraft({ startedAt: Date.now(), items, name });
@@ -168,9 +182,19 @@ export default function App() {
           <img className="hdr-logo" src="/logo.jpg" alt="BEYOND" width="40" height="40" />
           <h1>{t(TITLES[tab])}</h1>
         </div>
-        <button className="avatar" onClick={() => setTab('profil')} aria-label={t('Profil')}>
-          <Avatar profile={profile} size={40} />
-        </button>
+        <div className="row hdr-right">
+          {tab === 'start' && streak !== null && (
+            <span className={`streak ${streak ? '' : 'off'}`} aria-label={t('Seria tygodni z treningiem: {n}', { n: streak })}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z" />
+              </svg>
+              {streak}
+            </span>
+          )}
+          <button className="avatar" onClick={() => setTab('profil')} aria-label={t('Profil')}>
+            <Avatar profile={profile} size={40} />
+          </button>
+        </div>
       </header>
 
       <main className="content">

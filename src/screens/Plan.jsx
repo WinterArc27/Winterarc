@@ -177,7 +177,8 @@ export default function PlanWeek({ me, recent, onStart }) {
       ) : (
         <div
           className="card plan-card clickable"
-          style={selPlan ? { '--plan': selPlan.color } : undefined}
+          // zaplanowany i jeszcze niezrobiony (dziś albo pominięty) = czerwona karta, ten sam gradient
+          style={selPlan ? { '--plan': !selDone && sel <= today ? 'var(--danger)' : selPlan.color } : undefined}
           role="button"
           tabIndex={0}
           aria-label={t('Mój plan')}

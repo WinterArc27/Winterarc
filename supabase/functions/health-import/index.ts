@@ -42,9 +42,39 @@ Deno.serve(async (req) => {
   // kroki: jedna liczba albo lista wpisów ze skrótu (po jednym w wierszu) — sumujemy wiersze
   const stepLines = String(body.steps ?? '').split(/[\n;]+/).map((x) => num(x)).filter((x): x is number => x !== null);
   const steps = stepLines.length ? stepLines.reduce((a, b) => a + b, 0) : null;
-  // sen: > 1440 = sekundy, <= 24 = godziny, inaczej minuty
-  let sleep = num(body.sleep ?? body.sleep_min ?? body.sleep_h);
-  if (sleep !== null) sleep = sleep > 1440 ? sleep / 60 : sleep <= 24 ? sleep * 60 : sleep;
+  // sen: lista czasów faz snu ze skrótu (po jednym w wierszu), sumowana. Wiersz: „1:23:45”, „2 h 15 min”, „45 min”
+  // albo sama liczba (gdy same liczby: suma > 1440 = sekundy, <= 24 = godziny, inaczej minuty)
+  let sleep: number | null = null;
+  {
+    const lines = String(body.sleep ?? body.sleep_min ?? body.sleep_h ?? '').split(/[\n;]+/).map((x) => x.trim()).filter(Boolean);
+    let mins = 0;
+    let plain = 0;
+    let any = false;
+    for (const l of lines) {
+      const c = l.replace(',', '.');
+      const hms = c.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
+      if (hms) {
+        mins += Number(hms[1]) * 60 + Number(hms[2]) + Number(hms[3] || 0) / 60;
+        any = true;
+        continue;
+      }
+      const h = c.match(/(\d+(?:\.\d+)?)\s*(h|hr|hrs|godz|g\b)/i);
+      const m = c.match(/(\d+(?:\.\d+)?)\s*(min|m\b)/i);
+      const sec = c.match(/(\d+(?:\.\d+)?)\s*(s|sec|sek)\b/i);
+      if (h || m || sec) {
+        mins += (h ? Number(h[1]) * 60 : 0) + (m ? Number(m[1]) : 0) + (sec ? Number(sec[1]) / 60 : 0);
+        any = true;
+        continue;
+      }
+      const n = num(c);
+      if (n !== null) {
+        plain += n;
+        any = true;
+      }
+    }
+    if (plain) mins += plain > 1440 ? plain / 60 : plain <= 24 ? plain * 60 : plain;
+    if (any) sleep = mins;
+  }
   const weight = num(body.weight ?? body.weight_kg);
   const saved: Record<string, number> = {};
 

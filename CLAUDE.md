@@ -40,7 +40,7 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 - **Wyniki:** rekordy po partiach, ranking siły; Progres: sylwetka przód+tył, nazwa poziomu i skala 0–100 z kropką; klik = porównanie „Wcześniej → Teraz” (suwak 1–12 mies., przód/tył, legenda; bez treningów sprzed okresu = „Najstarsza”, stan po dniu pierwszego treningu); lista progresu ćwiczeń (3 pierwsze + „Pokaż więcej”; wiersz: nazwa, „Start: ciężar × powt.”, szac. max, zmiana kg, mini-wykres `src/Spark.jsx`; sortowanie Progres / Ostatnie / Najsilniejsze / A–Z; **plateau** (`plateauOf`, przełącznik `profiles.plateau_alert`, tylko na własnej liście): w 42 dniach ≥ 4 treningi, pierwszy ≥ 28 dni temu, żaden późniejszy nie przebił najlepszego szac. maksa do pierwszego włącznie (+0,5%) → znacznik „stoi w miejscu od 6 tyg.”, klik = propozycje; klik = wykres 1/3/12 mies. w kg albo ×masa ciała z notatkami); pod nią kalendarz treningów osoby; dziennik masy ciała (notatki, suwak okresu, tempo kg/tydz., wykres).
 - **Ćwiczenia:** 167 wspólnych w 11 partiach + własne każdego; filtr sprzętu (wyciąg pod „maszyna”, „Wszystkie sprzęty”). Nazwy EN w `exercises.name_en`.
 - **Ekipa:** Aktywność (reakcje, komentarze), Tydzień, Kalendarz, Ja vs, Wyzwanie. Profil osoby (klik w imię): seria tygodni, kalendarz, jej udostępnione treningi.
-- **Profil:** kategorie Konto / Trening / Wygląd (zdjęcie, imię, masa ciała, płeć, RPE/RIR i sposób wpisywania, odliczanie przerwy `profiles.show_rest`, podpowiedź ciężaru `suggest_weight`, wykrywanie plateau `plateau_alert` (v17), motyw, akcent z kołem barw + suwak jasności + pole HEX, język PL/EN), lista osób. Zapis automatyczny (bez przycisku).
+- **Profil:** kategorie Konto / Trening / Wygląd (zdjęcie, imię, masa ciała, płeć, RPE/RIR i sposób wpisywania, odliczanie przerwy `profiles.show_rest`, podpowiedź ciężaru `suggest_weight`, wykrywanie plateau `plateau_alert` (v17), **Apple Zdrowie** przez Skróty iOS (`src/HealthLink.jsx`: osobisty klucz, w bazie tylko SHA-256 w `health_tokens`; funkcja Supabase `health-import` (`supabase/functions/`, bez JWT, sprawdza klucz) przyjmuje POST JSON {token, day?, steps, sleep, weight}: kroki i sen do `health_daily`, waga do `body_weights` + profil; v21; instrukcja skrótu w aplikacji), motyw, akcent z kołem barw + suwak jasności + pole HEX, język PL/EN), lista osób. Zapis automatyczny (bez przycisku).
 - **Ekran treningu** (`src/screens/Workout.jsx`):
   - opcjonalna nazwa u góry (`workouts.name`; bez nazwy = partie mięśni), notatka pod ćwiczeniem, przeciąganie ćwiczeń uchwytem ≡;
   - menu ⋯: udostępnij ćwiczenie ekipie (potem ikona aparatu obok „udostępnione” = zdjęcie), unilateralnie (`exercises.unilateral` domyślnie, `workout_exercises.unilateral`, null = domyślne), układ bloczków (tylko wyciągi i maszyny), superseria, usuń;
@@ -83,5 +83,5 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 
 ## Plany na później
 
-- Sen i kroki wpisywane ręcznie w Profilu (Apple Zdrowie wymaga natywnej aplikacji).
+- Pokazywanie kroków i snu poza Profilem (dane już są w `health_daily`).
 - Różne ekipy zamiast jednej wspólnej.

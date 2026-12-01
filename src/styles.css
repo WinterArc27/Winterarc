@@ -2633,3 +2633,19 @@ body:has(.modal) .content {
 .streak.off svg {
   fill: var(--mute);
 }
+
+/* Apple Zdrowie (Profil) */
+.health-key {
+  display: block;
+  margin: 6px 0;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  word-break: break-all;
+  user-select: all;
+}
+
+.health-steps {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  line-height: 1.5;
+}

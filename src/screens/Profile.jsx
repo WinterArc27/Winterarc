@@ -9,6 +9,7 @@ import ColorWheel from '../ColorWheel';
 import { confirmDialog } from '../Confirm';
 import Avatar, { squareJpeg } from '../Avatar';
 import { useI18n } from '../i18n';
+import HealthLink from '../HealthLink';
 
 // pole do wpisania własnego koloru HEX (np. #b6ff2e); zapisuje dopiero poprawny kod
 function HexInput({ value, onChange }) {
@@ -320,6 +321,7 @@ export default function Profile({ me, profile, onSaved }) {
             <span className="mute small">{tr(hint)}</span>
           </div>
         ))}
+        <HealthLink me={me} />
         </div>
 
         <div className="section-title">{tr('Wygląd')}</div>

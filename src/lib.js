@@ -83,6 +83,36 @@ export const cardioRow = (s) => ({
   kcal: pos(s.kcal) ? Math.round(pos(s.kcal)) : null,
   avg_hr: pos(s.hr) ? Math.round(pos(s.hr)) : null,
 });
+// suma serii cardio jednego ćwiczenia: czas (s), dystans (km), tempo (s/km), wydolność (m na uderzenie serca)
+export function cardioSum(we) {
+  const ss = (we.sets || []).filter((x) => x.duration_sec);
+  if (!ss.length) return null;
+  const dur = ss.reduce((a, x) => a + x.duration_sec, 0);
+  const dist = ss.reduce((a, x) => a + (Number(x.distance_km) || 0), 0);
+  const hr = ss.filter((x) => x.avg_hr && x.distance_km);
+  const eff = hr.length ? Math.max(...hr.map((x) => (Number(x.distance_km) * 1000) / ((x.duration_sec / 60) * x.avg_hr))) : 0;
+  return { dur, dist, pace: dist > 0 ? dur / dist : 0, eff };
+}
+export const paceText = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+// rekordy cardio sesji `cur` względem wcześniejszych sesji `prevs` (pierwszy raz = brak rekordów); t = tłumacz
+export function cardioRecords(cur, prevs, t) {
+  if (!cur || !prevs.length) return [];
+  const best = { dur: 0, dist: 0, pace: Infinity, eff: 0 };
+  for (const c of prevs) {
+    best.dur = Math.max(best.dur, c.dur);
+    best.dist = Math.max(best.dist, c.dist);
+    if (c.pace) best.pace = Math.min(best.pace, c.pace);
+    if (c.eff) best.eff = Math.max(best.eff, c.eff);
+  }
+  const out = [];
+  const f = (v, d) => String(Math.round(v * 10 ** d) / 10 ** d).replace('.', ',');
+  if (cur.dur > best.dur) out.push(t('najdłużej: {v} min', { v: Math.round(cur.dur / 60) }));
+  if (cur.dist > best.dist && cur.dist > 0) out.push(t('najdalej: {v} km', { v: f(cur.dist, 2) }));
+  if (cur.pace && cur.pace < best.pace) out.push(t('najlepsze tempo: {v}/km', { v: paceText(cur.pace) }));
+  if (cur.eff && cur.eff > best.eff && best.eff > 0) out.push(t('najlepsza wydolność: {v} m/uderzenie', { v: f(cur.eff, 2) }));
+  return out;
+}
+
 // opis zapisanej serii cardio: „32 min · 5,2 km · 410 kcal · 148 bpm”
 export const cardioText = (s) =>
   [

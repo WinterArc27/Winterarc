@@ -465,7 +465,7 @@ export function PersonView({ userId, workouts, profiles, me, reactions, setReact
 
 // ---------- udostępnianie treningu (pole nad „Zakończ trening”) ----------
 // Bez odhaczenia trening nie jest udostępniany. Odhaczenie: cała ekipa albo wybrane osoby (z wyszukiwarką).
-export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDropPhoto }) {
+export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDropPhoto, note, onNote }) {
   const { t } = useI18n();
   const [q, setQ] = useState('');
   const others = profiles.filter((p) => p.id !== me.id);
@@ -484,18 +484,25 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
         </span>
       </label>
 
-      {on && onPhoto && (
-        <div className="photo-row">
-          {photo ? (
-            <div className="photo-pending">
-              {photo === 'saved' ? <span className="mute small">{t('zdjęcie dodane wcześniej')}</span> : <img src={photo} alt="" />}
-              <button className="x" onClick={onDropPhoto} aria-label={t('Usuń zdjęcie treningu')}>
-                ×
-              </button>
-            </div>
-          ) : (
-            <label className="btn small">
-              {t('📷 Dodaj zdjęcie do treningu')}
+      {on && (onNote || onPhoto) && (
+        <div className="share-desc">
+          {onNote && (
+            <textarea
+              className="wo-desc-input"
+              rows={2}
+              maxLength={500}
+              value={note || ''}
+              onChange={(e) => onNote(e.target.value)}
+              placeholder={t('Opis dla ekipy (opcjonalnie)')}
+              aria-label={t('Opis treningu')}
+            />
+          )}
+          {onPhoto && !photo && (
+            <label className="share-cam" aria-label={t('Dodaj zdjęcie do treningu')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+                <circle cx="12" cy="13" r="3.5" />
+              </svg>
               <input
                 type="file"
                 accept="image/*"
@@ -507,6 +514,16 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
               />
             </label>
           )}
+        </div>
+      )}
+      {on && onPhoto && photo && (
+        <div className="photo-row">
+          <div className="photo-pending">
+            {photo === 'saved' ? <span className="mute small">{t('zdjęcie dodane wcześniej')}</span> : <img src={photo} alt="" />}
+            <button className="x" onClick={onDropPhoto} aria-label={t('Usuń zdjęcie treningu')}>
+              ×
+            </button>
+          </div>
         </div>
       )}
       {on && (

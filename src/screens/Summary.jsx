@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
 import { fetchAll } from '../data';
-import { e1rm, fmt, fmtDateLong, rpeLabel, setLoad } from '../lib';
+import { e1rm, fmt, fmtDateLong, rpeLabel, setLoad , cardioSum, cardioRecords } from '../lib';
 import { LEVELS, exerciseScore, groupLevels, overallLevel, progressScore } from '../levels';
 import { weightAt } from '../BodyMap';
 import { volumeOfW } from '../socialData';
@@ -52,6 +52,14 @@ export default function Summary({ me, workoutId, onClose }) {
       .map((we) => {
         const name = we.exercises?.name;
         const group = we.exercises?.muscle_group;
+        // cardio: rekordy i porównanie z ostatnim razem zamiast wyniku 0–100
+        const cur = cardioSum(we);
+        if (cur) {
+          const prevs = [];
+          for (const x of before)
+            for (const e of x.workout_exercises || []) if (e.exercise_id === we.exercise_id && cardioSum(e)) prevs.push(cardioSum(e));
+          return { we, name, cardio: cur, cprev: prevs[prevs.length - 1] || null, records: cardioRecords(cur, prevs, t) };
+        }
         const best = bestSet(we, bwAt(t0));
         const score = best ? exerciseScore(best.e1rm, name, group, bwAt(t0), sex) : null;
         // poprzedni tydzień: najlepszy wynik tego ćwiczenia z 7 dni przed tym treningiem
@@ -146,7 +154,27 @@ export default function Summary({ me, workoutId, onClose }) {
       </div>
 
       <div className="section-title">{t('Wynik')}</div>
-      {view.rows.map((r) => (
+      {view.rows.map((r) =>
+        r.cardio ? (
+          <div className="card sum-row" key={r.we.id}>
+            <div style={{ minWidth: 0 }}>
+              <b>{exLabel(r.we.exercises) || r.name}</b>
+              <div className="mute small">
+                {Math.round(r.cardio.dur / 60)} min{r.cardio.dist ? ` · ${fmt(r.cardio.dist, 2)} km` : ''}
+                {r.cprev && ` · ${t('ostatnio')}: ${Math.round(r.cprev.dur / 60)} min${r.cprev.dist ? ` · ${fmt(r.cprev.dist, 2)} km` : ''}`}
+              </div>
+              {r.records.map((x) => (
+                <div className="wv-pr small" key={x}>
+                  🏆 {x}
+                </div>
+              ))}
+            </div>
+            <div className="sum-score">
+              {r.cprev ? <Delta d={Math.round((r.cardio.dur - r.cprev.dur) / 60)} /> : <span className="mute small">{t('nowe')}</span>}
+              <span className="sum-small">min</span>
+            </div>
+          </div>
+        ) : (
         <div className="card sum-row" key={r.we.id}>
           <div style={{ minWidth: 0 }}>
             <b>{exLabel(r.we.exercises) || r.name}</b>
@@ -167,7 +195,8 @@ export default function Summary({ me, workoutId, onClose }) {
             <span className="sum-small">{r.score ?? '–'}/100</span>
           </div>
         </div>
-      ))}
+        )
+      )}
 
       <button className="btn primary block" onClick={onClose} style={{ marginTop: 10 }}>
         {t('Gotowe')}

@@ -271,4 +271,6 @@ export const EN2 = {
   "wolniejsze tempo": "slower pace",
   "to samo tempo": "same pace",
   "vs ostatnio": "vs last time",
+  "ostatnio": "last time",
+  "Dodaj zdjęcie do treningu": "Add a photo to the workout",
 };

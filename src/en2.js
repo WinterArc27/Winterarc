@@ -248,4 +248,11 @@ export const EN2 = {
   "Wynik 0–100 z poziomu zaawansowania": "Score 0–100 from training level",
   "Średni wynik 0–100 ze wszystkich partii mięśni: w każdej partii najlepsze ćwiczenie porównane z normami siły (Strength Level) względem masy ciała, z wyrównaniem płci. Ten sam wynik co w Progresie. Strzałka porównuje z wynikiem sprzed 30 dni.": "Average 0–100 score across all muscle groups: in each group the best exercise compared with strength standards (Strength Level) relative to body weight, with sex adjustment. Same score as in Progress. The arrow compares with 30 days ago.",
   "{n} treningów z cardio": "{n} workouts with cardio",
+  "Okres": "Period",
+  "Dzień": "Day",
+  "Tydzień": "Week",
+  "Miesiąc": "Month",
+  "Rok": "Year",
+  "Minuty cardio w wybranym okresie": "Cardio minutes in the selected period",
+  "Suma minut ze wszystkich serii cardio: dziś, w tym tygodniu (od poniedziałku), w tym miesiącu albo w tym roku. Każdy rodzaj cardio liczy się tak samo. Strzałka porównuje z poprzednim takim okresem.": "Total minutes from all cardio sets: today, this week (from Monday), this month or this year. Every type of cardio counts the same. The arrow compares with the previous such period.",
 };

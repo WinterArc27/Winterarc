@@ -105,6 +105,8 @@ function Ranking({ sess, workouts, profiles, me }) {
   const [mode, setMode] = useState('ogolna');
   const [lift, setLift] = useState(MAIN_LIFTS[0]); // ostatnio wybrany bój
   const [liftMenu, setLiftMenu] = useState(false);
+  const [period, setPeriod] = useState('month'); // cardio: day / week / month / year
+  const [periodMenu, setPeriodMenu] = useState(false);
   const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
 
   // szacowany max z mnożnikiem płci (dla kobiet), żeby można było rywalizować razem
@@ -124,6 +126,19 @@ function Ranking({ sess, workouts, profiles, me }) {
   const total = (o) => MAIN_LIFTS.reduce((a, l) => a + o[l], 0);
 
   const general = mode === 'ogolna';
+  // okres rankingu cardio: dziś / ten tydzień (od pon.) / ten miesiąc / ten rok; strzałka vs poprzedni taki okres
+  const PERIODS = { day: 'Dzień', week: 'Tydzień', month: 'Miesiąc', year: 'Rok' };
+  const d0 = new Date();
+  const today = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate());
+  const [pStart, pPrev] = {
+    day: [today.getTime(), today.getTime() - 864e5],
+    week: (() => {
+      const m = new Date(today.getTime() - ((today.getDay() + 6) % 7) * 864e5).getTime();
+      return [m, m - 7 * 864e5];
+    })(),
+    month: [new Date(d0.getFullYear(), d0.getMonth(), 1).getTime(), new Date(d0.getFullYear(), d0.getMonth() - 1, 1).getTime()],
+    year: [new Date(d0.getFullYear(), 0, 1).getTime(), new Date(d0.getFullYear() - 1, 0, 1).getTime()],
+  }[period];
   const cardio = mode === 'cardio';
   // cardio: minuty z 30 dni vs poprzednie 30 dni
   const cardioMin = (uid, from, to) => {
@@ -150,8 +165,8 @@ function Ranking({ sess, workouts, profiles, me }) {
   const all = profiles.map((p) => {
     const bw = Number(p.body_weight_kg) || 0;
     if (cardio) {
-      const nowC = cardioMin(p.id, cutoff, Infinity);
-      const oldC = cardioMin(p.id, cutoff - 30 * 24 * 3600 * 1000, cutoff);
+      const nowC = cardioMin(p.id, pStart, Infinity);
+      const oldC = cardioMin(p.id, pPrev, pStart);
       return { p, bw, now: {}, sessions: nowC.n, sum: nowC.m, ratio: nowC.m, oldRatio: oldC.m, cardioRow: true };
     }
     if (general) {
@@ -208,10 +223,34 @@ function Ranking({ sess, workouts, profiles, me }) {
         </button>
       </div>
       {cardio ? (
-        <Info short={t('Minuty cardio z ostatnich 30 dni')} style={{ marginBottom: 10 }}>
-          {t('Suma minut ze wszystkich serii cardio z ostatnich 30 dni, każdy rodzaj cardio liczy się tak samo. Strzałka porównuje z poprzednimi 30 dniami.')}
-        </Info>
-      ) :       {general ? (
+        <>
+          <div className="row" style={{ gap: 8, margin: '0 0 8px' }}>
+            <span className="menu-wrap">
+              <button className="chip on" onClick={() => setPeriodMenu(!periodMenu)} aria-expanded={periodMenu}>
+                {t('Okres')}: {t(PERIODS[period])} ▾
+              </button>
+              {periodMenu && (
+                <div className="menu" role="menu">
+                  {Object.entries(PERIODS).map(([k, label]) => (
+                    <button
+                      key={k}
+                      onClick={() => {
+                        setPeriod(k);
+                        setPeriodMenu(false);
+                      }}
+                    >
+                      {t(label)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </span>
+          </div>
+          <Info short={t('Minuty cardio w wybranym okresie')} style={{ marginBottom: 10 }}>
+            {t('Suma minut ze wszystkich serii cardio: dziś, w tym tygodniu (od poniedziałku), w tym miesiącu albo w tym roku. Każdy rodzaj cardio liczy się tak samo. Strzałka porównuje z poprzednim takim okresem.')}
+          </Info>
+        </>
+      ) : general ? (
         <Info short={t('Wynik 0–100 z poziomu zaawansowania')} style={{ marginBottom: 10 }}>
           {t('Średni wynik 0–100 ze wszystkich partii mięśni: w każdej partii najlepsze ćwiczenie porównane z normami siły (Strength Level) względem masy ciała, z wyrównaniem płci. Ten sam wynik co w Progresie. Strzałka porównuje z wynikiem sprzed 30 dni.')}
         </Info>

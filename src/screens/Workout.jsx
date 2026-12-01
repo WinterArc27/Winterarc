@@ -373,6 +373,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         visibility: visibility,
         name: (draft.name || '').trim() || null,
         plan_id: draft.planId || null, // trening z planu (v19)
+        note: share.on ? (draft.note || '').trim() || null : null, // opis dla ekipy
       })
       .select()
       .single();
@@ -456,7 +457,10 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       return;
     }
     if (!draft.photo_path && draft.hadPhoto) await supabase.from('workouts').update({ photo_path: null }).eq('id', draft.editingId);
-    await supabase.from('workouts').update({ name: (draft.name || '').trim() || null }).eq('id', draft.editingId);
+    await supabase
+      .from('workouts')
+      .update({ name: (draft.name || '').trim() || null, note: share.on ? (draft.note || '').trim() || null : null })
+      .eq('id', draft.editingId);
     const e2 = await saveSharing(draft.editingId, visibility, share.users);
     setSaving(false);
     if (e2) {
@@ -839,6 +843,17 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         onPhoto={(f) => pickPhoto('workout', f)}
         onDropPhoto={() => (photos.workout ? dropPhoto('workout') : setDraft({ ...draft, photo_path: null }))}
       />
+      {share.on && (
+        <textarea
+          className="wo-desc-input"
+          rows={2}
+          maxLength={500}
+          value={draft.note || ''}
+          onChange={(e) => setDraft({ ...draft, note: e.target.value })}
+          placeholder={t('Opis dla ekipy (opcjonalnie)')}
+          aria-label={t('Opis treningu')}
+        />
+      )}
 
       {err && <p className="err">{err}</p>}
 

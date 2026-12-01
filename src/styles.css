@@ -2721,3 +2721,16 @@ body:has(.modal) .content {
   background: var(--fill-3);
   color: var(--text);
 }
+
+/* opis treningu dla ekipy */
+.wo-desc {
+  margin: 4px 0 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.wo-desc-input {
+  width: 100%;
+  margin: 8px 0 12px;
+  resize: vertical;
+}

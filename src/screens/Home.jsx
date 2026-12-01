@@ -84,6 +84,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex }) {
       items: toItems(w, true),
       photo_path: w.photo_path || null,
       name: w.name || '',
+      note: w.note || '',
       hadPhoto: Boolean(w.photo_path),
       share: {
         on: (w.visibility || 'crew') !== 'private',
@@ -96,7 +97,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex }) {
     supabase
       .from('workouts')
       .select(
-        'id,name,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(position,exercise_id,note,shared_to_crew,photo_path,unilateral,superset_group,pulley_ratio,exercises(id,name,name_en,muscle_group,equipment,unilateral),sets(set_number,weight_kg,reps,rpe,is_warmup,duration_sec,distance_km,kcal,avg_hr))'
+        'id,name,note,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(position,exercise_id,note,shared_to_crew,photo_path,unilateral,superset_group,pulley_ratio,exercises(id,name,name_en,muscle_group,equipment,unilateral),sets(set_number,weight_kg,reps,rpe,is_warmup,duration_sec,distance_km,kcal,avg_hr))'
       )
       .eq('user_id', me.id)
       .order('started_at', { ascending: false })

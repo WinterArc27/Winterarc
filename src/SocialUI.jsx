@@ -225,6 +225,7 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
             <span className="mute small">{fmtDateTime(w.started_at)}</span>
           </div>
           {w.name && !partial && <div className="wo-title">{w.name}</div>}
+          {w.note && !partial && <p className="wo-desc">{w.note}</p>}
           <div className="detail-stats">
             <div>
               <div className="stat">{w.duration_min ? `${w.duration_min}` : '–'}</div>

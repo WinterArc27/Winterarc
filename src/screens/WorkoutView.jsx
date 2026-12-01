@@ -29,7 +29,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
       supabase
         .from('workouts')
         .select(
-          'id,user_id,name,started_at,duration_min,workout_exercises(position,exercise_id,note,unilateral,superset_group,pulley_ratio,exercises(name,name_en,muscle_group,unilateral,equipment),sets(set_number,weight_kg,reps,rpe,is_warmup,duration_sec,distance_km,kcal,avg_hr))'
+          'id,user_id,name,note,started_at,duration_min,workout_exercises(position,exercise_id,note,unilateral,superset_group,pulley_ratio,exercises(name,name_en,muscle_group,unilateral,equipment),sets(set_number,weight_kg,reps,rpe,is_warmup,duration_sec,distance_km,kcal,avg_hr))'
         )
         .eq('user_id', me.id)
         .order('started_at', { ascending: true }),
@@ -128,6 +128,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
               </div>
             )}
           </div>
+          {view.w.note && <p className="wo-desc">{view.w.note}</p>}
           <div className="mute small wv-date">
             {fmtDay(view.w.started_at)}
             {view.w.duration_min ? ` · ${view.w.duration_min} ${t('min')}` : ''}

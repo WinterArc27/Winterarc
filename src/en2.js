@@ -256,4 +256,6 @@ export const EN2 = {
   "Minuty cardio w wybranym okresie": "Cardio minutes in the selected period",
   "Suma minut ze wszystkich serii cardio: dziś, w tym tygodniu (od poniedziałku), w tym miesiącu albo w tym roku. Każdy rodzaj cardio liczy się tak samo. Strzałka porównuje z poprzednim takim okresem.": "Total minutes from all cardio sets: today, this week (from Monday), this month or this year. Every type of cardio counts the same. The arrow compares with the previous such period.",
   'Nikt nie ma jeszcze cardio w tym okresie.': 'Nobody has cardio in this period yet.',
+  'Opis dla ekipy (opcjonalnie)': 'Description for the crew (optional)',
+  'Opis treningu': 'Workout description',
 };

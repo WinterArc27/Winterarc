@@ -39,7 +39,9 @@ Deno.serve(async (req) => {
   const uid = tk.user_id;
 
   const day = /^\d{4}-\d{2}-\d{2}$/.test(String(body.day || '')) ? String(body.day) : warsawDay();
-  const steps = num(body.steps);
+  // kroki: jedna liczba albo lista wpisów ze skrótu (po jednym w wierszu) — sumujemy wiersze
+  const stepLines = String(body.steps ?? '').split(/[\n;]+/).map((x) => num(x)).filter((x): x is number => x !== null);
+  const steps = stepLines.length ? stepLines.reduce((a, b) => a + b, 0) : null;
   // sen: > 1440 = sekundy, <= 24 = godziny, inaczej minuty
   let sleep = num(body.sleep ?? body.sleep_min ?? body.sleep_h);
   if (sleep !== null) sleep = sleep > 1440 ? sleep / 60 : sleep <= 24 ? sleep * 60 : sleep;
@@ -65,5 +67,7 @@ Deno.serve(async (req) => {
   }
 
   await db.from('health_tokens').update({ last_used_at: new Date().toISOString() }).eq('user_id', uid);
-  return reply(200, { ok: true, day, saved });
+  // podgląd tego, co przysłał skrót (bez klucza), do sprawdzania ustawień skrótu
+  const received = Object.fromEntries(Object.entries(body).filter(([k]) => k !== 'token').map(([k, v]) => [k, String(v).slice(0, 300)]));
+  return reply(200, { ok: true, day, saved, received });
 });

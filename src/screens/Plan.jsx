@@ -39,7 +39,7 @@ export default function PlanWeek({ me, recent, onStart }) {
     (async () => {
       const [p, w] = await Promise.all([
         supabase.from('workout_plans').select('*').eq('user_id', me.id).order('position').order('created_at'),
-        supabase.from('workouts').select('started_at').eq('user_id', me.id).gte('started_at', days[0].toISOString()),
+        supabase.from('workouts').select('started_at,plan_id').eq('user_id', me.id).gte('started_at', days[0].toISOString()),
       ]);
       if (!alive) return;
       if (p.error) setErr(p.error.message);
@@ -51,7 +51,7 @@ export default function PlanWeek({ me, recent, onStart }) {
         setExMap((m) => ({ ...m, ...Object.fromEntries((data || []).map((e) => [e.id, e])) }));
       }
       setPlans(list);
-      setDone((w.data || []).map((x) => startOfDay(new Date(x.started_at)).getTime()));
+      setDone((w.data || []).map((x) => ({ ts: startOfDay(new Date(x.started_at)).getTime(), plan: x.plan_id })));
     })();
     return () => {
       alive = false;
@@ -65,7 +65,7 @@ export default function PlanWeek({ me, recent, onStart }) {
   async function start(p) {
     const ids = (p.exercises || []).map((e) => e.id);
     // podpowiedzi z ostatniego razu w tym treningu z planu (po nazwie), inaczej z ostatniego razu gdziekolwiek
-    const last = await lastByExercise(me.id, ids, p.name);
+    const last = await lastByExercise(me.id, ids, { planId: p.id, name: p.name });
     const items = (p.exercises || [])
       .filter((e) => exMap[e.id])
       .map((e, k) => {
@@ -84,16 +84,48 @@ export default function PlanWeek({ me, recent, onStart }) {
           key: `p${k}${Date.now()}`,
         };
       });
-    onStart(items, p.name);
+    onStart(items, p.name, p.id);
   }
 
   if (plans === null) return null;
 
   const selDate = new Date(sel);
   const selPlan = planFor(selDate);
-  const selDone = done.includes(sel);
+  // Zaliczone dni tygodnia. Dzień z planu jest zrobiony, gdy tego dnia był trening bez planu albo z tego treningu planu.
+  // Trening z planu zrobiony w inny dzień (nadrobiony albo wcześniej) zalicza najwcześniejszy niezaliczony dzień tego treningu.
+  // Dzień bez planu: zrobiony, gdy był jakikolwiek trening.
+  const doneDays = new Set();
+  {
+    const used = new Set();
+    for (const d of days) {
+      const p = planFor(d);
+      const ts = d.getTime();
+      // dzień bez planu: tylko kropka, nie zabiera treningu z planu innym dniom
+      if (!p) {
+        if (done.some((x) => x.ts === ts)) doneDays.add(ts);
+        continue;
+      }
+      const k = done.findIndex((x, j) => !used.has(j) && x.ts === ts && (!x.plan || x.plan === p.id));
+      if (k >= 0) {
+        used.add(k);
+        doneDays.add(ts);
+      }
+    }
+    for (const d of days) {
+      const p = planFor(d);
+      const ts = d.getTime();
+      if (!p || doneDays.has(ts)) continue;
+      const k = done.findIndex((x, j) => !used.has(j) && x.plan === p.id);
+      if (k >= 0) {
+        used.add(k);
+        doneDays.add(ts);
+      }
+    }
+  }
+  const isDone = (ts) => doneDays.has(ts);
+  const selDone = isDone(sel);
   const planned = days.filter((d) => planFor(d));
-  const doneCount = planned.filter((d) => done.includes(d.getTime())).length;
+  const doneCount = planned.filter((d) => isDone(d.getTime())).length;
   const allDone = planned.length > 0 && doneCount === planned.length; // cały tydzień z planu zrobiony = złota karta
 
   const countEl = planned.length > 0 && (
@@ -114,7 +146,7 @@ export default function PlanWeek({ me, recent, onStart }) {
       {planned.map((d) => {
         const p = planFor(d);
         const ts = d.getTime();
-        const st = done.includes(ts) ? t('Zrobione') : ts === today ? t('Dziś') : ts < today ? t('Pominięty') : d.toLocaleDateString(getLocale(), { weekday: 'short' }).replace('.', '');
+        const st = isDone(ts) ? t('Zrobione') : ts === today ? t('Dziś') : ts < today ? t('Pominięty') : d.toLocaleDateString(getLocale(), { weekday: 'short' }).replace('.', '');
         return (
           <div key={ts} className={`pl-row ${ts === today ? 'today' : ''}`}>
             <i style={{ background: p.color }} />
@@ -132,7 +164,7 @@ export default function PlanWeek({ me, recent, onStart }) {
         {days.map((d) => {
           const p = planFor(d);
           const ts = d.getTime();
-          const did = done.includes(ts);
+          const did = isDone(ts);
           const missed = p && !did && ts < today;
           return (
             <button key={ts} role="tab" aria-selected={sel === ts} className={`pw-day ${sel === ts ? 'on' : ''} ${ts === today ? 'today' : ''}`} onClick={() => setSel(ts)}>

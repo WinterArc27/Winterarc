@@ -1,12 +1,12 @@
 import { supabase } from './supabase';
 
 // Podpowiedzi serii (prefill) z ostatniego razu.
-// name podane (trening z planu): najpierw ostatni raz w treningu o tej nazwie, czyli w tym treningu z planu;
-// ćwiczenie nigdy tam nierobione → ostatni raz gdziekolwiek. Bez name (Powtórz): ostatni raz gdziekolwiek.
+// plan = { planId, name } (trening z planu): najpierw ostatni raz w tym treningu planu (workouts.plan_id),
+// potem w starszych treningach o tej nazwie (sprzed v19), na końcu gdziekolwiek. Bez planu (Powtórz): gdziekolwiek.
 // Zwraca { [exercise_id]: { sets: [...posortowane], pulley_ratio } }.
-export async function lastByExercise(userId, ids, name) {
+export async function lastByExercise(userId, ids, plan) {
   const out = {};
-  const fetchLast = async (want, onlyName) => {
+  const fetchLast = async (want, filter) => {
     if (!want.length) return;
     let q = supabase
       .from('workouts')
@@ -15,13 +15,14 @@ export async function lastByExercise(userId, ids, name) {
       .in('workout_exercises.exercise_id', want)
       .order('started_at', { ascending: false })
       .limit(40);
-    if (onlyName) q = q.eq('name', onlyName);
+    if (filter) q = q.eq(filter[0], filter[1]);
     const { data } = await q;
     for (const w of data || [])
       for (const we of w.workout_exercises || [])
         if (!out[we.exercise_id]) out[we.exercise_id] = { sets: [...(we.sets || [])].sort((a, b) => a.set_number - b.set_number), pulley_ratio: we.pulley_ratio };
   };
-  if (name) await fetchLast(ids, name);
+  if (plan?.planId) await fetchLast(ids, ['plan_id', plan.planId]);
+  if (plan?.name) await fetchLast(ids.filter((id) => !out[id]), ['name', plan.name]);
   await fetchLast(ids.filter((id) => !out[id]), null);
   return out;
 }

@@ -150,9 +150,9 @@ export default function App() {
       .then(({ data }) => setStreak(weekStreak(data || [], session.user.id)));
   }, [session?.user?.id, tab, summary]);
 
-  const startWorkout = async (items = [], name = '') => {
+  const startWorkout = async (items = [], name = '', planId = null) => {
     if (draft && items.length && !(await confirmDialog(t('Masz trwający trening. Zastąpić go?'), { ok: t('Zastąp') }))) return;
-    setDraft({ startedAt: Date.now(), items, name });
+    setDraft({ startedAt: Date.now(), items, name, planId });
     setTab('trening');
   };
 
@@ -203,7 +203,7 @@ export default function App() {
             me={me}
             draft={draft}
             onResume={() => setTab('trening')}
-            onRepeat={(items, name) => startWorkout(items, name)}
+            onRepeat={(items, name, planId) => startWorkout(items, name, planId)}
             onEdit={editWorkout}
             sex={profile?.sex}
           />

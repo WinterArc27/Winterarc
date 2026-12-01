@@ -369,6 +369,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         duration_min: Math.max(1, Math.round((Date.now() - draft.startedAt) / 60000)),
         visibility: visibility,
         name: (draft.name || '').trim() || null,
+        plan_id: draft.planId || null, // trening z planu (v19)
       })
       .select()
       .single();

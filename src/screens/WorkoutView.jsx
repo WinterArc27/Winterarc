@@ -15,8 +15,21 @@ const bestE1rm = (we, bw) =>
 // Szczegóły zapisanego treningu (klik w historii na Start): ludzik z siłą z tego treningu
 // (tylko zaangażowane partie), rekordy i ćwiczenia z seriami.
 // actions (opcjonalnie, z historii na Start): { onRepeat, onEdit, onDelete } w menu ⋯ obok nazwy
+// suma serii cardio jednego ćwiczenia: czas (s), dystans (km), tempo (s/km), wydolność (m na uderzenie serca)
+function cardioSum(we) {
+  const ss = (we.sets || []).filter((x) => x.duration_sec);
+  if (!ss.length) return null;
+  const dur = ss.reduce((a, x) => a + x.duration_sec, 0);
+  const dist = ss.reduce((a, x) => a + (Number(x.distance_km) || 0), 0);
+  const hr = ss.filter((x) => x.avg_hr && x.distance_km);
+  const eff = hr.length ? Math.max(...hr.map((x) => (Number(x.distance_km) * 1000) / ((x.duration_sec / 60) * x.avg_hr))) : 0;
+  return { dur, dist, pace: dist > 0 ? dur / dist : 0, eff };
+}
+const paceText = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+
 export default function WorkoutView({ me, workoutId, onBack, actions }) {
   const { t, tp, exName, group } = useI18n();
+  const tr = t; // w useMemo niżej „t” to czas treningu
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [reload, setReload] = useState(0);
@@ -97,8 +110,36 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
       }
       if (before > 0 && now > before + 0.01) prs.push({ name: exLabel(we.exercises), now, diff: now - before });
     }
+    // cardio: rekordy (najdłużej, najdalej, najlepsze tempo, najlepsza wydolność) i porównanie z ostatnim razem
+    const cardioPrev = {};
+    for (const we of items) {
+      const cur = cardioSum(we);
+      if (!cur) continue;
+      const best = { dur: 0, dist: 0, pace: Infinity, eff: 0 };
+      let last = null;
+      for (const x of data.workouts) {
+        if (new Date(x.started_at).getTime() >= t) break;
+        for (const e of x.workout_exercises || []) {
+          if (e.exercise_id !== we.exercise_id) continue;
+          const c = cardioSum(e);
+          if (!c) continue;
+          last = c;
+          best.dur = Math.max(best.dur, c.dur);
+          best.dist = Math.max(best.dist, c.dist);
+          if (c.pace) best.pace = Math.min(best.pace, c.pace);
+          if (c.eff) best.eff = Math.max(best.eff, c.eff);
+        }
+      }
+      cardioPrev[we.exercise_id] = last;
+      if (!last) continue; // pierwszy raz: bez rekordów
+      const name = exLabel(we.exercises);
+      if (cur.dur > best.dur) prs.push({ name, label: tr('najdłużej: {v} min', { v: Math.round(cur.dur / 60) }) });
+      if (cur.dist > best.dist && cur.dist > 0) prs.push({ name, label: tr('najdalej: {v} km', { v: fmt(cur.dist, 2) }) });
+      if (cur.pace && cur.pace < best.pace) prs.push({ name, label: tr('najlepsze tempo: {v}/km', { v: paceText(cur.pace) }) });
+      if (cur.eff && cur.eff > best.eff && best.eff > 0) prs.push({ name, label: tr('najlepsza wydolność: {v} m/uderzenie', { v: fmt(cur.eff, 2) }) });
+    }
     const groups = [...new Set(items.map((x) => x.exercises?.muscle_group).filter(Boolean))];
-    return { w, items, levels, overall: overallLevel(levels), volume, reps, sets, prs, groups, bw };
+    return { w, items, levels, overall: overallLevel(levels), volume, reps, sets, prs, groups, bw, cardioPrev };
   }, [data, workoutId, me.id]);
 
   return (
@@ -196,7 +237,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
                   </span>
                   <div style={{ flex: 1 }}>
                     <b>{p.name}</b>
-                    <div className="wv-pr small">{t('nowy rekord szac. maksa')}</div>
+                    <div className="wv-pr small">{p.label || t('nowy rekord szac. maksa')}</div>
                   </div>
                   <div className="right-text">
                     <b>{fmt(p.now, 1)} kg</b>
@@ -222,6 +263,18 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
                 {(we.unilateral ?? we.exercises?.unilateral) && <span className="uni-tag">{t('unilateralnie')}</span>}
                 {(we.pulley_ratio || 1) > 1 && <span className="ratio-badge">{we.pulley_ratio}:1</span>}
                 {we.note && <div className="mute small">{we.note}</div>}
+                {(() => {
+                  // cardio: porównanie z ostatnim razem
+                  const cur = cardioSum(we);
+                  const prev = view.cardioPrev[we.exercise_id];
+                  if (!cur || !prev) return null;
+                  const dm = Math.round((cur.dur - prev.dur) / 60);
+                  const dk = cur.dist - prev.dist;
+                  const parts = [`${dm >= 0 ? '+' : '−'}${Math.abs(dm)} min`];
+                  if (cur.dist && prev.dist) parts.push(`${dk >= 0 ? '+' : '−'}${fmt(Math.abs(dk), 2)} km`);
+                  if (cur.pace && prev.pace) parts.push(cur.pace < prev.pace ? t('szybsze tempo') : cur.pace > prev.pace ? t('wolniejsze tempo') : t('to samo tempo'));
+                  return <div className={`small ${dm > 0 || dk > 0 ? 'up' : 'mute'}`}>{t('vs ostatnio')}: {parts.join(' · ')}</div>;
+                })()}
                 <div className="wv-sets">
                   {[...(we.sets || [])]
                     .sort((a, b) => a.set_number - b.set_number)

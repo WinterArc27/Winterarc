@@ -284,7 +284,7 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
 // ---------- kalendarz miesiąca ----------
 // Pokazuje, kto trenował w które dni (liczy wszystkie treningi).
 // onDay(dzień, treningi tego dnia) po kliknięciu w dzień.
-export function Calendar({ workouts, profiles, me, onlyUser = null, onDay }) {
+export function Calendar({ workouts, profiles, me, onlyUser = null, onDay, compact = false, onYears }) {
   const { t } = useI18n();
   const [offset, setOffset] = useState(0);
   const now = new Date();
@@ -318,13 +318,18 @@ export function Calendar({ workouts, profiles, me, onlyUser = null, onDay }) {
   const today = dayKey(now);
 
   return (
-    <div className="card cal">
+    <div className={`card cal ${compact ? 'compact' : ''}`}>
       <div className="row between" style={{ marginBottom: 8 }}>
         <button className="btn small" onClick={() => setOffset(offset - 1)} aria-label={t('Poprzedni miesiąc')}>
           ‹
         </button>
         <b style={{ textTransform: 'capitalize' }}>
           {month.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })}
+          {onYears && (
+            <button className="link-btn cal-years" onClick={onYears}>
+              {t('Lata')}
+            </button>
+          )}
         </b>
         <button className="btn small" onClick={() => setOffset(offset + 1)} disabled={offset >= 0} aria-label={t('Następny miesiąc')}>
           ›
@@ -536,6 +541,58 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
           {t('Pojedyncze ćwiczenie udostępnisz ekipie przez ⋯ przy ćwiczeniu. Rankingi i kalendarz liczą każdy trening.')}
         </p>
       )}
+    </div>
+  );
+}
+
+// Widok lat (jak „heatmapa”): każdy rok w 7 wierszach (pon–nd) × tygodnie, kwadrat = dzień, kolor = trening.
+export function YearsGrid({ workouts, onlyUser, onClose }) {
+  const { t } = useI18n();
+  const days = new Set(workouts.filter((w) => !onlyUser || w.user_id === onlyUser).map((w) => dayKey(w.started_at)));
+  const yearsAll = [...days].map((k) => Number(k.slice(0, 4)));
+  const now = new Date();
+  const from = yearsAll.length ? Math.min(...yearsAll) : now.getFullYear();
+  const years = [];
+  for (let y = now.getFullYear(); y >= from; y--) years.push(y);
+  const months = Array.from({ length: 12 }, (_, m) => new Date(2026, m, 1).toLocaleDateString(getLocale(), { month: 'short' }).replace('.', ''));
+  return (
+    <div className="modal">
+      <div className="modal-head">
+        <span>{t('Treningi w latach')}</span>
+        <button className="btn small" onClick={onClose}>
+          {t('Zamknij')}
+        </button>
+      </div>
+      <div className="modal-body">
+        {years.map((y) => {
+          const jan1 = new Date(y, 0, 1);
+          const start = addDays(jan1, -((jan1.getDay() + 6) % 7)); // poniedziałek przed 1 stycznia
+          const cells = [];
+          let count = 0;
+          const end = new Date(y, 11, 31);
+          for (let d = start; d <= end; d = addDays(d, 1)) {
+            const k = dayKey(d);
+            const inY = d.getFullYear() === y;
+            const has = inY && days.has(k);
+            if (has) count += 1;
+            cells.push(<i key={k} className={`yg-cell ${inY ? '' : 'off'} ${has ? 'on' : ''}`} title={inY ? k : ''} />);
+          }
+          return (
+            <div className="yg-year" key={y}>
+              <div className="row between">
+                <b className="yg-title">{y}</b>
+                <span className="mute small">{t('{n} dni z treningiem', { n: count })}</span>
+              </div>
+              <div className="yg-months">
+                {months.map((m) => (
+                  <span key={m}>{m}</span>
+                ))}
+              </div>
+              <div className="yg-grid">{cells}</div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

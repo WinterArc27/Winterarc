@@ -8,7 +8,7 @@ import Select from '../Select';
 import { confirmDialog } from '../Confirm';
 import Info from '../Info';
 import Chart from '../Chart';
-import { Calendar } from '../SocialUI';
+import { Calendar, YearsGrid } from '../SocialUI';
 import Spark from '../Spark';
 import CardioProgress from '../CardioProgress';
 import { useI18n } from '../i18n';
@@ -393,6 +393,7 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
   const [more, setMore] = useState(false); // pokazane wszystkie ćwiczenia, a nie tylko 3 pierwsze
   const [sort, setSort] = useState('progres');
   const [day, setDay] = useState(null); // dzień kliknięty w kalendarzu
+  const [years, setYears] = useState(false); // widok lat
   const [tips, setTips] = useState(null); // ćwiczenie z otwartymi propozycjami na plateau
   const showPlateau = me?.plateau !== false && uid === me?.id;
   const rowsAll = useMemo(() => exerciseRows(workouts, uid), [workouts, uid]);
@@ -537,8 +538,11 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
         profiles={person ? [person] : []}
         me={me}
         onlyUser={uid}
+        compact
+        onYears={() => setYears(true)}
         onDay={(d, l) => setDay(day && day.d.getTime() === d.getTime() ? null : { d, l })}
       />
+      {years && <YearsGrid workouts={workouts} onlyUser={uid} onClose={() => setYears(false)} />}
       {day && (
         <div className="card">
           <b style={{ textTransform: 'capitalize' }}>{day.d.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</b>

@@ -844,15 +844,19 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         onDropPhoto={() => (photos.workout ? dropPhoto('workout') : setDraft({ ...draft, photo_path: null }))}
       />
       {share.on && (
+        <label className="card wo-desc-box">
+          <span className="wo-desc-label">{t('Opis dla ekipy')}</span>
         <textarea
           className="wo-desc-input"
           rows={2}
           maxLength={500}
           value={draft.note || ''}
           onChange={(e) => setDraft({ ...draft, note: e.target.value })}
-          placeholder={t('Opis dla ekipy (opcjonalnie)')}
+          placeholder={t('Jak poszło? Rekord, samopoczucie, plan na następny raz…')}
           aria-label={t('Opis treningu')}
         />
+          <span className="wo-desc-count">{(draft.note || '').length}/500</span>
+        </label>
       )}
 
       {err && <p className="err">{err}</p>}

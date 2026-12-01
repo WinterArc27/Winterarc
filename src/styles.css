@@ -2853,9 +2853,13 @@ body:has(.modal) .content {
   background: var(--lime);
 }
 
-.rank-1 { background: linear-gradient(135deg, rgba(214, 182, 111, 0.45), rgba(214, 182, 111, 0.12)); border-color: #d6b66f; }
-.rank-2 { background: linear-gradient(135deg, rgba(200, 205, 212, 0.4), rgba(200, 205, 212, 0.1)); border-color: #c8cdd4; }
-.rank-3 { background: linear-gradient(135deg, rgba(205, 127, 50, 0.42), rgba(205, 127, 50, 0.1)); border-color: #cd7f32; }
+/* podium: działa też na własnym wierszu (.card.hot) */
+.card.rank-1,
+.card.hot.rank-1 { background: linear-gradient(135deg, rgba(214, 182, 111, 0.45), rgba(214, 182, 111, 0.12)); border: 1px solid #d6b66f; border-radius: 16px; }
+.card.rank-2,
+.card.hot.rank-2 { background: linear-gradient(135deg, rgba(200, 205, 212, 0.4), rgba(200, 205, 212, 0.1)); border: 1px solid #c8cdd4; border-radius: 16px; }
+.card.rank-3,
+.card.hot.rank-3 { background: linear-gradient(135deg, rgba(205, 127, 50, 0.42), rgba(205, 127, 50, 0.1)); border: 1px solid #cd7f32; border-radius: 16px; }
 
 .nav-dot {
   position: absolute;

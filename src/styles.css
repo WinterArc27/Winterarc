@@ -13,6 +13,7 @@
   --text: #f3f3ee;
   --mute: #8f8f88;
   --danger: #ff6b5c;
+  --done: #2fbf71;
   --fill: rgba(255, 255, 255, 0.04);
   --fill-2: rgba(255, 255, 255, 0.06);
   --fill-3: rgba(255, 255, 255, 0.08);
@@ -38,6 +39,7 @@
   --text: #141412;
   --mute: #6b6b66;
   --danger: #d63c2c;
+  --done: #1e9e57;
   --fill: rgba(0, 0, 0, 0.035);
   --fill-2: rgba(0, 0, 0, 0.05);
   --fill-3: rgba(0, 0, 0, 0.07);

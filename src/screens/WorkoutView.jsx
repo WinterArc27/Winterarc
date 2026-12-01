@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
-import { e1rm, fmt, rpeLabel, setLoad, tagRatio, effKg, getLocale, setKg } from '../lib';
+import { cardioText, e1rm, fmt, rpeLabel, setLoad, tagRatio, effKg, getLocale, setKg } from '../lib';
 import { useI18n, exLabel } from '../i18n';
 import { LEVELS, groupLevels, overallLevel } from '../levels';
 import { weightAt } from '../BodyMap';
@@ -29,7 +29,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
       supabase
         .from('workouts')
         .select(
-          'id,user_id,name,started_at,duration_min,workout_exercises(position,exercise_id,note,unilateral,superset_group,pulley_ratio,exercises(name,name_en,muscle_group,unilateral,equipment),sets(set_number,weight_kg,reps,rpe,is_warmup))'
+          'id,user_id,name,started_at,duration_min,workout_exercises(position,exercise_id,note,unilateral,superset_group,pulley_ratio,exercises(name,name_en,muscle_group,unilateral,equipment),sets(set_number,weight_kg,reps,rpe,is_warmup,duration_sec,distance_km,kcal,avg_hr))'
         )
         .eq('user_id', me.id)
         .order('started_at', { ascending: true }),
@@ -228,7 +228,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
                       <div key={j} className="wv-set">
                         <span className="wv-num">{s.is_warmup ? 'R' : (n += 1)}</span>
                         <span>
-                          {fmt(Number(s.weight_kg))} kg × {s.reps}
+                          {s.duration_sec != null ? cardioText(s) : <>{fmt(Number(s.weight_kg))} kg × {s.reps}</>}
                           {(we.pulley_ratio || 1) > 1 && <span className="mute"> → {fmt(effKg(s.weight_kg, we.pulley_ratio), 2)} kgf</span>}
                           <span className="mute">{rpeLabel(s.rpe, me.effortMode)}</span>
                         </span>

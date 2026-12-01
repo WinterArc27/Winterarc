@@ -10,7 +10,7 @@ export async function lastByExercise(userId, ids, plan) {
     if (!want.length) return;
     let q = supabase
       .from('workouts')
-      .select('started_at,name,workout_exercises!inner(exercise_id,pulley_ratio,sets(set_number,weight_kg,reps,rpe,is_warmup))')
+      .select('started_at,name,workout_exercises!inner(exercise_id,pulley_ratio,sets(set_number,weight_kg,reps,rpe,is_warmup,duration_sec,distance_km,kcal,avg_hr))')
       .eq('user_id', userId)
       .in('workout_exercises.exercise_id', want)
       .order('started_at', { ascending: false })

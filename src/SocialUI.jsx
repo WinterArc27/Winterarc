@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { fmt, fmtDateLong, fmtDateTime, rpeLabel, getLocale } from './lib';
+import { fmt, fmtDateLong, fmtDateTime, rpeLabel, getLocale , cardioText } from './lib';
 import Avatar from './Avatar';
 import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleReaction, dayKey, weekStreak, addDays, fetchComments, addComment, deleteComment, photoUrls, uploadPhoto } from './socialData';
 import { fitJpeg } from './Avatar';
@@ -177,8 +177,14 @@ export function ExerciseSets({ we, me }) {
           <div className="detail-set" key={i}>
             <span className={`setnum-mini ${s.is_warmup ? 'warm' : ''}`}>{s.is_warmup ? t('R') : s.set_number}</span>
             <span>
-              {fmt(s.weight_kg)} kg × {s.reps}
-              <span className="mute">{rpeLabel(s.rpe, me.effortMode)}</span>
+              {s.duration_sec != null ? (
+                cardioText(s)
+              ) : (
+                <>
+                  {fmt(s.weight_kg)} kg × {s.reps}
+                  <span className="mute">{rpeLabel(s.rpe, me.effortMode)}</span>
+                </>
+              )}
             </span>
           </div>
         ))}

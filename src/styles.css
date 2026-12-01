@@ -2649,3 +2649,10 @@ body:has(.modal) .content {
   padding-left: 18px;
   line-height: 1.5;
 }
+
+/* cardio: seria = czas, dystans, kalorie, tętno */
+.set-head.cardio,
+.set-row.cardio {
+  grid-template-columns: 30px 1fr 1fr 1fr 1fr 44px 22px;
+  gap: 6px;
+}

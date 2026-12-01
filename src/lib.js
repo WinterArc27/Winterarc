@@ -66,6 +66,34 @@ export const plural = (n, one, few, many) => {
 
 export const parseNum = (v) => Number(String(v ?? '').replace(',', '.')) || 0;
 
+// Cardio (v22): seria ma czas, dystans, kalorie i tętno zamiast ciężaru i powtórzeń
+export const isCardio = (ex) => ex?.muscle_group === 'Cardio';
+const pos = (v) => {
+  const x = parseNum(v);
+  return x > 0 ? x : null;
+};
+// pola serii cardio do zapisu w bazie (z pól formularza: dur = minuty, km, kcal, hr)
+export const cardioRow = (s) => ({
+  weight_kg: 0,
+  reps: 0,
+  rpe: null,
+  is_warmup: false,
+  duration_sec: pos(s.dur) ? Math.round(pos(s.dur) * 60) : null,
+  distance_km: pos(s.km),
+  kcal: pos(s.kcal) ? Math.round(pos(s.kcal)) : null,
+  avg_hr: pos(s.hr) ? Math.round(pos(s.hr)) : null,
+});
+// opis zapisanej serii cardio: „32 min · 5,2 km · 410 kcal · 148 bpm”
+export const cardioText = (s) =>
+  [
+    s.duration_sec != null && `${Math.round(s.duration_sec / 60)} min`,
+    s.distance_km != null && `${String(Number(s.distance_km)).replace('.', ',')} km`,
+    s.kcal != null && `${s.kcal} kcal`,
+    s.avg_hr != null && `${s.avg_hr} bpm`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
 export const fmt = (n, digits = 1) => {
   const m = 10 ** digits;
   return String(Math.round(Number(n) * m) / m).replace('.', ',');

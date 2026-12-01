@@ -7,7 +7,7 @@ import Info from '../Info';
 import { confirmDialog } from '../Confirm';
 import { saveSharing, uploadPhoto } from '../socialData';
 import { fitJpeg } from '../Avatar';
-import { fmt, parseNum, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight } from '../lib';
+import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight } from '../lib';
 import { useI18n } from '../i18n';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -97,6 +97,9 @@ function weightTip(lastSets, ex) {
   return easy ? { up: true, kg: top + weightStep(ex) } : { up: false, kg: top };
 }
 
+// seria do zapisu: cardio = wpisany czas, reszta = powtórzenia
+const filledSet = (it, s) => (isCardio(it.exercise) ? parseNum(s.dur) > 0 : parseNum(s.reps) > 0);
+
 export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -144,7 +147,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       const path = `w/${wid}/t${stamp}.jpg`;
       if (!(await uploadPhoto(path, photos.workout.blob))) await supabase.from('workouts').update({ photo_path: path }).eq('id', wid);
     }
-    const valid = items.filter((it) => it.sets.some((s) => parseNum(s.reps) > 0));
+    const valid = items.filter((it) => it.sets.some((s) => filledSet(it, s)));
     let rows = wes;
     if (!rows && valid.some((it) => photos[it.key])) {
       const { data } = await supabase.from('workout_exercises').select('id,position').eq('workout_id', wid);
@@ -193,7 +196,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     setPicking(false);
     const { data } = await supabase
       .from('workouts')
-      .select('started_at,workout_exercises!inner(exercise_id,pulley_ratio,sets(set_number,weight_kg,reps,rpe,is_warmup))')
+      .select('started_at,workout_exercises!inner(exercise_id,pulley_ratio,sets(set_number,weight_kg,reps,rpe,is_warmup,duration_sec,distance_km,kcal,avg_hr))')
       .eq('user_id', me.id)
       .eq('workout_exercises.exercise_id', ex.id)
       .order('started_at', { ascending: false })
@@ -218,7 +221,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     });
     const first = lastSets[0];
     const sets = [{ weight: '', reps: '', rpe: '', warm: first?.warm || false, done: false, hint: first?.hint }];
-    const tip = me.suggest ? weightTip(past[0], ex) : null;
+    const tip = me.suggest && !isCardio(ex) ? weightTip(past[0], ex) : null;
     // układ bloczków zawsze zaczyna się od 1:1 (jedna linka)
     update([...items, { exercise: ex, sets, lastSets, tip, ratio: 1, group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
   }
@@ -332,7 +335,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
 
   async function finish() {
     const valid = items
-      .map((it) => ({ ...it, sets: it.sets.filter((s) => parseNum(s.reps) > 0) }))
+      .map((it) => ({ ...it, sets: it.sets.filter((s) => filledSet(it, s)) }))
       .filter((it) => it.sets.length > 0);
     if (!valid.length) {
       setErr(t('Wpisz przynajmniej jedną serię z powtórzeniami.'));
@@ -397,10 +400,13 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       return it.sets.map((s, n) => ({
         workout_exercise_id: we.id,
         set_number: n + 1,
+        ...(isCardio(it.exercise) ? cardioRow(s) : {}),
+        ...(isCardio(it.exercise) ? {} : {
         weight_kg: parseNum(s.weight),
         reps: Math.round(parseNum(s.reps)),
         rpe: rpeValue(s.rpe),
         is_warmup: s.warm,
+        }),
       }));
     });
     const { error: e3 } = await supabase.from('sets').insert(rows);
@@ -429,12 +435,16 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       shared_to_crew: Boolean(it.shared),
       unilateral: isUni(it),
       photo_path: it.photo_path || '',
-      sets: it.sets.map((s) => ({
-        weight_kg: parseNum(s.weight),
-        reps: Math.round(parseNum(s.reps)),
-        rpe: rpeValue(s.rpe),
-        is_warmup: s.warm,
-      })),
+      sets: it.sets.map((s) =>
+        isCardio(it.exercise)
+          ? cardioRow(s)
+          : {
+              weight_kg: parseNum(s.weight),
+              reps: Math.round(parseNum(s.reps)),
+              rpe: rpeValue(s.rpe),
+              is_warmup: s.warm,
+            }
+      ),
     }));
     const { error } = await supabase.rpc('replace_workout_sets', {
       p_workout_id: draft.editingId,
@@ -695,6 +705,39 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             </div>
           )}
 
+          {isCardio(it.exercise) ? (
+            <>
+              <div className="set-head cardio">
+                <span>{t('Seria')}</span>
+                <span>{t('min')}</span>
+                <span>km</span>
+                <span>kcal</span>
+                <span>{t('tętno')}</span>
+                <span />
+                <span />
+              </div>
+              {it.sets.map((s, j) => (
+                <div className={`set-row cardio ${s.done ? 'done' : ''}`} key={j}>
+                  <span className="setnum">{j + 1}</span>
+                  {[
+                    ['dur', 'decimal', t('Czas (min)')],
+                    ['km', 'decimal', t('Dystans (km)')],
+                    ['kcal', 'numeric', t('Kalorie')],
+                    ['hr', 'numeric', t('Średnie tętno')],
+                  ].map(([k, mode, label]) => (
+                    <input key={k} inputMode={mode} value={s[k] || ''} onChange={(e) => setField(i, j, k, e.target.value)} placeholder="–" aria-label={label} />
+                  ))}
+                  <button className={`check ${s.done ? 'on' : ''}`} onClick={() => setField(i, j, 'done', !s.done)} aria-label={s.done ? t('Cofnij odhaczenie serii') : t('Odhacz serię')}>
+                    <CheckIcon />
+                  </button>
+                  <button className="x" onClick={() => removeSet(i, j)} aria-label={t('Usuń serię')}>
+                    ×
+                  </button>
+                </div>
+              ))}
+            </>
+          ) : (
+          <>
           <div className="set-head">
             <span>{t('Seria')}</span>
             <span title={isBodyweight(it.exercise) ? t('Obciążenie dodatkowe (do masy ciała)') : ratioOf(it) > 1 ? t('Ciężar na stosie') : undefined}>{isBodyweight(it.exercise) ? '+kg' : ratioOf(it) > 1 ? t('kg (stos)') : 'kg'}</span>
@@ -763,6 +806,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             </div>
           ))}
 
+          </>
+          )}
           {ratioOf(it) > 1 && (
             <p className="mute small" style={{ margin: '6px 0 0' }}>
               {t('Układ {r}:1: w polu kg wpisujesz ciężar ze stosu, na uchwycie jest idealnie {r} razy mniej.', { r: ratioOf(it) })}

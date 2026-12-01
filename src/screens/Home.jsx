@@ -25,6 +25,16 @@ const toItems = (w, edit = false) =>
             rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '',
           };
           // Powtórz: wartości jako przygaszona podpowiedź; edycja: prawdziwe wartości
+          // cardio: czas, dystans, kalorie, tętno
+          if (s.duration_sec != null || s.distance_km != null)
+            return {
+              dur: s.duration_sec != null ? String(Math.round(s.duration_sec / 60)) : '',
+              km: s.distance_km != null ? String(Number(s.distance_km)).replace('.', ',') : '',
+              kcal: s.kcal != null ? String(s.kcal) : '',
+              hr: s.avg_hr != null ? String(s.avg_hr) : '',
+              warm: false,
+              done: edit,
+            };
           return edit ? { ...v, warm: s.is_warmup, done: true } : { weight: '', reps: '', rpe: '', hint: v, warm: s.is_warmup, done: false };
         }),
       note: edit ? we.note || '' : '',
@@ -86,7 +96,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex }) {
     supabase
       .from('workouts')
       .select(
-        'id,name,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(position,exercise_id,note,shared_to_crew,photo_path,unilateral,superset_group,pulley_ratio,exercises(id,name,name_en,muscle_group,equipment,unilateral),sets(set_number,weight_kg,reps,rpe,is_warmup))'
+        'id,name,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(position,exercise_id,note,shared_to_crew,photo_path,unilateral,superset_group,pulley_ratio,exercises(id,name,name_en,muscle_group,equipment,unilateral),sets(set_number,weight_kg,reps,rpe,is_warmup,duration_sec,distance_km,kcal,avg_hr))'
       )
       .eq('user_id', me.id)
       .order('started_at', { ascending: false })

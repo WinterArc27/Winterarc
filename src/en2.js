@@ -197,4 +197,10 @@ export const EN2 = {
   "W zakładce Automatyzacja → „+” → Pora dnia, np. 22:00, codziennie → uruchom ten skrót, bez pytania.": "In the Automation tab → \"+\" → Time of Day, e.g. 22:00, daily → run this shortcut, without asking.",
   "Adres:": "Address:",
   "Kopiuj adres": "Copy address",
+  "tętno": "HR",
+  "Czas (min)": "Time (min)",
+  "Dystans (km)": "Distance (km)",
+  "Kalorie": "Calories",
+  "Średnie tętno": "Average heart rate",
+  "Cardio": "Cardio",
 };

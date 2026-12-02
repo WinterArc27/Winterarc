@@ -109,6 +109,11 @@ export function progressSet({ w, r, rpe, bwKg = 0, step, range, rt = null, inPla
     if (canLoad) kg = Math.min(w, kgFor(1));
     reps = 1;
   }
+  // po zaokrągleniu szacowany max podpowiedzi musi być wyższy niż ostatnio (zaokrąglenie nie może zjeść progresu)
+  if (canLoad && kg !== w) {
+    const lastE1 = (w + bwKg) * (1 + (r + lastRir) / 30);
+    for (let k = 0; k < 20 && (kg + bwKg) * (1 + (reps + rir) / 30) <= lastE1; k++) kg += step;
+  }
   return { kg: Math.round(kg * 100) / 100, reps, lastRir };
 }
 

@@ -400,6 +400,13 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   // drugi RIR). Zakres z planu: powyżej górnej granicy → większy ciężar na dolną granicę (Epley), poniżej dolnej →
   // mniejszy ciężar na dolną granicę. Rozgrzewka i cardio bez zmian.
   const setsMode = me.suggest && me.tipMode !== 'tip';
+  const [tipSeen, setTipSeen] = useState(() => {
+    try {
+      return localStorage.getItem('silownia_tip_seen') === '1';
+    } catch {
+      return false;
+    }
+  });
   // zakres: z planu (gdy wpisany przy ćwiczeniu), inaczej domyślny z ustawień (profiles.default_range, np. '6-12')
   const rangeOf = (it) => {
     if (it.range?.max) return it.range;
@@ -627,6 +634,26 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         aria-label={t('Nazwa treningu')}
         maxLength={60}
       />
+
+      {setsMode && !tipSeen && items.some((it) => it.lastSets?.length) && (
+        <div className="card first-tip">
+          <b>{t('Jak działa podpowiedź')}</b>
+          <p className="small" style={{ margin: '6px 0 10px' }}>
+            {t('Szare liczby w polach to cel na dziś: ostatnio +1 powtórzenie, najsilniejsza seria na górze. Ptaszek przepisuje cel do serii, wpisanie liczby go zastępuje. Zegar przy ćwiczeniu pokazuje wartości z poprzedniego treningu.')}
+          </p>
+          <button
+            className="btn small primary"
+            onClick={() => {
+              try {
+                localStorage.setItem('silownia_tip_seen', '1');
+              } catch {}
+              setTipSeen(true);
+            }}
+          >
+            {t('Rozumiem')}
+          </button>
+        </div>
+      )}
 
       {items.length === 0 && (
         <div className="card center-text">

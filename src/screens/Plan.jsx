@@ -377,6 +377,7 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
   const [fromRecent, setFromRecent] = useState(false);
   const [err, setErr] = useState('');
   const DAYS = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
+  const [ptab, setPtab] = useState(() => (initial.some((p) => (p.weekdays || []).length) ? 'week' : 'edit')); // zakładki okna planu
   const [sending, setSending] = useState(null); // lista osób, gdy wybieramy odbiorcę planu
   const [sentTo, setSentTo] = useState('');
   // zmiany w edytorze od razu widać w liście „Ten tydzień” i na Start
@@ -460,7 +461,19 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
       </div>
       <div className="modal-body">
         {err && <p className="err">{err}</p>}
-        {weekList((p, d) => toggleDay(p, d))}
+        <div className="seg" style={{ marginBottom: 12 }}>
+          {[
+            ['week', t('Tydzień')],
+            ['edit', t('Edycja')],
+          ].map(([k, l]) => (
+            <button key={k} className={ptab === k ? 'on' : ''} onClick={() => setPtab(k)}>
+              {l}
+            </button>
+          ))}
+        </div>
+        {ptab === 'week' && (
+          <>
+        {weekList((p, d) => toggleDay(p, d)) || <p className="mute">{t('Brak treningów w tym tygodniu. Przypisz dni w zakładce Edycja.')}</p>}
         {sentTo && <p className="mute small">{t('Wysłano do: {name}', { name: sentTo })}</p>}
         {sending && (
           <div className="card">
@@ -478,6 +491,10 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
           </div>
         )}
         {me.suggest && me.rirPlanOn && <RirPlan me={me} onSaved={onProfileSaved} t={t} />}
+          </>
+        )}
+        {ptab === 'edit' && (
+          <>
         {plans.length === 0 && <p className="mute">{t('Dodaj pierwszy trening do planu: od zera albo z ostatniego treningu.')}</p>}
         {plans.map((p) => (
           <div className="card pe-card" key={p.id} style={{ '--plan': p.color }}>
@@ -582,6 +599,8 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
           </div>
         )}
         <p className="mute small">{t('Kliknij dni tygodnia, żeby przypisać trening. Jeden dzień = jeden trening z planu.')}</p>
+          </>
+        )}
       </div>
 
       {picking && (

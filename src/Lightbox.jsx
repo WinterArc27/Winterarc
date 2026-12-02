@@ -4,7 +4,7 @@ import { useI18n } from './i18n';
 
 // Podgląd zdjęcia na cały ekran (jak w komunikatorach): szczypanie = zoom, podwójne stuknięcie = zoom 2,5×,
 // przeciągnięcie w dół (bez zoomu) albo stuknięcie w tło = zamknij. round = zdjęcie profilowe w kółku (jak na Instagramie).
-export default function Lightbox({ src, round = false, onClose, caption, onDelete }) {
+export default function Lightbox({ src, round = false, onClose, caption, onDelete, download: canDownload = false }) {
   const { t } = useI18n();
   const [z, setZ] = useState({ s: 1, x: 0, y: 0 });
   const g = useRef({});
@@ -86,13 +86,15 @@ export default function Lightbox({ src, round = false, onClose, caption, onDelet
       <button className="lb-x" onClick={onClose} aria-label={t('Zamknij')}>
         ×
       </button>
-      {!round && (
+      {!round && (caption || onDelete || canDownload) && (
         <div className="lb-bar">
           {caption && <span className="lb-cap">{caption}</span>}
           <div className="row" style={{ gap: 8, justifyContent: 'center' }}>
-            <button className="btn small" onClick={download}>
-              {t('Pobierz')}
-            </button>
+            {canDownload && (
+              <button className="btn small" onClick={download}>
+                {t('Pobierz')}
+              </button>
+            )}
             {onDelete && (
               <button className="btn small danger" onClick={onDelete}>
                 {t('Usuń')}

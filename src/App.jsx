@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
+import Onboarding, { onboardKey } from './Onboarding';
 import Auth from './screens/Auth';
 import Home from './screens/Home';
 import Workout from './screens/Workout';
@@ -96,6 +97,7 @@ export default function App() {
   const [streak, setStreak] = useState(null); // tygodnie z rzędu z treningiem (płomyk na Start)
   const { t, setLang } = useI18n();
   const [crewNew, setCrewNew] = useState(false);
+  const [onboardSeen, setOnboardSeen] = useState(false);
   const [tab, setTabState] = useState('start');
   const [draft, setDraftState] = useState(loadDraft);
   const [summary, setSummary] = useState(null); // id zapisanego treningu do podsumowania
@@ -308,6 +310,16 @@ export default function App() {
           {t('Ekipa')}
         </button>
       </nav>
+      {profile && !onboardSeen && !profile.body_weight_kg && !(() => { try { return localStorage.getItem(onboardKey(me.id)); } catch { return null; } })() && (
+        <Onboarding
+          me={me}
+          profile={profile}
+          onDone={() => {
+            setOnboardSeen(true);
+            loadProfile(me.id);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -154,6 +154,7 @@ export default function ProgressPhotos({ me, person, workouts, weights }) {
           onClose={() => setOpen(null)}
           caption={`${fmtDay(open.day)}${stats[open.id]?.kg ? ` · ${fmt(stats[open.id].kg)} kg` : ''}${stats[open.id]?.score != null ? ` · ${stats[open.id].score}/100` : ''}${open.note ? ` · ${open.note}` : ''}`}
           onDelete={() => remove(open)}
+          download
         />
       )}
     </>

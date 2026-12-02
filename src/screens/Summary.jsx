@@ -6,6 +6,7 @@ import { LEVELS, exerciseScore, groupLevels, overallLevel, progressScore } from 
 import { weightAt } from '../BodyMap';
 import { volumeOfW } from '../socialData';
 import { useI18n, exLabel } from '../i18n';
+import Info from '../Info';
 
 const WEEK = 7 * 864e5;
 
@@ -156,6 +157,9 @@ export default function Summary({ me, workoutId, onClose }) {
       </div>
 
       <div className="section-title">{t('Wynik')}</div>
+      <Info short={t('Zmiana wyniku 0–100 w każdym ćwiczeniu')} style={{ marginBottom: 10 }}>
+        {t('Duża liczba = o ile wynik 0–100 tego ćwiczenia zmienił się względem najlepszego z poprzedniego tygodnia (albo ostatniego razu). Mała liczba = wynik dzisiaj. Wynik 0–100 to siła względem twojej wagi: 50 = średniozaawansowany, 70 = zaawansowany, 90 = pro. Zielone = progres, czerwone = regres.')}
+      </Info>
       {view.rows.map((r) =>
         r.cardio ? (
           <div className={`card sum-row ${r.d > 0 ? 'sum-up' : r.d < 0 ? 'sum-down' : ''}`} key={r.we.id}>

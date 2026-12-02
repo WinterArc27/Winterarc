@@ -7,6 +7,7 @@ import { WorkoutDetail, PersonView } from '../SocialUI';
 import { applyTheme, DEFAULT_ACCENT, ACCENT_PRESETS } from '../theme';
 import ColorWheel from '../ColorWheel';
 import { confirmDialog } from '../Confirm';
+import Info from '../Info';
 import Avatar, { squareJpeg } from '../Avatar';
 import { useI18n } from '../i18n';
 
@@ -43,6 +44,7 @@ export default function Profile({ me, profile, onSaved }) {
     onSaved();
   }
   const [sec, setSec] = useState('Konto');
+  const [adv, setAdv] = useState(false); // „Zaawansowane” w kategorii Trening
   const [name, setName] = useState('');
   const [weight, setWeight] = useState('');
   const [height, setHeight] = useState(''); // wzrost (cm), do kalorii
@@ -314,6 +316,9 @@ export default function Profile({ me, profile, onSaved }) {
               </button>
             ))}
           </div>
+          <Info short={tr('Co to RPE i RIR?')} style={{ marginTop: 6 }}>
+            {tr('RIR = ile powtórzeń zostało w zapasie (0 = nie dałbyś rady zrobić ani jednego więcej). RPE = to samo od drugiej strony, w skali do 10: RPE 10 = RIR 0, RPE 8 = RIR 2. Seria bez wpisanego wysiłku liczy się jak RIR 0.')}
+          </Info>
         </div>
         <div className="field">
           {tr('Sposób wpisywania')}
@@ -347,7 +352,7 @@ export default function Profile({ me, profile, onSaved }) {
         {[
           ['Podpowiedź ciężaru na dziś', suggest, setSuggest, 'Podpowiada na podstawie ostatniego razu. Podpowiedź jest przygaszona w pustych polach; ptaszek ją przepisuje, wpisanie zastępuje.'],
           ['Wykrywanie plateau', plateau, setPlateau, 'Na liście progresu znacznik przy ćwiczeniu, w którym szacowany max nie wzrósł od ok. 6 tygodni (co najmniej 4 treningi).'],
-        ].map(([label, val, setVal, hint]) => (
+        ].filter(([label]) => adv || label.startsWith('Podpowiedź')).map(([label, val, setVal, hint]) => (
           <div className="field" style={{ margin: '14px 0 0' }} key={label}>
             {tr(label)}
             <div className="tabs" style={{ marginTop: 6 }}>
@@ -361,7 +366,7 @@ export default function Profile({ me, profile, onSaved }) {
               ))}
             </div>
             <span className="mute small">{tr(hint)}</span>
-            {val === suggest && label.startsWith('Podpowiedź') && suggest && (
+            {label.startsWith('Podpowiedź') && suggest && adv && (
               <div className="sub-opts">
                 <div>
                   {tr('Rodzaj podpowiedzi')}
@@ -415,6 +420,11 @@ export default function Profile({ me, profile, onSaved }) {
             )}
           </div>
         ))}
+        <button type="button" className="btn small" style={{ marginTop: 14 }} onClick={() => setAdv(!adv)} aria-expanded={adv}>
+          {adv ? '▾' : '▸'} {tr('Zaawansowane')}
+        </button>
+        {!adv && <span className="mute small" style={{ display: 'block', marginTop: 4 }}>{tr('Rodzaj podpowiedzi, zakres powtórzeń, planowany RIR, plateau, cel cardio.')}</span>}
+        {adv && (
         <div className="field" style={{ margin: '14px 0 0' }}>
           {tr('Tygodniowy cel cardio')}
           <div className="tabs" style={{ marginTop: 6 }}>
@@ -433,6 +443,7 @@ export default function Profile({ me, profile, onSaved }) {
           )}
           <span className="mute small">{tr('Pasek postępu minut cardio w Wyniki → Progres.')}</span>
         </div>
+        )}
         </div>
 
         <div className="section-title">

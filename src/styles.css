@@ -3035,6 +3035,8 @@ body:has(.modal) .content {
 }
 .lightbox img {
   -webkit-touch-callout: default;
+  -webkit-user-select: auto;
+  user-select: auto;
 }
 .lb-bar {
   position: absolute;
@@ -3219,4 +3221,33 @@ body:has(.modal) .content {
 }
 .tip-clock.on svg {
   stroke: var(--accent-text);
+}
+
+.onboard .modal-body {
+  max-width: 460px;
+  margin: auto;
+  padding-top: 40px;
+}
+.onboard h2 {
+  font-family: var(--display);
+  font-size: 30px;
+  margin: 10px 0 8px;
+}
+.onboard-dots {
+  display: flex;
+  gap: 6px;
+}
+.onboard-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fill-2);
+}
+.onboard-dots i.on {
+  background: var(--lime);
+  width: 22px;
+  border-radius: 4px;
+}
+.first-tip {
+  border-color: var(--lime);
 }

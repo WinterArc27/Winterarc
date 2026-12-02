@@ -420,7 +420,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     return hs.map((h, k) => ({ h, k, v: e1(h) })).sort((a, b) => b.v - a.v || a.k - b.k).map((x) => x.h);
   };
   const shownHint = (it, j, s) => {
-    if (!setsMode || !s.hint || s.warm || !it.exercise || isCardio(it.exercise)) return s.hint;
+    if (!setsMode || !s.hint || s.warm || !it.exercise || isCardio(it.exercise) || it.showLast) return s.hint;
     const pos = it.sets.slice(0, j).filter((x) => !x.warm).length;
     const h = orderedHints(it)[pos] || s.hint;
     if (!h) return s.hint;
@@ -841,18 +841,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                       <path d="M12 7v5l3 2" />
                     </svg>
                   </button>
-                  {it.showLast ? (
-                    <>
-                      {t('Ostatnio:')}{' '}
-                      {it.sets
-                        .map((x) => x.hint)
-                        .filter((h, k) => h && !it.sets[k].warm && Number(h.reps) > 0)
-                        .map((h) => `${h.weight && h.weight !== 'null' && h.weight !== '0' ? `${h.weight} kg × ` : ''}${h.reps}${h.rpe !== '' && h.rpe != null ? ` (${effortText(Number(h.rpe), mode)})` : ''}`)
-                        .join(' · ') || '–'}
-                    </>
-                  ) : (
-                    t('Podpowiedź: +1 powt.')
-                  )}
+                  {it.showLast ? t('Wartości z poprzedniego treningu') : t('Podpowiedź: +1 powt.')}
                   {!it.showLast && rangeOf(it) ? <span className="mute"> · {t('zakres {a}–{b}', { a: rangeOf(it).min, b: rangeOf(it).max })}</span> : null}
                   {!it.showLast && r ? <span className="mute"> · {me.effortMode === 'rir' ? 'RIR' : 'RPE'} {r.last !== r.all ? `${one(r.all)}/${one(r.last)}` : one(r.all)} {t('w tym tygodniu')}</span> : null}
                 </div>

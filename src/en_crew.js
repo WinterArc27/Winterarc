@@ -3,7 +3,6 @@ export const EN_CREW = {
   // Ekipa: zakładki i feed
   'Ja vs': 'Me vs',
   Wyzwanie: 'Challenge',
-  'Nikt jeszcze nic nie udostępnił. Pierwszy trening wpada tutaj.': 'Nobody has shared anything yet. The first workout lands here.',
   'udostępnione ćwiczenie': 'shared exercise',
   'udostępnione ćwiczenia ({n})': 'shared exercises ({n})',
   'dla wybranych': 'for selected people',
@@ -18,8 +17,6 @@ export const EN_CREW = {
   'Największa objętość': 'Most volume',
   'Brak serii roboczych w tym tygodniu.': 'No working sets this week.',
   '{a} pkt ({b} kg)': '{a} pts ({b} kg)',
-  'Objętość kobiet jest liczona z mnożnikiem płci (zależnym od partii), żeby ranking był uczciwy.':
-    'Volume for women is calculated with a sex multiplier (depends on the muscle group) to keep the ranking fair.',
   'Serie tygodni': 'Weekly streaks',
   'Ile tygodni z rzędu ktoś zrobił choć jeden trening. Bieżący tydzień jeszcze trwa, więc nie przerywa serii.':
     'How many weeks in a row someone did at least one workout. The current week is still going, so it does not break the streak.',
@@ -27,8 +24,6 @@ export const EN_CREW = {
   '🔥 {n} tyg.': '🔥 {n} wk',
 
   // kalendarz
-  'Literki to inicjały osób, które trenowały danego dnia. Kliknij dzień, żeby zobaczyć treningi.':
-    'The letters are the initials of people who trained that day. Tap a day to see the workouts.',
   Pn: 'Mon',
   Wt: 'Tue',
   Śr: 'Wed',
@@ -104,8 +99,6 @@ export const EN_CREW = {
   'Szukaj osoby': 'Search people',
   'Nikogo jeszcze nie ma w ekipie.': 'Nobody is in the crew yet.',
   'Nikogo takiego nie ma.': 'Nobody found.',
-  'Pojedyncze ćwiczenie udostępnisz ekipie przez ⋯ przy ćwiczeniu. Rankingi i kalendarz liczą każdy trening.':
-    'You can share a single exercise with the crew via ⋯ on the exercise. Rankings and the calendar count every workout.',
 
   // okno potwierdzenia
   Tak: 'Yes',

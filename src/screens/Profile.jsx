@@ -54,6 +54,7 @@ export default function Profile({ me, profile, onSaved }) {
   const [effortInput, setEffortInput] = useState('select');
   const [showRest, setShowRest] = useState(true); // czy pokazywać odliczanie przerwy w treningu
   const [suggest, setSuggest] = useState(true); // podpowiedź ciężaru na dziś
+  const [plate, setPlate] = useState(2.5); // skok ciężaru na sztandze
   const [defRange, setDefRange] = useState('6-12'); // domyślny zakres powtórzeń (trening bez planu / bez zakresu)
   const [tipMode, setTipMode] = useState('sets'); // 'sets' = cała seria +1 powt., 'tip' = sam ciężar
   const [rirPlanOn, setRirPlanOn] = useState(false); // planowany RIR na tygodnie
@@ -134,6 +135,7 @@ export default function Profile({ me, profile, onSaved }) {
     setSuggest(profile.suggest_weight !== false);
     setTipMode(profile.tip_mode || 'sets');
     setDefRange(profile.default_range || '6-12');
+    setPlate(Number(profile.plate_step) === 1 ? 1 : 2.5);
     setRirPlanOn(profile.rir_plan_on === true);
     setPlateau(profile.plateau_alert !== false);
     setCardioGoal(profile.cardio_goal_min ? String(profile.cardio_goal_min) : '');
@@ -152,6 +154,7 @@ export default function Profile({ me, profile, onSaved }) {
       suggest_weight: suggest,
       tip_mode: tipMode,
       default_range: defRange,
+      plate_step: plate,
       rir_plan_on: rirPlanOn,
       plateau_alert: plateau,
       sex: sex || null,
@@ -171,13 +174,13 @@ export default function Profile({ me, profile, onSaved }) {
     if (weight.trim() === '') patch.body_weight_kg = null;
     else if (kg >= 20 && kg <= 400) patch.body_weight_kg = kg; // niedokończona liczba (np. „8”) czeka
     const same = Object.entries(patch).every(([k, v]) =>
-      k === 'body_weight_kg' ? Number(profile[k] || 0) === Number(v || 0) : (profile[k] ?? null) === v || (k === 'effort_input' && !profile[k] && v === 'select') || (k === 'effort_mode' && !profile[k] && v === 'rpe') || (k === 'theme' && !profile[k] && v === 'dark') || (k === 'tip_mode' && !profile[k] && v === 'sets') || (k === 'default_range' && !profile[k] && v === '6-12') || (k === 'show_rest' && profile[k] == null && v === true) || ((k === 'suggest_weight' || k === 'plateau_alert') && profile[k] == null && v === true)
+      k === 'body_weight_kg' ? Number(profile[k] || 0) === Number(v || 0) : (profile[k] ?? null) === v || (k === 'effort_input' && !profile[k] && v === 'select') || (k === 'effort_mode' && !profile[k] && v === 'rpe') || (k === 'theme' && !profile[k] && v === 'dark') || (k === 'tip_mode' && !profile[k] && v === 'sets') || (k === 'default_range' && !profile[k] && v === '6-12') || (k === 'plate_step' && Number(profile[k] || 2.5) === v) || (k === 'show_rest' && profile[k] == null && v === true) || ((k === 'suggest_weight' || k === 'plateau_alert') && profile[k] == null && v === true)
     );
     if (same) return;
     const t = setTimeout(() => save(patch), 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, weight, height, born, cardioGoal, mode, sex, effortInput, showRest, suggest, tipMode, defRange, rirPlanOn, plateau, theme, accent]);
+  }, [name, weight, height, born, cardioGoal, mode, sex, effortInput, showRest, suggest, tipMode, defRange, plate, rirPlanOn, plateau, theme, accent]);
 
   async function save(patch) {
     setMsg('');
@@ -267,7 +270,7 @@ export default function Profile({ me, profile, onSaved }) {
           <input inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder={tr('np. 82,5')} />
         </label>
         <p className="mute small" style={{ marginTop: 0 }}>
-          {tr('Twoja waga nie jest nigdzie wyświetlana innym, służy tylko do wyliczenia rankingu.')}
+          {tr('Waga nie jest pokazywana innym. Służy tylko do wyliczenia poziomu i rankingu.')}
         </p>
         <div className="row" style={{ gap: 10 }}>
           <label className="field" style={{ flex: 1 }}>
@@ -334,7 +337,7 @@ export default function Profile({ me, profile, onSaved }) {
           </div>
         </div>
         <p className="mute small" style={{ marginTop: 0 }}>
-          {tr('RPE: jak ciężka była seria (10 = do upadku). RIR: ile powtórzeń zostało w zapasie (0 = do upadku). Strona przelicza jedno na drugie (RPE = 10 − RIR), więc rankingi liczą się tak samo dla wszystkich.')}
+          {tr('RPE: jak ciężka była seria w skali do 10 (10 = do upadku). RIR: ile powtórzeń zostało w zapasie (0 = do upadku). Aplikacja przelicza jedno na drugie (RPE = 10 − RIR), więc wyniki liczą się tak samo dla wszystkich.')}
         </p>
         <div className="field" style={{ marginBottom: 0 }}>
           {tr('Odliczanie przerwy po odhaczeniu serii')}
@@ -385,6 +388,20 @@ export default function Profile({ me, profile, onSaved }) {
                   </span>
                 </div>
                 <div style={{ marginTop: 10 }}>
+                  {tr('Talerzyki na sztangę')}
+                  <div className="tabs" style={{ marginTop: 6, flexWrap: 'wrap' }}>
+                    {[
+                      [2.5, 'Standardowe: co 2,5 kg (1,25 na stronę)'],
+                      [1, 'Z małymi talerzykami (para 0,5 kg i para 1 kg)'],
+                    ].map(([k, l]) => (
+                      <button type="button" key={k} className={`chip ${plate === k ? 'on' : ''}`} onClick={() => setPlate(k)}>
+                        {tr(l)}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="mute small">{tr('Domyślnie podpowiedź skacze co 2,5 kg. Z małymi talerzykami (jedna para 0,5 kg i jedna para 1 kg) może dołożyć także 1 albo 2 kg, więc dobiera ciężar dokładniej. Dotyczy sztangi i dodatkowego ciężaru przy ćwiczeniach z masą ciała.')}</span>
+                </div>
+                <div style={{ marginTop: 10 }}>
                   <div className="row between">
                     <span>{tr('Zakres powtórzeń')}</span>
                     <b>{defRange.replace('-', '–')}</b>
@@ -396,7 +413,7 @@ export default function Profile({ me, profile, onSaved }) {
                     onChange={([a2, b2]) => setDefRange(`${a2}-${b2}`)}
                     label={tr('Zakres powtórzeń')}
                   />
-                  <span className="mute small">{tr('Domyślny dla wszystkich ćwiczeń. Ćwiczenie z zakresem wpisanym w planie używa zakresu z planu. Gdy ostatnio doszedłeś do górnej granicy, podpowiedź daje większy ciężar na dolną granicę.')}</span>
+                  <span className="mute small">{tr('Obowiązuje we wszystkich ćwiczeniach, chyba że w planie wpiszesz przy ćwiczeniu inny zakres. Gdy ostatnio dojdziesz do górnej granicy, podpowiedź da większy ciężar na dolną granicę.')}</span>
                 </div>
                 {[
                   ['Planowany RIR w tygodniach', rirPlanOn, setRirPlanOn, 'W oknie planu ustawiasz RIR na kolejne tygodnie cyklu (np. 3, 2, 1, lżejszy). Podpowiedź liczy ciężar pod RIR z bieżącego tygodnia.'],
@@ -541,10 +558,6 @@ export default function Profile({ me, profile, onSaved }) {
           })}
         </>
       )}
-
-      <p className="mute small">
-        {tr('Sen i kroki dojdą w kolejnym etapie. Wskaźnik regeneracji też.')}
-      </p>
 
       <button className="btn danger block" onClick={() => supabase.auth.signOut()}>
         {tr('Wyloguj')}

@@ -183,6 +183,16 @@ export const effKg = (stackKg, ratio) => Number(stackKg) / (Number(ratio) || 1);
 export const hasPulley = (ex) => ex?.equipment === 'wyciąg' || ex?.equipment === 'maszyna';
 // rzeczywisty ciężar serii do objętości: ze stosu ÷ układ bloczków ćwiczenia
 export const setKg = (s, we) => effKg(Number(s.weight_kg) || 0, we?.pulley_ratio ?? s._r);
+// Objętość: ciężar wpisuje się na jedną stronę, więc hantle (para albo jedna ręka po kolei), ćwiczenia
+// unilateralne (obie strony) i dwa wyciągi naraz (brama, krzyżowanie linek) liczą się ×2.
+export const volSides = (we) => {
+  const ex = we?.exercises;
+  if (ex?.equipment === 'hantle') return 2;
+  if (we?.unilateral ?? ex?.unilateral) return 2;
+  if (/brama|krzyżowanie linek|crossover/i.test(ex?.name || '')) return 2;
+  return 1;
+};
+export const volKg = (s, we) => setKg(s, we) * volSides(we);
 
 // Do każdej serii dopisuje układ bloczków jej ćwiczenia (s._r), żeby setLoad wiedział, ile dzielić.
 export function tagRatio(workouts) {
@@ -194,3 +204,7 @@ export function tagRatio(workouts) {
 
 export const setLoad = (s, ex, bodyWeight) =>
   effKg(Number(s.weight_kg) || 0, s._r) + (isBodyweight(ex) ? Number(bodyWeight) || 0 : 0);
+
+// domyślny układ bloczków dla ćwiczenia (decyzja właściciela: na jego siłowni ten wyciąg ma 2:1)
+const DEFAULT_RATIO = { 'Uginanie ramion na wyciągu': 2 };
+export const defaultRatio = (ex) => DEFAULT_RATIO[ex?.name] || 1;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
-import { fmt, fmtDateLong , setKg } from '../lib';
+import { fmt, fmtDateLong , setKg, volKg } from '../lib';
 import Recovery from './Recovery';
 import { confirmDialog } from '../Confirm';
 import WorkoutView from './WorkoutView';
@@ -138,7 +138,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onPro
       {list && list.length === 0 && (
         <div className="card">
           <p className="mute" style={{ margin: 0 }}>
-            {t('Jeszcze nic tu nie ma. Kliknij zielony plus na dole i zacznij pierwszy trening.')}
+            {t('Jeszcze nic tu nie ma. Kliknij + na dole ekranu, żeby zacząć pierwszy trening.')}
           </p>
         </div>
       )}
@@ -150,7 +150,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onPro
         for (const we of w.workout_exercises || []) {
           for (const s of we.sets || []) {
             if (!s.is_warmup) {
-              volume += setKg(s, we) * s.reps;
+              volume += volKg(s, we) * s.reps;
               sets += 1;
             }
           }

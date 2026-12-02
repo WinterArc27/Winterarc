@@ -25,8 +25,6 @@ export const EN_PROFILE = {
   'Sposób wpisywania': 'Input method',
   'Wybór z listy': 'Pick from a list',
   'Wpisuję ręcznie': 'Type it in',
-  'RPE: jak ciężka była seria (10 = do upadku). RIR: ile powtórzeń zostało w zapasie (0 = do upadku). Strona przelicza jedno na drugie (RPE = 10 − RIR), więc rankingi liczą się tak samo dla wszystkich.':
-    'RPE: how hard the set was (10 = to failure). RIR: reps left in the tank (0 = to failure). The app converts one to the other (RPE = 10 − RIR), so rankings are calculated the same way for everyone.',
   'Odliczanie przerwy po odhaczeniu serii': 'Rest timer after ticking off a set',
   Pokazuj: 'Show',
   'Nie pokazuj': 'Hide',

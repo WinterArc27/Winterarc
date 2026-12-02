@@ -1,8 +1,6 @@
 // Angielskie teksty: klucz = polski tekst z kodu.
 export const EN_RESULTS = {
   'Trójbój ÷ masa ciała': 'Big three ÷ body weight',
-  'Suma szacowanych maksów z wyciskania leżąc, przysiadu i martwego ciągu, podzielona przez masę ciała. Max uwzględnia zapas powtórzeń (RIR, czyli 10 − RPE): liczy się jak zrobione powtórzenia, tak samo dla osób wpisujących RPE i RIR. Wyniki kobiet są mnożone (wyciskanie ×1,85, przysiad ×1,5, martwy ×1,48), bo przy tej samej masie ciała trudniej im zbudować siłę, zwłaszcza w górnych partiach. Strzałka porównuje z wynikiem sprzed 30 dni.':
-    'Sum of estimated 1RMs for the bench press, squat and deadlift, divided by body weight. The estimate accounts for reps in reserve (RIR, i.e. 10 − RPE): they count like reps performed, the same for people logging RPE or RIR. Women’s results are multiplied (bench ×1.85, squat ×1.5, deadlift ×1.48), because at the same body weight it is harder for them to build strength, especially in the upper body. The arrow compares with your result from 30 days ago.',
   'Bez wagi w profilu (nie ma ich w rankingu): {names}.': 'No weight in profile (not in the ranking): {names}.',
   ' (Ty)': ' (You)',
   '‹ Lista': '‹ List',
@@ -22,7 +20,6 @@ export const EN_RESULTS = {
   'Waga (kg)': 'Weight (kg)',
   'Notatka z dnia': 'Note for the day',
   'np. po wolnym, słabo spałem': 'e.g. after a day off, slept badly',
-  'Waga jest widoczna tylko dla Ciebie. Najnowszy wpis służy do rankingu siły.': 'Your weight is visible only to you. The latest entry is used for the strength ranking.',
   'Okres:': 'Period:',
   'ostatni miesiąc': 'last month',
   'ostatnie {m}': 'last {m}',
@@ -64,8 +61,6 @@ export const EN_RESULTS = {
   'do poziomu {lvl}: {v}×': 'to {lvl}: {v}×',
   'Dotknij partii mięśni, żeby zobaczyć, jak się zmieniła.': 'Tap a muscle group to see how it changed.',
   'Kolor = siła partii względem wagi': 'Color = muscle group strength relative to weight',
-  'Kolor partii to najlepszy szacowany max względem masy ciała (z RPE/RIR i płcią). Sylwetka pokazuje średni poziom wszystkich partii, a wynik 0–100 to ten sam średni poziom w skali punktowej. Progi są orientacyjne.':
-    'The color of a muscle group is your best estimated 1RM relative to body weight (accounting for RPE/RIR and sex). The figure shows the average level of all groups, and the 0–100 score is the same average on a points scale. Thresholds are approximate.',
   'Masa ciała': 'Body weight',
   '3 mies.': '3 mo.',
   'Sylwetka z przodu': 'Figure, front view',

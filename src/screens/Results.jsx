@@ -11,7 +11,7 @@ import Chart from '../Chart';
 import { Calendar, YearsGrid } from '../SocialUI';
 import Spark from '../Spark';
 import CardioProgress from '../CardioProgress';
-import ProgressPhotos from '../ProgressPhotos';
+import ProgressPhotos, { addProgressPhoto } from '../ProgressPhotos';
 import { useI18n } from '../i18n';
 import { LEVELS, groupLevels, progressScore, levelOfScore } from '../levels';
 
@@ -106,6 +106,8 @@ function Ranking({ sess, workouts, profiles, me }) {
   const [mode, setMode] = useState('ogolna');
   const [lift, setLift] = useState(MAIN_LIFTS[0]); // ostatnio wybrany bój
   const [period, setPeriod] = useState('month'); // cardio: day / week / month / year
+  // false = siła względem masy ciała (domyślnie), true = surowa siła (same kg, bez dzielenia przez masę ciała)
+  const [raw, setRaw] = useState(false);
   const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
 
   // szacowany max z mnożnikiem płci (dla kobiet), żeby można było rywalizować razem
@@ -169,23 +171,30 @@ function Ranking({ sess, workouts, profiles, me }) {
       return { p, bw, now: {}, sessions: nowC.n, sum: nowC.m, ratio: nowC.m, oldRatio: oldC.m, cardioRow: true };
     }
     if (general) {
-      const sNow = bw ? progressScore(groupLevels(workouts, p.id, bw, p.sex)) : null;
-      const sOld = bw ? progressScore(groupLevels(workouts, p.id, bw, p.sex, -Infinity, cutoff)) : null;
+      // surowa siła: te same normy, ale każdy liczony jak przy masie ciała 80 kg (normy są dla 80 kg)
+      const kg = raw ? 80 : bw;
+      const sNow = kg ? progressScore(groupLevels(workouts, p.id, kg, p.sex)) : null;
+      const sOld = kg ? progressScore(groupLevels(workouts, p.id, kg, p.sex, -Infinity, cutoff)) : null;
       return { p, bw, now: {}, sum: sNow ?? 0, ratio: sNow ?? 0, oldRatio: sOld ?? 0 };
     }
     const now = bests(p.id, null, p.sex);
     const old = bests(p.id, cutoff, p.sex);
+    if (raw) return { p, now, bw, sum: sumOf(now), ratio: sumOf(now), oldRatio: sumOf(old) };
     return { p, now, bw, sum: sumOf(now), ratio: bw ? sumOf(now) / bw : 0, oldRatio: bw ? sumOf(old) / bw : 0 };
   });
 
   const rows = all.filter((r) => r.ratio > 0).sort((a, b) => b.ratio - a.ratio);
-  const noWeight = cardio ? [] : all.filter((r) => (general ? workouts.some((w) => w.user_id === r.p.id) : r.sum > 0) && !r.bw);
-  const shown = (v) => (cardio ? `${Math.round(v)} min` : general ? `${Math.round(v)}/100` : `${fmt(v, 2)}×`);
-  const deltaTxt = (d) => (cardio ? `${Math.round(Math.abs(d))} min` : general ? `${Math.round(Math.abs(d))}` : fmt(Math.abs(d), 2));
+  const noWeight = cardio || raw ? [] : all.filter((r) => (general ? workouts.some((w) => w.user_id === r.p.id) : r.sum > 0) && !r.bw);
+  const kgMode = raw && !general && !cardio;
+  const shown = (v) => (cardio ? `${Math.round(v)} min` : general ? `${Math.round(v)}/100` : kgMode ? `${fmt(v, 0)} kg` : `${fmt(v, 2)}×`);
+  const deltaTxt = (d) =>
+    cardio ? `${Math.round(Math.abs(d))} min` : general ? `${Math.round(Math.abs(d))}` : kgMode ? `${fmt(Math.abs(d), 1)} kg` : fmt(Math.abs(d), 2);
 
   return (
     <>
-      <div className="chips" style={{ margin: '0 0 10px' }}>
+      <div className="rank-top">
+      <div className="card rank-modes">
+      <div className="chips" style={{ margin: 0 }}>
         <button className={`chip ${general ? 'on' : ''}`} onClick={() => setMode('ogolna')}>
           {t('Ogólna siła')}
         </button>
@@ -198,6 +207,20 @@ function Ranking({ sess, workouts, profiles, me }) {
         <button className={`chip ${cardio ? 'on' : ''}`} onClick={() => setMode('cardio')}>
           {t('Cardio')}
         </button>
+      </div>
+      </div>
+      <button
+        className={`card rank-toggle ${raw ? 'on' : ''}`}
+        disabled={cardio}
+        onClick={() => setRaw(!raw)}
+        aria-pressed={raw}
+        aria-label={t('Przełącz: siła względem wagi / surowa siła')}
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" />
+        </svg>
+        <span>{cardio ? '–' : raw ? t('kg') : t('÷ waga')}</span>
+      </button>
       </div>
       {MAIN_LIFTS.includes(mode) && (
         <div className="seg" role="tablist" aria-label={t('Bój')}>
@@ -230,6 +253,14 @@ function Ranking({ sess, workouts, profiles, me }) {
             {t('Suma minut ze wszystkich serii cardio: dziś, w tym tygodniu (od poniedziałku), w tym miesiącu albo w tym roku. Każdy rodzaj cardio liczy się tak samo. Strzałka porównuje z poprzednim takim okresem.')}
           </Info>
         </>
+      ) : raw && general ? (
+        <Info short={t('Surowa siła 0–100: same kg, bez masy ciała')} style={{ marginBottom: 10 }}>
+          {t('Te same normy co w poziomie zaawansowania, ale każdy jest liczony tak, jakby ważył 80 kg. Wygrywa ten, kto podnosi najwięcej, niezależnie od swojej wagi. Wyrównanie płci zostaje. Ikoną obok kategorii wrócisz do siły względem wagi. Strzałka porównuje z wynikiem sprzed 30 dni.')}
+        </Info>
+      ) : kgMode ? (
+        <Info short={lifts.length === 1 ? t('{lift}: szacowany max w kg', { lift: t(LIFT_SHORT[lifts[0]]) }) : t('Trójbój: suma szacowanych maksów w kg')} style={{ marginBottom: 10 }}>
+          {t('Surowa siła: szacowany max w kilogramach, bez dzielenia przez masę ciała (z zapasem powtórzeń i wyrównaniem płci). Ikoną obok kategorii wrócisz do siły względem wagi. Strzałka porównuje z wynikiem sprzed 30 dni.')}
+        </Info>
       ) : general ? (
         <Info short={t('Wynik 0–100 z poziomu zaawansowania')} style={{ marginBottom: 10 }}>
           {t('Średni wynik 0–100 ze wszystkich partii mięśni: w każdej partii najlepsze ćwiczenie porównane z normami siły (Strength Level) względem masy ciała, z wyrównaniem płci. Ten sam wynik co w Progresie. Strzałka porównuje z wynikiem sprzed 30 dni.')}
@@ -240,7 +271,7 @@ function Ranking({ sess, workouts, profiles, me }) {
         </Info>
       ) : (
       <Info short={t('Trójbój ÷ masa ciała')} style={{ marginBottom: 10 }}>
-        {t('Suma szacowanych maksów z wyciskania leżąc, przysiadu i martwego ciągu, podzielona przez masę ciała. Max uwzględnia zapas powtórzeń (RIR, czyli 10 − RPE): liczy się jak zrobione powtórzenia, tak samo dla osób wpisujących RPE i RIR. Wyniki kobiet są mnożone (wyciskanie ×1,85, przysiad ×1,5, martwy ×1,48), bo przy tej samej masie ciała trudniej im zbudować siłę, zwłaszcza w górnych partiach. Strzałka porównuje z wynikiem sprzed 30 dni.')}
+        {t('Suma szacowanych maksów z wyciskania leżąc, przysiadu i martwego ciągu, podzielona przez masę ciała. Max uwzględnia zapas powtórzeń (RIR), więc wynik jest taki sam niezależnie od tego, czy wpisujesz RPE, czy RIR. Wyniki kobiet są mnożone (wyciskanie ×1,85, przysiad ×1,5, martwy ×1,48), bo przy tej samej masie ciała trudniej im zbudować siłę. Strzałka porównuje z wynikiem sprzed 30 dni.')}
       </Info>
       )}
 
@@ -272,7 +303,7 @@ function Ranking({ sess, workouts, profiles, me }) {
                     ? t(LEVELS[levelOfScore(r.ratio)].name)
                     : lifts.length === 1
                       ? ''
-                      : MAIN_LIFTS.map((l) => `${t(LIFT_SHORT[l])} ${r.now[l] ? fmt(r.now[l] / r.bw, 2) + '×' : '–'}`).join(' · ')}
+                      : MAIN_LIFTS.map((l) => `${t(LIFT_SHORT[l])} ${r.now[l] ? (kgMode ? fmt(r.now[l], 0) + ' kg' : fmt(r.now[l] / r.bw, 2) + '×') : '–'}`).join(' · ')}
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
@@ -328,7 +359,7 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
         />
       </div>
 
-      <BodyMap workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} />
+      <BodyMap me={me} workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} />
 
       {isMe && (
         <div className="tabs" style={{ marginTop: 4 }}>
@@ -344,7 +375,7 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
       )}
 
       {tab === 'waga' && isMe ? (
-        <WeightLog me={me} weights={weights} reload={loadWeights} onProfileSaved={onProfileSaved} />
+        <WeightLog me={me} person={person} workouts={workouts} weights={weights} reload={loadWeights} onProfileSaved={onProfileSaved} />
       ) : (
         <>
           <ExerciseProgress key={uid} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} />
@@ -544,7 +575,6 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
         onDay={(d, l) => setDay(day && day.d.getTime() === d.getTime() ? null : { d, l })}
       />
       {years && <YearsGrid workouts={workouts} onlyUser={uid} onClose={() => setYears(false)} />}
-      {uid === me.id && <ProgressPhotos me={me} person={person} workouts={workouts} weights={weights} />}
       {day && (
         <div className="card">
           <b style={{ textTransform: 'capitalize' }}>{day.d.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</b>
@@ -650,7 +680,7 @@ const todayStr = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-function WeightLog({ me, weights, reload, onProfileSaved }) {
+function WeightLog({ me, person, workouts, weights, reload, onProfileSaved }) {
   const { t } = useI18n();
   const [day, setDay] = useState(todayStr());
   const [kg, setKg] = useState('');
@@ -658,6 +688,9 @@ function WeightLog({ me, weights, reload, onProfileSaved }) {
   const [range, setRange] = useState(3);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState(null); // zdjęcie sylwetki zapisywane razem z wpisem
+  const [refresh, setRefresh] = useState(0);
+  const photoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
 
   // po wyborze dnia, który już ma wpis, wczytaj go do edycji
   useEffect(() => {
@@ -669,16 +702,28 @@ function WeightLog({ me, weights, reload, onProfileSaved }) {
   async function save(e) {
     e.preventDefault();
     const v = parseNum(kg);
-    if (!v && !note.trim()) return setMsg(t('Wpisz wagę albo notatkę.'));
+    if (!v && !note.trim() && !photo) return setMsg(t('Wpisz wagę albo notatkę.'));
     if (v && (v <= 20 || v >= 400)) return setMsg(t('Podaj wagę w kilogramach, np. 82,5.'));
     setBusy(true);
     setMsg('');
-    const { error } = await supabase
-      .from('body_weights')
-      .upsert({ user_id: me.id, day, weight_kg: v || null, note: note.trim() || null }, { onConflict: 'user_id,day' });
-    if (error) {
-      setBusy(false);
-      return setMsg(t('Błąd:') + ' ' + error.message);
+    if (v || note.trim()) {
+      const { error } = await supabase
+        .from('body_weights')
+        .upsert({ user_id: me.id, day, weight_kg: v || null, note: note.trim() || null }, { onConflict: 'user_id,day' });
+      if (error) {
+        setBusy(false);
+        return setMsg(t('Błąd:') + ' ' + error.message);
+      }
+    }
+    if (photo) {
+      try {
+        await addProgressPhoto(me.id, day, note.trim(), photo);
+        setPhoto(null);
+        setRefresh((r) => r + 1);
+      } catch (er) {
+        setBusy(false);
+        return setMsg(t('Błąd:') + ' ' + (er.message || er));
+      }
     }
     // najnowsza waga trafia do profilu (ranking siły)
     const latest = [...weights.filter((w) => w.day !== day && w.weight_kg), ...(v ? [{ day, weight_kg: v }] : [])].sort((a, b) =>
@@ -707,7 +752,8 @@ function WeightLog({ me, weights, reload, onProfileSaved }) {
   const last = pts[pts.length - 1]?.y;
   // tempo zmian: nachylenie prostej dopasowanej do wpisów (najmniejsze kwadraty), w kg na tydzień
   let perWeek = null;
-  if (pts.length >= 2) {
+  // tempo dopiero przy wpisach z co najmniej 2 tygodni (z dwóch dni obok siebie wychodzą bzdury typu +7 kg/tydz.)
+  if (pts.length >= 2 && pts[pts.length - 1].x - pts[0].x >= 14 * 864e5) {
     const xs = pts.map((p) => p.x / (7 * 864e5));
     const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
     const my = pts.reduce((a, p) => a + p.y, 0) / pts.length;
@@ -731,14 +777,43 @@ function WeightLog({ me, weights, reload, onProfileSaved }) {
         </div>
         <label className="field">
           {t('Notatka z dnia')}
-          <textarea className="note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('np. po wolnym, słabo spałem')} maxLength={500} />
+          <span className="note-cam-wrap">
+            <textarea className="note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('np. po wolnym, słabo spałem')} maxLength={500} />
+            <label className={`note-cam ${photo ? 'on' : ''}`} aria-label={t('Dodaj zdjęcie sylwetki')}>
+              {photo ? (
+                <img src={photoUrl} alt="" />
+              ) : (
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+                  <circle cx="12" cy="13" r="3.5" />
+                </svg>
+              )}
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  setPhoto(e.target.files?.[0] || null);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          </span>
         </label>
+        {photo && (
+          <p className="mute small" style={{ margin: '-4px 0 8px' }}>
+            {t('Zdjęcie zapisze się razem z wpisem.')}{' '}
+            <button type="button" className="link" onClick={() => setPhoto(null)}>
+              {t('Usuń')}
+            </button>
+          </p>
+        )}
         {msg && <p className={msg.startsWith(t('Błąd:')) || msg === t('Wpisz wagę albo notatkę.') || msg === t('Podaj wagę w kilogramach, np. 82,5.') ? 'err' : 'mute'}>{msg}</p>}
         <button className="btn primary block" disabled={busy}>
           {busy ? t('Zapisuję…') : t('Zapisz')}
         </button>
         <p className="mute small" style={{ margin: '8px 0 0' }}>
-          {t('Waga jest widoczna tylko dla Ciebie. Najnowszy wpis służy do rankingu siły.')}
+          {t('Waga jest widoczna tylko dla ciebie. Najnowszy wpis służy do wyliczania poziomu i rankingu.')}
         </p>
       </form>
 
@@ -805,6 +880,7 @@ function WeightLog({ me, weights, reload, onProfileSaved }) {
           {x.note && <p className="note-view">{x.note}</p>}
         </div>
       ))}
+      <ProgressPhotos me={me} person={person} workouts={workouts} weights={weights} refresh={refresh} />
     </>
   );
 }

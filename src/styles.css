@@ -3291,3 +3291,492 @@ body:has(.modal) .content {
 .react-person .who {
   font-size: 15px;
 }
+
+.bm-ex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.bm-ex-score {
+  flex: none;
+  min-width: 34px;
+  text-align: center;
+  border-radius: 8px;
+  padding: 2px 6px;
+  font-family: var(--display);
+  font-weight: 700;
+}
+
+/* ---------- pełny ekran „Wynik siły” i ekran partii ---------- */
+.modal.sv {
+  background: var(--bg);
+  overflow: hidden;
+}
+.sv-glow {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 60%;
+  /* światła w kolorze poziomu sylwetki (--glow ustawiane w StrengthView) */
+  background: radial-gradient(60% 50% at 15% 30%, color-mix(in srgb, var(--glow, var(--lime)) 26%, transparent), transparent 70%),
+    radial-gradient(55% 45% at 90% 35%, color-mix(in srgb, var(--glow, var(--lime)) 22%, transparent), transparent 70%);
+  pointer-events: none;
+}
+.sv-body {
+  position: relative;
+  max-width: 520px;
+  margin: 0 auto;
+  padding-top: 10px;
+}
+.sv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.sv-back {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+.sv-score {
+  position: relative;
+  width: 170px;
+  margin: 6px auto 0;
+}
+.gauge {
+  width: 100%;
+  display: block;
+}
+.gauge-track,
+.gauge-seg {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+.gauge-track {
+  stroke: var(--fill-2);
+}
+.gauge-dot {
+  fill: var(--text);
+  stroke: var(--bg);
+  stroke-width: 3;
+}
+.sv-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 10px;
+}
+.sv-num b {
+  font-family: var(--display);
+  font-size: 52px;
+  line-height: 1;
+}
+.sv-level {
+  font-family: var(--display);
+  text-transform: uppercase;
+  text-align: center;
+  font-size: 34px;
+  margin: 0;
+  letter-spacing: 0.5px;
+}
+.lvl-legend.center {
+  justify-content: center;
+  margin-top: 14px;
+}
+.sv-period {
+  margin-top: 16px;
+}
+.mv-title {
+  font-family: var(--display);
+  font-size: 34px;
+  margin: 4px 0 2px;
+}
+.mv-card .fig-pair {
+  max-width: 300px;
+  margin: 0 auto;
+}
+.mv-sum {
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+  padding-top: 10px;
+  align-items: center;
+}
+.mv-badge {
+  display: inline-block;
+  min-width: 34px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--fill-2);
+  font-weight: 700;
+}
+.mv-badge.up {
+  background: color-mix(in srgb, var(--done) 35%, transparent);
+}
+.mv-badge.down {
+  background: color-mix(in srgb, var(--danger) 35%, transparent);
+}
+.mv-ex {
+  width: 100%;
+  text-align: left;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mv-ex .accent {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.ring {
+  width: 46px;
+  height: 46px;
+  flex: none;
+}
+.ring-track,
+.ring-val {
+  fill: none;
+  stroke-width: 4;
+}
+.ring-track {
+  stroke: var(--fill-2);
+}
+.ring-val {
+  stroke-linecap: round;
+}
+.ring-txt {
+  fill: var(--text);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 13px;
+}
+.mv-chart {
+  width: 100%;
+  display: block;
+}
+.mv-line {
+  fill: none;
+  stroke: var(--lime);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.mv-area {
+  fill: color-mix(in srgb, var(--lime) 18%, transparent);
+}
+.mv-dot {
+  fill: var(--lime);
+}
+.mv-axis {
+  fill: var(--mute);
+  font-size: 9px;
+}
+
+.sv-slider {
+  margin-top: 16px;
+}
+.ex-hist-head,
+.ex-hist-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  align-items: center;
+  padding: 8px 0;
+}
+.ex-hist-head {
+  margin-top: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.ex-hist-head span:nth-child(2),
+.ex-hist-row span:nth-child(2) {
+  text-align: center;
+}
+.ex-hist-head span:last-child,
+.ex-hist-row span:last-child {
+  text-align: right;
+}
+.ex-hist-row {
+  border-bottom: 1px solid var(--line);
+  font-size: 18px;
+  font-weight: 600;
+}
+.ex-hist-row:last-child {
+  border-bottom: 0;
+}
+.ex-hist-n {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--fill-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.ex-hist {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.note-cam-wrap {
+  position: relative;
+  display: block;
+}
+.note-cam-wrap textarea.note {
+  padding-right: 52px;
+}
+.note-cam {
+  position: absolute;
+  right: 8px;
+  bottom: 10px;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--mute);
+  background: var(--fill);
+  cursor: pointer;
+  overflow: hidden;
+}
+.note-cam.on {
+  outline: 2px solid var(--lime);
+}
+.note-cam img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sv-cmp {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 6px;
+  align-items: center;
+  text-align: center;
+}
+.sv-cmp .fig-pair {
+  margin-top: 6px;
+  gap: 2px;
+}
+.sv-cmp-arrow {
+  color: var(--mute);
+  font-size: 20px;
+}
+.sv-move {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.06));
+}
+.sv-sub {
+  margin: 14px 2px 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.ring-empty {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px dashed var(--mute);
+  color: var(--mute);
+  flex: none;
+}
+
+button.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent-text);
+  font: inherit;
+  cursor: pointer;
+}
+.mv-ex {
+  gap: 10px;
+}
+
+.rank-top {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  margin-bottom: 10px;
+}
+.rank-modes {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  margin: 0;
+}
+.rank-toggle {
+  flex: none;
+  width: 64px;
+  margin: 0;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.rank-toggle.on {
+  background: var(--lime);
+  color: var(--on-accent);
+}
+.rank-toggle:disabled {
+  opacity: 0.4;
+}
+/* ranking: kategorie i przełącznik mieszczą się bez przewijania */
+.rank-top {
+  gap: 6px;
+}
+.rank-modes {
+  padding: 5px;
+  border-radius: 14px;
+}
+.rank-modes .chips {
+  padding: 0;
+  gap: 4px;
+  overflow: visible;
+}
+.rank-modes .chip {
+  flex: 1 1 auto;
+  padding: 6px 4px;
+  font-size: 13px;
+  text-align: center;
+  white-space: nowrap;
+}
+.rank-toggle {
+  width: 46px;
+  padding: 4px 2px;
+  border-radius: 14px;
+  font-size: 10px;
+}
+.rank-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+/* dziennik masy ciała: data i waga tej samej wielkości, aparat na środku pola notatki */
+.weight-form .field {
+  min-width: 0;
+}
+.weight-form input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+  margin: 0;
+  box-sizing: border-box;
+  text-align: left;
+}
+.weight-form input::-webkit-date-and-time-value {
+  text-align: left;
+}
+.note-cam-wrap textarea.note {
+  display: block;
+  margin: 0;
+}
+.note-cam {
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+}
+/* pełne ekrany Wynik siły / partia / ćwiczenie zawsze na całą szerokość (do 520 px), nawet przy małej treści */
+.sv-body {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.lvl-th {
+  display: grid;
+  grid-template-columns: 1.5fr 0.9fr 1fr 1fr;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.lvl-th:last-of-type {
+  border-bottom: 0;
+}
+.lvl-th-head {
+  padding-top: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+.lvl-th {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+/* zdobyty poziom: cała linijka w odcieniu koloru poziomu */
+.lvl-th.done {
+  background: color-mix(in srgb, var(--lc) 16%, transparent);
+  border-radius: 8px;
+  border-bottom-color: transparent;
+}
+
+/* tabela progów: bez kresek między wierszami (wystawały przy zaokrągleniach), wąska kolumna nazw */
+.lvl-th {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr);
+  border-bottom: 0;
+  margin-bottom: 3px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.lvl-th-head {
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  margin-bottom: 6px;
+  font-size: 11px;
+}
+.lvl-th-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.lvl-th.you {
+  outline: 2px solid var(--lc);
+  outline-offset: -2px;
+  background: var(--fill);
+}
+
+/* nazwa poziomu w całości, liczby wyrównane do prawej, równe odstępy między kolumnami */
+.lvl-th {
+  grid-template-columns: 9.6em 1fr 1fr 1fr;
+  gap: 4px;
+}
+.lvl-th > span:not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+}
+.lvl-th-name {
+  font-size: 13px;
+  overflow-wrap: normal;
+  white-space: nowrap;
+}

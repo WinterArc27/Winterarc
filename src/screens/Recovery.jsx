@@ -111,7 +111,7 @@ export default function Recovery({ me, refreshKey }) {
 
       {!trainedAny ? (
         <p className="mute small" style={{ margin: 0 }}>
-          {t('Zapisz pierwszy trening, a pokażę, które partie są już wypoczęte.')}
+          {t('Zapisz pierwszy trening, a zobaczysz tu, które partie są już wypoczęte.')}
         </p>
       ) : (
         <p className="small" style={{ margin: '0 0 10px' }}>
@@ -120,7 +120,7 @@ export default function Recovery({ me, refreshKey }) {
               {t('Dziś najlepiej:')} <b style={{ color: 'var(--accent-text)' }}>{ready.map(group).join(', ')}</b>
             </>
           ) : (
-            t('Wszystkie partie jeszcze regenerują, dziś lżejszy dzień albo odpoczynek.')
+            t('Wszystkie partie jeszcze się regenerują. Dziś lepiej zrobić lżejszy trening albo odpocząć.')
           )}
         </p>
       )}
@@ -157,7 +157,7 @@ export default function Recovery({ me, refreshKey }) {
 
       {trainedAny && (
         <p className="mute small" style={{ margin: '10px 0 0' }}>
-          {t('Szacunek z czasu i liczby serii, bez uwzględnienia snu i stresu. Traktuj jako podpowiedź.')}
+          {t('Szacunek na podstawie czasu od treningu i liczby serii. Nie uwzględnia snu ani stresu, więc traktuj go orientacyjnie.')}
         </p>
       )}
     </div>

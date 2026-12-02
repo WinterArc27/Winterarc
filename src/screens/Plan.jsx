@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
-import { getLocale } from '../lib';
+import { getLocale, defaultRatio } from '../lib';
 import { useI18n } from '../i18n';
 import { confirmDialog } from '../Confirm';
 import Exercises from './Exercises';
@@ -87,7 +87,7 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
           lastSets: ps.map((s) => ({ warm: s.is_warmup, hint: hintOf(s) })),
           note: '',
           unilateral: Boolean(exMap[e.id].unilateral),
-          ratio: prev?.pulley_ratio || 1,
+          ratio: prev?.pulley_ratio || defaultRatio(exMap[e.id]),
           group: null,
           shared: false,
           range: Number(e.max) > 0 ? { min: Number(e.min) || Number(e.max), max: Number(e.max) } : null,
@@ -279,7 +279,7 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
         <div className="card plan-card empty">
           <b>{t('Twój plan')}</b>
           <p className="mute small" style={{ margin: '4px 0 10px' }}>
-            {t('Przypisz treningi do dni tygodnia, a tutaj zobaczysz, co masz dziś.')}
+            {t('Przypisz treningi do dni tygodnia, a tutaj zobaczysz, co masz zaplanowane na dziś.')}
           </p>
           <button className="btn primary" onClick={() => setEditing(true)}>
             {t('Ustaw plan')}
@@ -730,7 +730,7 @@ function RirPlan({ me, onSaved, t }) {
           </button>
         )}
       </div>
-      <span className="mute small">{t('Kliknij tydzień, żeby zmienić cel albo ustawić go jako bieżący. „3/2” = 3 we wszystkich seriach, 2 w ostatniej. Cykl (do 26 tygodni, ok. 6 mies.) się powtarza; „–” = bez celu.')}</span>
+      <span className="mute small">{t('Kliknij tydzień, żeby zmienić cel albo ustawić go jako bieżący. „3/2” oznacza 3 we wszystkich seriach i 2 w ostatniej, a „–” to tydzień bez celu. Cykl ma do 26 tygodni (ok. 6 miesięcy) i się powtarza.')}</span>
     </div>
   );
 }

@@ -617,7 +617,7 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
       )}
       {!on && (
         <p className="mute small" style={{ margin: '6px 0 0' }}>
-          {t('Pojedyncze ćwiczenie udostępnisz ekipie przez ⋯ przy ćwiczeniu. Rankingi i kalendarz liczą każdy trening.')}
+          {t('Pojedyncze ćwiczenie udostępnisz przez menu ⋯ przy ćwiczeniu. Rankingi i kalendarz liczą wszystkie treningi, także nieudostępnione.')}
         </p>
       )}
     </div>

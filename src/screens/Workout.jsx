@@ -84,13 +84,13 @@ function weightStep(ex) {
   return 2.5;
 }
 // małe talerzyki (profiles.plate_step = 1): na siłowni jest para 0,5 kg i para 1 kg, więc do siatki co 2,5 kg
-// dochodzi +1, +2 albo +3 kg (0,5 / 1 / 0,5+1 na stronę); tylko sztanga i dodatek przy ćwiczeniach z masą ciała
+// dochodzi +1 albo +2 kg (0,5 albo 1 na stronę, bez łączenia); tylko sztanga i dodatek przy ćwiczeniach z masą ciała
 const usesPlates = (ex) => !['hantle', 'wyciąg', 'maszyna'].includes(ex.equipment);
 function weightGrid(step, micro) {
   const cands = (x) => {
     const b = Math.floor(x / 2.5) * 2.5;
     const out = [];
-    for (const base of [b - 2.5, b, b + 2.5]) for (const j of [0, 1, 2, 3]) if (base + j >= 0) out.push(base + j);
+    for (const base of [b - 2.5, b, b + 2.5]) for (const j of [0, 1, 2]) if (base + j >= 0) out.push(base + j);
     return out;
   };
   return {

@@ -84,7 +84,7 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 - Nazwa **BEYOND**: napis na logowaniu; logo (posąg, `public/logo.jpg`) w nagłówku i jako ikony.
 - Domyślnie czarne tło, akcent `#b6ff2e`, czcionki Barlow Condensed (nagłówki, liczby) i Barlow.
 - Motyw ciemny/jasny/systemowy i dowolny akcent (`profiles.theme`, `profiles.accent`, `src/theme.js`). Kolory w CSS tylko przez zmienne (`--lime`, `--accent-text`, `--on-accent`, `--fill*`, `--nav-bg`, `--menu-bg`), bez sztywnych kolorów.
-- Aplikacja przypięta do krawędzi ekranu (`.app` z `position: fixed`, html/body bez przewijania): dolny pasek zawsze na dole, przewija się tylko `.content`.
+- Aplikacja przypięta do krawędzi ekranu (`.app` z `position: fixed`, wysokość `--app-h`, html/body bez przewijania): dolny pasek zawsze na dole, przewija się tylko `.content`. Na skrócie iPhone'a (`navigator.standalone`) `--app-h` = wysokość całego ekranu (`screen.height`), bo WebKit zaniża wysokość przy `viewport-fit=cover`; `--vv-h` też, chyba że jest otwarta klawiatura (`src/main.jsx`).
 - Duże pola serii, obsługa jedną ręką. Animacje tylko w odpowiedzi na działanie, z `prefers-reduced-motion`.
 - Tło ze zdjęciem: `public/bg/start.jpg`, `wyniki.jpg`, `trening.jpg` (jeszcze brak, wtedy czarne).
 

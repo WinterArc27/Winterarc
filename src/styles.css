@@ -2921,3 +2921,15 @@ body:has(.modal) .content {
 .sum-row.sum-down .sum-small {
   color: var(--text);
 }
+
+.pl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0 10px;
+}
+
+.plan-inbox {
+  border-color: var(--lime);
+}

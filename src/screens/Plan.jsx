@@ -31,6 +31,8 @@ export default function PlanWeek({ me, recent, onStart }) {
   const [editing, setEditing] = useState(false);
   const [reload, setReload] = useState(0);
   const [err, setErr] = useState('');
+  const [rowMenu, setRowMenu] = useState(null); // dzień z listy „Ten tydzień” z otwartym menu
+  const [inbox, setInbox] = useState([]); // plany wysłane mi przez znajomych
   const days = useMemo(weekDays, []);
   const today = startOfDay(new Date()).getTime();
 
@@ -51,6 +53,12 @@ export default function PlanWeek({ me, recent, onStart }) {
         setExMap((m) => ({ ...m, ...Object.fromEntries((data || []).map((e) => [e.id, e])) }));
       }
       setPlans(list);
+      const { data: sh } = await supabase.from('plan_shares').select('id,from_user,payload,created_at').eq('to_user', me.id).order('created_at', { ascending: false });
+      if (sh?.length) {
+        const { data: pr } = await supabase.from('profiles').select('id,name').in('id', [...new Set(sh.map((x) => x.from_user))]);
+        const nm = Object.fromEntries((pr || []).map((x) => [x.id, x.name]));
+        if (alive) setInbox(sh.map((x) => ({ ...x, fromName: nm[x.from_user] || '?' })));
+      } else if (alive) setInbox([]);
       setDone((w.data || []).map((x) => ({ ts: startOfDay(new Date(x.started_at)).getTime(), plan: x.plan_id })));
     })();
     return () => {
@@ -85,6 +93,50 @@ export default function PlanWeek({ me, recent, onStart }) {
         };
       });
     onStart(items, p.name, p.id);
+  }
+
+  // import planu od znajomego: zastępuje mój plan albo dodaje do niego (dni z nowego planu mają pierwszeństwo)
+  async function importPlan(sh, replace) {
+    const incoming = (sh.payload?.plans || []).filter((p) => p?.name);
+    const ids = [...new Set(incoming.flatMap((p) => (p.exercises || []).map((e) => e.id)))];
+    const { data: ok } = ids.length ? await supabase.from('exercises').select('id').in('id', ids) : { data: [] };
+    const known = new Set((ok || []).map((e) => e.id));
+    const skipped = ids.filter((id) => !known.has(id)).length;
+    const q = replace
+      ? t('Zastąpić twój plan planem od {name}? Twoje obecne treningi z planu zostaną usunięte (zapisane treningi zostają).', { name: sh.fromName })
+      : t('Dodać plan od {name} do twojego? Dni z nowego planu zastąpią twoje w te same dni.', { name: sh.fromName });
+    if (!(await confirmDialog(q, { ok: t('Importuj') }))) return;
+    setErr('');
+    const days = new Set(incoming.flatMap((p) => p.weekdays || []));
+    if (replace) {
+      const { error } = await supabase.from('workout_plans').delete().eq('user_id', me.id);
+      if (error) return setErr(t('Nie udało się zapisać:') + ' ' + error.message);
+    } else {
+      for (const o of plans || [])
+        if ((o.weekdays || []).some((d) => days.has(d)))
+          await supabase.from('workout_plans').update({ weekdays: o.weekdays.filter((d) => !days.has(d)) }).eq('id', o.id);
+    }
+    const base = replace ? 0 : (plans || []).length;
+    const rows = incoming.map((p, k) => ({
+      user_id: me.id,
+      name: String(p.name).slice(0, 60),
+      color: /^#[0-9a-fA-F]{6}$/.test(p.color || '') ? p.color : COLORS[(base + k) % COLORS.length],
+      weekdays: (p.weekdays || []).filter((d) => d >= 1 && d <= 7),
+      exercises: (p.exercises || []).filter((e) => known.has(e.id)).map((e) => ({ id: e.id, sets: Math.min(10, Math.max(1, Number(e.sets) || 1)) })),
+      position: base + k,
+    }));
+    if (rows.length) {
+      const { error } = await supabase.from('workout_plans').insert(rows);
+      if (error) return setErr(t('Nie udało się zapisać:') + ' ' + error.message);
+    }
+    await supabase.from('plan_shares').delete().eq('id', sh.id);
+    if (skipped) setErr(t('Pominięto {n} własnych ćwiczeń nadawcy (nie masz do nich dostępu).', { n: skipped }));
+    setReload((n) => n + 1);
+  }
+
+  async function dropShare(sh) {
+    await supabase.from('plan_shares').delete().eq('id', sh.id);
+    setInbox((x) => x.filter((y) => y.id !== sh.id));
   }
 
   if (plans === null) return null;
@@ -135,31 +187,73 @@ export default function PlanWeek({ me, recent, onStart }) {
   );
 
   // lista „Ten tydzień” jest widoczna dopiero po kliknięciu w plan (w oknie planu)
-  const weekList = planned.length > 0 && (
-    <div className="card plan-list">
-      <div className="row between" style={{ marginBottom: 6 }}>
-        <b>{t('Ten tydzień')}</b>
-        <span className="plan-count">
-          {doneCount}/{planned.length}
-        </span>
+  const weekList = (removeDay) =>
+    planned.length > 0 && (
+      <div className="card plan-list">
+        <div className="row between" style={{ marginBottom: 6 }}>
+          <b>{t('Ten tydzień')}</b>
+          <span className="plan-count">
+            {doneCount}/{planned.length}
+          </span>
+        </div>
+        {planned.map((d) => {
+          const p = planFor(d);
+          const ts = d.getTime();
+          const st = isDone(ts) ? t('Zrobione') : ts === today ? t('Dziś') : ts < today ? t('Pominięty') : d.toLocaleDateString(getLocale(), { weekday: 'short' }).replace('.', '');
+          return (
+            <div key={ts}>
+              <button type="button" className={`pl-row ${ts === today ? 'today' : ''}`} onClick={() => setRowMenu(rowMenu === ts ? null : ts)} aria-expanded={rowMenu === ts}>
+                <i style={{ background: p.color }} />
+                <span className="pl-name">{p.name}</span>
+                <span className="mute small">{st}</span>
+              </button>
+              {rowMenu === ts && (
+                <div className="pl-actions">
+                  <button className="btn primary small" onClick={() => start(p)}>
+                    {t('Wykonaj')}
+                  </button>
+                  <button
+                    className="btn small danger"
+                    onClick={async () => {
+                      const day = d.toLocaleDateString(getLocale(), { weekday: 'long' });
+                      if (!(await confirmDialog(t('Usunąć „{name}” z dnia: {day}? Trening zostaje w planie na inne dni, zapisane treningi zostają.', { name: p.name, day }), { ok: t('Usuń'), danger: true }))) return;
+                      setRowMenu(null);
+                      await removeDay(p, isoDay(d));
+                    }}
+                  >
+                    {t('Usuń')}
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
-      {planned.map((d) => {
-        const p = planFor(d);
-        const ts = d.getTime();
-        const st = isDone(ts) ? t('Zrobione') : ts === today ? t('Dziś') : ts < today ? t('Pominięty') : d.toLocaleDateString(getLocale(), { weekday: 'short' }).replace('.', '');
-        return (
-          <div key={ts} className={`pl-row ${ts === today ? 'today' : ''}`}>
-            <i style={{ background: p.color }} />
-            <span className="pl-name">{p.name}</span>
-            <span className="mute small">{st}</span>
-          </div>
-        );
-      })}
+    );
+
+  const inboxEl = inbox.map((sh) => (
+    <div className="card plan-inbox" key={sh.id}>
+      <div>
+        <b>{t('{name} wysłał(a) ci plan', { name: sh.fromName })}</b>
+        <div className="mute small">{(sh.payload?.plans || []).map((p) => p.name).join(', ')}</div>
+      </div>
+      <div className="pl-actions">
+        <button className="btn primary small" onClick={() => importPlan(sh, true)}>
+          {t('Zastąp mój plan')}
+        </button>
+        <button className="btn small" onClick={() => importPlan(sh, false)}>
+          {t('Dodaj do mojego')}
+        </button>
+        <button className="btn small" onClick={() => dropShare(sh)}>
+          {t('Odrzuć')}
+        </button>
+      </div>
     </div>
-  );
+  ));
 
   return (
     <>
+      {inboxEl}
       <div className="plan-week" role="tablist" aria-label={t('Ten tydzień')}>
         {days.map((d) => {
           const p = planFor(d);
@@ -255,6 +349,7 @@ export default function PlanWeek({ me, recent, onStart }) {
           exMap={exMap}
           recent={recent}
           weekList={weekList}
+          onPlans={setPlans}
           onExercises={(list) => setExMap((m) => ({ ...m, ...Object.fromEntries(list.map((e) => [e.id, e])) }))}
           onClose={() => {
             setEditing(false);
@@ -272,12 +367,30 @@ export default function PlanWeek({ me, recent, onStart }) {
 
 // Edycja planu: treningi z planu (nazwa, dni tygodnia, ćwiczenia), nowy od zera albo z ostatniego treningu.
 // Każda zmiana zapisuje się od razu.
-function PlanEditor({ me, plans: initial, exMap, recent, weekList, onExercises, onClose, t, tp, group, exName }) {
+function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onExercises, onClose, t, tp, group, exName }) {
   const [plans, setPlans] = useState(initial);
   const [picking, setPicking] = useState(null); // id treningu, do którego dodajemy ćwiczenie
   const [fromRecent, setFromRecent] = useState(false);
   const [err, setErr] = useState('');
   const DAYS = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
+  const [sending, setSending] = useState(null); // lista osób, gdy wybieramy odbiorcę planu
+  const [sentTo, setSentTo] = useState('');
+  // zmiany w edytorze od razu widać w liście „Ten tydzień” i na Start
+  useEffect(() => {
+    onPlans(plans);
+  }, [plans]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function openSend() {
+    const { data } = await supabase.from('profiles').select('id,name').neq('id', me.id).order('name');
+    setSending(data || []);
+  }
+  async function sendTo(p) {
+    const payload = { v: 1, plans: plans.map((x) => ({ name: x.name, color: x.color, weekdays: x.weekdays || [], exercises: x.exercises || [] })) };
+    const { error } = await supabase.from('plan_shares').insert({ from_user: me.id, to_user: p.id, payload });
+    if (error) return setErr(t('Nie udało się wysłać:') + ' ' + error.message);
+    setSending(null);
+    setSentTo(p.name);
+  }
 
   async function save(id, patch) {
     setPlans((ps) => ps.map((p) => (p.id === id ? { ...p, ...patch } : p)));
@@ -300,6 +413,7 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onExercises, 
   // dzień może mieć tylko jeden trening z planu: wybranie dnia zabiera go innemu
   async function toggleDay(p, d) {
     const on = (p.weekdays || []).includes(d);
+    p = plans.find((x) => x.id === p.id) || p;
     if (!on)
       for (const o of plans) if (o.id !== p.id && (o.weekdays || []).includes(d)) await save(o.id, { weekdays: o.weekdays.filter((x) => x !== d) });
     await save(p.id, { weekdays: on ? p.weekdays.filter((x) => x !== d) : [...(p.weekdays || []), d].sort() });
@@ -333,7 +447,30 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onExercises, 
       </div>
       <div className="modal-body">
         {err && <p className="err">{err}</p>}
-        {weekList}
+        {weekList((p, d) => toggleDay(p, d))}
+        {plans.length > 0 && (
+          <div className="pl-actions" style={{ marginBottom: 12 }}>
+            <button className="btn small" onClick={openSend}>
+              {t('Wyślij plan znajomemu')}
+            </button>
+            {sentTo && <span className="mute small">{t('Wysłano do: {name}', { name: sentTo })}</span>}
+          </div>
+        )}
+        {sending && (
+          <div className="card">
+            <div className="row between" style={{ marginBottom: 6 }}>
+              <b>{t('Komu wysłać plan?')}</b>
+              <button className="btn small" onClick={() => setSending(null)}>
+                {t('Anuluj')}
+              </button>
+            </div>
+            {sending.map((p) => (
+              <button key={p.id} className="list-item" onClick={() => sendTo(p)}>
+                {p.name || '?'}
+              </button>
+            ))}
+          </div>
+        )}
         {plans.length === 0 && <p className="mute">{t('Dodaj pierwszy trening do planu: od zera albo z ostatniego treningu.')}</p>}
         {plans.map((p) => (
           <div className="card pe-card" key={p.id} style={{ '--plan': p.color }}>

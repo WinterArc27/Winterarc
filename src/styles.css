@@ -3708,3 +3708,8 @@ button.link {
   bottom: auto;
   transform: translateY(-50%);
 }
+/* pełne ekrany Wynik siły / partia / ćwiczenie zawsze na całą szerokość (do 520 px), nawet przy małej treści */
+.sv-body {
+  width: 100%;
+  box-sizing: border-box;
+}

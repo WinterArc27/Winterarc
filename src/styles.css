@@ -3805,3 +3805,11 @@ body {
 .nav {
   flex: none;
 }
+
+/* Skrót iPhone'a z viewport-fit=cover: WebKit liczy wysokość strony bez paska statusu i ucinał
+   rysowanie na dole dokładnie o jego wysokość. Strona jest o tyle wyższa, a przewijanie
+   i tak wyłączone (overflow: hidden), więc nic się nie przesuwa. */
+html,
+body {
+  height: calc(100% + env(safe-area-inset-top));
+}

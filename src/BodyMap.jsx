@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LEVELS, BANDS, groupLevels, overallLevel, progressScore, levelOfScore } from './levels';
 import { exThresholds } from './standards';
-import { fmt, fmtDate } from './lib';
+import { fmt, fmtDate, fmtDateLong, e1rm, setLoad } from './lib';
 import Figure from './Figure';
 import Info from './Info';
 import { useI18n, tt, exLabel } from './i18n';
@@ -166,19 +166,79 @@ const periodStart = (months, first) => {
   return first >= s && first < Infinity ? new Date(first).setHours(24, 0, 0, 0) : s;
 };
 
+// prosty wykres liniowy (wartości null = brak danych), oś Y z marginesem
+function LineChart({ pts, label }) {
+  const vals = pts.filter((x) => x.v !== null).map((x) => x.v);
+  if (vals.length < 2) return <p className="mute small">{tt('Za mało danych w tym okresie.')}</p>;
+  const pad = Math.max(1, (Math.max(...vals) - Math.min(...vals)) * 0.15);
+  const lo = Math.max(0, Math.floor(Math.min(...vals) - pad));
+  const hi = Math.ceil(Math.max(...vals) + pad);
+  const n = pts.length - 1 || 1;
+  const X = (i) => 26 + (i / n) * 268;
+  const Y = (v) => 110 - ((v - lo) / Math.max(1, hi - lo)) * 96;
+  const line = pts.map((x, i) => (x.v === null ? null : [X(i), Y(x.v)])).filter(Boolean);
+  const last = line[line.length - 1];
+  return (
+    <svg viewBox="0 0 300 120" className="mv-chart" aria-label={label}>
+      <text x="0" y={Y(hi) + 4} className="mv-axis">{fmt(hi, 0)}</text>
+      <text x="0" y={Y(lo) + 4} className="mv-axis">{fmt(lo, 0)}</text>
+      <polygon points={`${line[0][0]},116 ${line.map((q) => q.join(',')).join(' ')} ${last[0]},116`} className="mv-area" />
+      <polyline points={line.map((q) => q.join(',')).join(' ')} className="mv-line" />
+      <circle cx={last[0]} cy={last[1]} r="4" className="mv-dot" />
+    </svg>
+  );
+}
+
+// suwak 0–12 miesięcy; zeroLabel = napis dla 0
+function MonthSlider({ value, onChange, zeroLabel, label }) {
+  const { t } = useI18n();
+  return (
+    <label className="field sv-slider">
+      <span className="row between">
+        <span>{label}</span>
+        <b>{value === 0 ? zeroLabel : t('{m} mies.', { m: value })}</b>
+      </span>
+      <input type="range" className="slider" min={0} max={12} step={1} value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={label} />
+      <span className="slider-ends">
+        <span>{zeroLabel}</span>
+        <span>{t('12 mies.')}</span>
+      </span>
+    </label>
+  );
+}
+
+// wynik sylwetki w 12 punktach od `start` do dziś
+function useScoreHistory(workouts, uid, bwFn, sex, start, pick) {
+  return useMemo(() => {
+    const end = Date.now();
+    const s = Math.min(start, end - 864e5);
+    const out = [];
+    for (let i = 0; i <= 11; i++) {
+      const tm = s + ((end - s) * i) / 11;
+      out.push({ tm, v: pick(groupLevels(workouts, uid, bwFn, sex, -Infinity, tm)) });
+    }
+    return out;
+  }, [workouts, uid, bwFn, sex, start]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 function StrengthView({ workouts, uid, person, bwFn, bwNow, now, onClose }) {
   const { t, group } = useI18n();
-  const [months, setMonths] = useState(3);
+  // suwak 0–12: 0 = teraz, N = stan sprzed N miesięcy (partie bez danych z tamtego czasu są szare)
+  const [ago, setAgo] = useState(0);
   const [muscle, setMuscle] = useState(null);
   const first = useFirst(workouts, uid);
-  const cut = periodStart(months, first);
-  const then = useMemo(() => groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, cut), [workouts, uid, bwFn, person?.sex, cut]);
-  const score = progressScore(now);
-  const lv = overallLevel(now);
-  const scoreThen = progressScore(then);
-  const diff = score !== null && scoreThen !== null ? score - scoreThen : null;
+  const cut = ago ? periodStart(ago, first) : Date.now();
+  const then = useMemo(() => (ago ? groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, cut) : now), [workouts, uid, bwFn, person?.sex, cut, ago, now]);
+  const shown = then;
+  const score = progressScore(shown);
+  const lv = overallLevel(shown);
+  const scoreNow = progressScore(now);
+  const diff = ago && score !== null && scoreNow !== null ? scoreNow - score : null;
   const toNext = lv >= 0 && lv < 4 ? Math.max(1, Math.ceil(BANDS[lv + 1] - score)) : null;
-  const periodName = (m) => t(PERIODS.find((x) => x[0] === m)[1]);
+  // wykres: od wybranego momentu do dziś; przy „teraz” cała historia
+  const chartStart = ago ? cut : first < Infinity ? first : sinceMonths(12);
+  const hist = useScoreHistory(workouts, uid, bwFn, person?.sex, chartStart, (lv2) => progressScore(lv2));
+  const periodLabel = ago ? t('{m} mies.', { m: ago }) : t('Całość');
 
   return createPortal(
     <div className="modal sv" role="dialog" aria-modal="true">
@@ -190,16 +250,16 @@ function StrengthView({ workouts, uid, person, bwFn, bwNow, now, onClose }) {
           </button>
           <div className="center-text">
             <b>{t('Wynik siły')}</b>
-            <div className="mute small">{t('Dotknij partii mięśni')}</div>
+            <div className="mute small">{ago ? t('Stan sprzed {m} mies.', { m: ago }) : t('Dotknij partii mięśni')}</div>
           </div>
           <span style={{ width: 40 }} />
         </div>
         <div className="fig-pair">
           <div>
-            <Figure sex={person?.sex} level={Math.max(0, lv)} side="front" levels={now} onPick={(g) => now[g]?.best && setMuscle(g)} />
+            <Figure sex={person?.sex} level={Math.max(0, lv)} side="front" levels={shown} onPick={(g) => now[g]?.best && setMuscle(g)} />
           </div>
           <div>
-            <Figure sex={person?.sex} level={Math.max(0, lv)} side="back" levels={now} onPick={(g) => now[g]?.best && setMuscle(g)} />
+            <Figure sex={person?.sex} level={Math.max(0, lv)} side="back" levels={shown} onPick={(g) => now[g]?.best && setMuscle(g)} />
           </div>
         </div>
         <div className="sv-score">
@@ -213,25 +273,30 @@ function StrengthView({ workouts, uid, person, bwFn, bwNow, now, onClose }) {
           {lv >= 0 ? t(LEVELS[lv].name) : t('Brak danych')}
         </h2>
         <p className="center-text mute small" style={{ margin: '2px 0 0' }}>
-          {toNext !== null ? t('{n} pkt do poziomu {lvl}', { n: toNext, lvl: t(LEVELS[lv + 1].name) }) : lv === 4 ? t('Najwyższy poziom') : ''}
-          {diff !== null && (
-            <span className={diff > 0 ? 'up' : diff < 0 ? 'down' : ''}>
-              {' · '}
-              {diff > 0 ? `+${diff}` : diff} {t('pkt')} ({periodName(months)})
-            </span>
-          )}
+          {ago
+            ? diff !== null && (
+                <span className={diff > 0 ? 'up' : diff < 0 ? 'down' : ''}>
+                  {t('Teraz {n}', { n: scoreNow })} ({diff > 0 ? `+${diff}` : diff} {t('pkt')})
+                </span>
+              )
+            : toNext !== null
+              ? t('{n} pkt do poziomu {lvl}', { n: toNext, lvl: t(LEVELS[lv + 1].name) })
+              : lv === 4
+                ? t('Najwyższy poziom')
+                : ''}
         </p>
         <Legend />
+        <MonthSlider value={ago} onChange={setAgo} zeroLabel={t('Teraz')} label={t('Pokaż stan sprzed')} />
+        <div className="row between section-title" style={{ marginTop: 6 }}>
+          <span>{t('Wynik w czasie')}</span>
+          <span className="mute small">{periodLabel}</span>
+        </div>
+        <div className="card">
+          <LineChart pts={hist} label={t('Wynik w czasie')} />
+        </div>
         <Info short={t('Jak liczony jest wynik?')} style={{ marginTop: 12 }}>
           {t('Kolor partii pokazuje jej poziom: najlepszy szacowany max w tej partii względem masy ciała (z uwzględnieniem RIR i płci). Sylwetka i wynik 0–100 to średnia ze wszystkich partii. Progi są orientacyjne.')}
         </Info>
-        <div className="seg sv-period">
-          {PERIODS.map(([m, l]) => (
-            <button key={m} className={months === m ? 'on' : ''} onClick={() => setMonths(m)}>
-              {t(l)}
-            </button>
-          ))}
-        </div>
       </div>
       {muscle && (
         <MuscleView
@@ -242,9 +307,9 @@ function StrengthView({ workouts, uid, person, bwFn, bwNow, now, onClose }) {
           bwFn={bwFn}
           bwNow={bwNow}
           now={now}
-          then={then}
-          cut={cut}
-          periodLabel={periodName(months)}
+          then={ago ? then : groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, chartStart)}
+          cut={chartStart}
+          periodLabel={periodLabel}
           onClose={() => setMuscle(null)}
           groupName={group(muscle)}
         />
@@ -277,24 +342,9 @@ function MuscleView({ g, workouts, uid, person, bwFn, bwNow, now, then, cut, per
   const toNext = p.level < 4 ? Math.max(1, Math.ceil(BANDS[p.level + 1] - p.score)) : null;
   const only = useMemo(() => Object.fromEntries(Object.keys(now).map((k) => [k, k === g ? now[k] : { level: -1 }])), [now, g]);
   const exs = Object.values(p.exs || {}).sort((a, b) => b.score - a.score);
-  // historia wyniku partii: 12 punktów od początku okresu do dziś
-  const hist = useMemo(() => {
-    const end = Date.now();
-    const start = Math.min(cut, end - 864e5);
-    const pts = [];
-    for (let i = 0; i <= 11; i++) {
-      const tm = start + ((end - start) * i) / 11;
-      const lv = groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, tm)[g];
-      pts.push({ tm, v: lv.best ? Math.min(100, Math.floor(lv.score)) : null });
-    }
-    return pts;
-  }, [workouts, uid, bwFn, person?.sex, g, cut]);
+  const hist = useScoreHistory(workouts, uid, bwFn, person?.sex, cut, (lv2) => (lv2[g]?.best ? Math.min(100, Math.floor(lv2[g].score)) : null));
   const vals = hist.filter((x) => x.v !== null).map((x) => x.v);
-  const lo = vals.length ? Math.max(0, Math.min(...vals) - 5) : 0;
-  const hi = vals.length ? Math.min(100, Math.max(...vals) + 5) : 100;
-  const X = (i) => 8 + (i / 11) * 284;
-  const Y = (v) => 110 - ((v - lo) / Math.max(1, hi - lo)) * 96;
-  const line = hist.map((x, i) => (x.v === null ? null : `${X(i)},${Y(x.v)}`)).filter(Boolean);
+  const [ex, setEx] = useState(null);
 
   return (
     <div className="modal sv mv" role="dialog" aria-modal="true">
@@ -340,7 +390,7 @@ function MuscleView({ g, workouts, uid, person, bwFn, bwNow, now, then, cut, per
           const need = th && x.level < th.length ? (x.e1rm * th[x.level]) / x.ratio : null;
           const lvl = Math.min(4, x.level);
           return (
-            <div className="card mv-ex" key={x.name}>
+            <button className="card mv-ex" key={x.name} onClick={() => setEx(x)}>
               <div style={{ minWidth: 0 }}>
                 <b>{exLabel(x)}</b>
                 <div className="mute small">
@@ -349,8 +399,11 @@ function MuscleView({ g, workouts, uid, person, bwFn, bwNow, now, then, cut, per
                 {need && <div className="small accent">{t('{kg} kg na poziom {lvl}', { kg: fmt(Math.ceil(need * 2) / 2, 1), lvl: t(LEVELS[lvl + 1].name) })}</div>}
                 {!x.counted && <div className="mute small">{t('nie liczy się (wolny ciężar ma pierwszeństwo)')}</div>}
               </div>
-              <Ring score={Math.min(100, Math.floor(x.score))} level={lvl} />
-            </div>
+              <span className="row" style={{ gap: 6 }}>
+                <Ring score={Math.min(100, Math.floor(x.score))} level={lvl} />
+                <span className="mute">›</span>
+              </span>
+            </button>
           );
         })}
 
@@ -363,18 +416,82 @@ function MuscleView({ g, workouts, uid, person, bwFn, bwNow, now, then, cut, per
           )}
         </div>
         <div className="card">
-          {line.length > 1 ? (
-            <svg viewBox="0 0 300 120" className="mv-chart" aria-label={t('Historia wyniku')}>
-              <text x="2" y={Y(hi) + 4} className="mv-axis">{hi}</text>
-              <text x="2" y={Y(lo) + 4} className="mv-axis">{lo}</text>
-              <polygon points={`${line[0].split(',')[0]},116 ${line.join(' ')} ${line[line.length - 1].split(',')[0]},116`} className="mv-area" />
-              <polyline points={line.join(' ')} className="mv-line" />
-              <circle cx={line[line.length - 1].split(',')[0]} cy={line[line.length - 1].split(',')[1]} r="4" className="mv-dot" />
-            </svg>
-          ) : (
-            <p className="mute small">{t('Za mało danych w tym okresie.')}</p>
-          )}
+          <LineChart pts={hist} label={t('Historia wyniku')} />
         </div>
+      </div>
+      {ex && <ExerciseView x={ex} workouts={workouts} uid={uid} bwFn={bwFn} onClose={() => setEx(null)} />}
+    </div>
+  );
+}
+
+// ekran ćwiczenia: wykres najlepszego szac. maksa z każdego treningu (suwak 0–12 mies., 0 = cała historia)
+// i historia serii od najnowszego treningu
+function ExerciseView({ x, workouts, uid, bwFn, onClose }) {
+  const { t } = useI18n();
+  const [months, setMonths] = useState(3);
+  const sessions = useMemo(() => {
+    const out = [];
+    for (const w of workouts) {
+      if (w.user_id !== uid) continue;
+      const tm = new Date(w.started_at).getTime();
+      for (const we of w.workout_exercises || []) {
+        if (we.exercises?.name !== x.name) continue;
+        const sets = (we.sets || []).filter((st) => !st.is_warmup).sort((a, b) => a.set_number - b.set_number);
+        if (!sets.length) continue;
+        const bw = bwFn(tm);
+        const best = Math.max(0, ...sets.map((st) => e1rm(setLoad(st, { ...we.exercises, pulley_ratio: we.pulley_ratio }, bw), st.reps, st.rpe) || 0));
+        out.push({ id: `${w.id}${we.id || we.position}`, name: w.name, date: w.started_at, tm, sets, best, we });
+      }
+    }
+    return out.sort((a, b) => b.tm - a.tm);
+  }, [workouts, uid, x.name, bwFn]);
+  const from = months ? sinceMonths(months) : -Infinity;
+  const pts = sessions
+    .filter((s2) => s2.tm >= from && s2.best > 0)
+    .slice()
+    .reverse()
+    .map((s2) => ({ tm: s2.tm, v: Math.round(s2.best * 10) / 10 }));
+  const kgOf = (st, we) => Number(st.weight_kg) || 0;
+
+  return (
+    <div className="modal sv mv" role="dialog" aria-modal="true">
+      <div className="modal-body sv-body">
+        <div className="sv-head">
+          <button className="sv-back" onClick={onClose} aria-label={t('Wstecz')}>
+            ‹
+          </button>
+          <b className="center-text" style={{ flex: 1, padding: '0 8px' }}>
+            {exLabel(x)}
+          </b>
+          <span style={{ width: 40 }} />
+        </div>
+        <div className="row between section-title">
+          <span>{t('Progres')}</span>
+          {pts.length > 0 && <span className="mute small">{t('szac. max {v} kg', { v: fmt(pts[pts.length - 1].v, 1) })}</span>}
+        </div>
+        <div className="card">
+          <LineChart pts={pts} label={t('Progres')} />
+          <MonthSlider value={months} onChange={setMonths} zeroLabel={t('Całość')} label={t('Okres')} />
+        </div>
+        <div className="section-title">{t('Historia')}</div>
+        {sessions.map((s2) => (
+          <div className="card ex-hist" key={s2.id}>
+            <b>{s2.name || t('Trening')}</b>
+            <div className="mute small">{fmtDateLong(s2.date)}</div>
+            <div className="ex-hist-head">
+              <span>{t('Seria')}</span>
+              <span>{t('Powt.')}</span>
+              <span>{t('kg')}</span>
+            </div>
+            {s2.sets.map((st, k) => (
+              <div className="ex-hist-row" key={k}>
+                <span className="ex-hist-n">{k + 1}</span>
+                <span>{st.reps}</span>
+                <span>{fmt(kgOf(st, s2.we), 2)}</span>
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
     </div>
   );

@@ -414,4 +414,11 @@ export const EN2 = {
   "Historia wyniku": "Score history",
   "Start {a} · Teraz {b}": "Start {a} · Now {b}",
   "Za mało danych w tym okresie.": "Not enough data in this period.",
+  "Stan sprzed {m} mies.": "State {m} mo. ago",
+  "Teraz {n}": "Now {n}",
+  "Pokaż stan sprzed": "Show state from",
+  "Wynik w czasie": "Score over time",
+  "Historia": "History",
+  "Trening": "Workout",
+  "Seria": "Set",
 };

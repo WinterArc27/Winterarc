@@ -304,6 +304,7 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
         >
           <span className="mute small">
             {sel === today ? t('Dziś') : selDate.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
+            {me.suggest && me.rirPlanOn && weekIdxOf(me.rirPlan, selDate) >= 0 && ` · ${t('Tydzień {n}', { n: weekIdxOf(me.rirPlan, selDate) + 1 })}`}
           </span>
           {selPlan ? (
             <>
@@ -642,11 +643,30 @@ function RirPlan({ me, onSaved, t }) {
     x.setDate(x.getDate() - ((x.getDay() + 6) % 7) - 7 * k);
     put({ ...plan, start: `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` });
   };
-  const OPTS = [null, 4, 3, 2, 1, 0, '4/3', '3/2', '2/1', '1/0'];
+  const OPTS = [null, 4, '4/3', 3, '3/2', 2, '2/1', 1, '1/0', 0];
+  // szybkie ustawianie: po wyborze celu od razu otwiera się następny tydzień
+  const [quick, setQuick] = useState(() => {
+    try {
+      return localStorage.getItem('silownia_rir_quick') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleQuick = () => {
+    const v = !quick;
+    setQuick(v);
+    try {
+      localStorage.setItem('silownia_rir_quick', v ? '1' : '0');
+    } catch {}
+    if (v && open === null) setOpen(0);
+  };
   return (
     <div className="card">
       <div className="row between" style={{ marginBottom: 6 }}>
         <b>{me.effortMode === 'rir' ? t('Planowany RIR') : t('Planowane RPE')}</b>
+        <button className={`chip ${quick ? 'on' : ''}`} onClick={toggleQuick} aria-pressed={quick} title={t('Po wyborze celu od razu przechodzi do następnego tygodnia')}>
+          {t('Szybkie ustawianie')}
+        </button>
         <span className="mute small">{curIdx < 0 ? t('ten tydzień: bez celu') : t('teraz: tydzień {n} · {v}', { n: curIdx + 1, v: show(plan.weeks[curIdx]) })}</span>
       </div>
       {err && <p className="err">{err}</p>}
@@ -661,7 +681,11 @@ function RirPlan({ me, onSaved, t }) {
             <>
               <div className="rir-chips">
                 {OPTS.map((r) => (
-                  <button key={String(r)} className={`chip ${String(v ?? '') === String(r ?? '') ? 'on' : ''}`} onClick={() => put({ ...plan, weeks: plan.weeks.map((x, j) => (j === k ? r : x)) })}>
+                  <button key={String(r)} className={`chip ${String(v ?? '') === String(r ?? '') ? 'on' : ''}`} onClick={() => {
+                      put({ ...plan, weeks: plan.weeks.map((x, j) => (j === k ? r : x)) });
+                      if (quick) setOpen(k + 1 < plan.weeks.length ? k + 1 : null);
+                    }}
+                  >
                     {show(r)}
                   </button>
                 ))}

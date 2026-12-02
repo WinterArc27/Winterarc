@@ -316,4 +316,6 @@ export const EN2 = {
   "Ustaw jako bieżący tydzień": "Set as current week",
   "Pobierz": "Download",
   "Kliknij tydzień, żeby zmienić cel albo ustawić go jako bieżący. „3/2” = 3 we wszystkich seriach, 2 w ostatniej. Cykl (do 26 tygodni, ok. 6 mies.) się powtarza; „–” = bez celu.": "Tap a week to change its target or make it current. “3/2” = 3 on all sets, 2 on the last. The cycle (up to 26 weeks, ~6 months) repeats; “–” = no target.",
+  "Szybkie ustawianie": "Quick setup",
+  "Po wyborze celu od razu przechodzi do następnego tygodnia": "After picking a target, jumps to the next week",
 };

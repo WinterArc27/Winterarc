@@ -3310,3 +3310,173 @@ body:has(.modal) .content {
   font-family: var(--display);
   font-weight: 700;
 }
+
+/* ---------- pełny ekran „Wynik siły” i ekran partii ---------- */
+.modal.sv {
+  background: var(--bg);
+  overflow: hidden;
+}
+.sv-glow {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 60%;
+  background: radial-gradient(60% 50% at 15% 30%, color-mix(in srgb, var(--lime) 22%, transparent), transparent 70%),
+    radial-gradient(55% 45% at 90% 35%, color-mix(in srgb, var(--gold, #d6b66f) 26%, transparent), transparent 70%);
+  pointer-events: none;
+}
+.sv-body {
+  position: relative;
+  max-width: 520px;
+  margin: 0 auto;
+  padding-top: 10px;
+}
+.sv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.sv-back {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+.sv-score {
+  position: relative;
+  width: 170px;
+  margin: 6px auto 0;
+}
+.gauge {
+  width: 100%;
+  display: block;
+}
+.gauge-track,
+.gauge-seg {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+.gauge-track {
+  stroke: var(--fill-2);
+}
+.gauge-dot {
+  fill: var(--text);
+  stroke: var(--bg);
+  stroke-width: 3;
+}
+.sv-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 10px;
+}
+.sv-num b {
+  font-family: var(--display);
+  font-size: 52px;
+  line-height: 1;
+}
+.sv-level {
+  font-family: var(--display);
+  text-transform: uppercase;
+  text-align: center;
+  font-size: 34px;
+  margin: 0;
+  letter-spacing: 0.5px;
+}
+.lvl-legend.center {
+  justify-content: center;
+  margin-top: 14px;
+}
+.sv-period {
+  margin-top: 16px;
+}
+.mv-title {
+  font-family: var(--display);
+  font-size: 34px;
+  margin: 4px 0 2px;
+}
+.mv-card .fig-pair {
+  max-width: 300px;
+  margin: 0 auto;
+}
+.mv-sum {
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+  padding-top: 10px;
+  align-items: center;
+}
+.mv-badge {
+  display: inline-block;
+  min-width: 34px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--fill-2);
+  font-weight: 700;
+}
+.mv-badge.up {
+  background: color-mix(in srgb, var(--done) 35%, transparent);
+}
+.mv-badge.down {
+  background: color-mix(in srgb, var(--danger) 35%, transparent);
+}
+.mv-ex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mv-ex .accent {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.ring {
+  width: 46px;
+  height: 46px;
+  flex: none;
+}
+.ring-track,
+.ring-val {
+  fill: none;
+  stroke-width: 4;
+}
+.ring-track {
+  stroke: var(--fill-2);
+}
+.ring-val {
+  stroke-linecap: round;
+}
+.ring-txt {
+  fill: var(--text);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 13px;
+}
+.mv-chart {
+  width: 100%;
+  display: block;
+}
+.mv-line {
+  fill: none;
+  stroke: var(--lime);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.mv-area {
+  fill: color-mix(in srgb, var(--lime) 18%, transparent);
+}
+.mv-dot {
+  fill: var(--lime);
+}
+.mv-axis {
+  fill: var(--mute);
+  font-size: 9px;
+}

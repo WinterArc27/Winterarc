@@ -544,7 +544,7 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
         onDay={(d, l) => setDay(day && day.d.getTime() === d.getTime() ? null : { d, l })}
       />
       {years && <YearsGrid workouts={workouts} onlyUser={uid} onClose={() => setYears(false)} />}
-      {isMe && <ProgressPhotos me={me} person={person} workouts={workouts} weights={weights} />}
+      {uid === me.id && <ProgressPhotos me={me} person={person} workouts={workouts} weights={weights} />}
       {day && (
         <div className="card">
           <b style={{ textTransform: 'capitalize' }}>{day.d.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</b>

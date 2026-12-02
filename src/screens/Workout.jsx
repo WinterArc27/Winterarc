@@ -422,7 +422,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const step = weightStep(it.exercise);
     const rir = rt ?? lastRir;
     let kg = w;
-    let reps = r + 1 + (rt !== null ? lastRir - rt : 0);
+    let reps = Math.round(r + 1 + (rt !== null ? lastRir - rt : 0)); // RIR co 0,5 → całe powtórzenia
     const e1 = w * (1 + (r + lastRir) / 30);
     const kgFor = (n) => Math.max(step, Math.round(e1 / (1 + (n + rir) / 30) / step) * step);
     if (range && reps > range.max) {

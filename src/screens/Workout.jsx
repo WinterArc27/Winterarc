@@ -285,7 +285,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   function toggleDone(i, j) {
     const s = items[i].sets[j];
     const next = !s.done;
-    const h = s.hint || {};
+    const h = shownHint(items[i], j, s) || {};
     const patch = next
       ? { done: true, weight: s.weight || h.weight || '', reps: s.reps || h.reps || '', rpe: s.rpe === '' || s.rpe == null ? h.rpe || '' : s.rpe }
       : { done: false };
@@ -393,6 +393,47 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       rpe: l.hint?.rpe === '' || l.hint?.rpe == null ? null : Number(l.hint.rpe),
     }));
     return weightTip(sets, it.exercise, { range: me.suggestRange ? it.range : null, rir: weekRir });
+  };
+
+  // Tryb „cała seria” (domyślny, profiles.tip_mode = 'sets'): podpowiedź każdej serii = ostatni raz +1 powtórzenie
+  // na tym samym ciężarze. Planowany RIR zmienia liczbę powtórzeń o różnicę zapasu (ostatnia seria tygodnia „3/2” ma
+  // drugi RIR). Zakres z planu: powyżej górnej granicy → większy ciężar na dolną granicę (Epley), poniżej dolnej →
+  // mniejszy ciężar na dolną granicę. Rozgrzewka i cardio bez zmian.
+  const setsMode = me.suggest && me.tipMode !== 'tip';
+  const shownHint = (it, j, s) => {
+    const h = s.hint;
+    if (!setsMode || !h || s.warm || !it.exercise || isCardio(it.exercise)) return h;
+    const w = parseNum(h.weight === 'null' ? 0 : h.weight);
+    const r = Number(h.reps) || 0;
+    if (!r) return h;
+    const lastRpe = h.rpe === '' || h.rpe == null ? 10 : Number(h.rpe);
+    const lastRir = Math.max(0, 10 - lastRpe);
+    const work = it.sets.map((x, k) => (x.warm ? -1 : k)).filter((k) => k >= 0);
+    const isLast = work.length > 1 && j === work[work.length - 1];
+    const rt = weekRir ? (isLast ? weekRir.last : weekRir.all) : null;
+    const range = me.suggestRange && it.range?.max ? it.range : null;
+    const bw = isBodyweight(it.exercise);
+    const step = weightStep(it.exercise);
+    const rir = rt ?? lastRir;
+    let kg = w;
+    let reps = r + 1 + (rt !== null ? lastRir - rt : 0);
+    const e1 = w * (1 + (r + lastRir) / 30);
+    const kgFor = (n) => Math.max(step, Math.round(e1 / (1 + (n + rir) / 30) / step) * step);
+    if (range && reps > range.max) {
+      kg = bw || w <= 0 ? w + step : Math.max(w + step, kgFor(range.min));
+      reps = range.min;
+    } else if (range && reps < range.min) {
+      if (!bw && w > 0) kg = Math.min(w, kgFor(range.min));
+      reps = range.min;
+    } else if (reps < 1) {
+      if (!bw && w > 0) kg = kgFor(1);
+      reps = 1;
+    }
+    return {
+      weight: String(Math.round(kg * 100) / 100).replace('.', ','),
+      reps: String(reps),
+      rpe: rt !== null ? String(10 - rt) : h.rpe,
+    };
   };
 
   async function finish() {
@@ -761,6 +802,18 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           )}
 
           {(() => {
+            if (setsMode) {
+              if (isCardio(it.exercise) || !it.lastSets?.length) return null;
+              const r = weekRir;
+              const one = (x) => (me.effortMode === 'rir' ? x : 10 - x);
+              return (
+                <div className="weight-tip">
+                  {t('Podpowiedź: ostatnio +1 powt.')}
+                  {me.suggestRange && it.range?.max ? <span className="mute"> · {t('zakres {a}–{b}', { a: it.range.min, b: it.range.max })}</span> : null}
+                  {r ? <span className="mute"> · {me.effortMode === 'rir' ? 'RIR' : 'RPE'} {r.last !== r.all ? `${one(r.all)}/${one(r.last)}` : one(r.all)} {t('w tym tygodniu')}</span> : null}
+                </div>
+              );
+            }
             const tip = tipOf(it);
             if (!tip) return null;
             const r = tip.rir || (weekRir && tip.why !== 'easy' && tip.why !== 'hard' ? weekRir : null);
@@ -830,7 +883,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             <span />
           </div>
 
-          {it.sets.map((s, j) => (
+          {it.sets.map((s0, j) => ((s) => (
             <div className={`set-row ${s.done ? 'done' : ''}`} key={j}>
               <button
                 className={`setnum ${s.warm ? 'warm' : ''}`}
@@ -887,7 +940,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 ×
               </button>
             </div>
-          ))}
+          ))({ ...s0, hint: shownHint(it, j, s0) }))}
 
           </>
           )}

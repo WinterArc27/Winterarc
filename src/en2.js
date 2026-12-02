@@ -328,4 +328,12 @@ export const EN2 = {
   "Porównaj pierwsze z ostatnim": "Compare first and latest",
   "Brak zdjęć. Dodaj pierwsze, za kilka miesięcy zobaczysz różnicę.": "No photos yet. Add your first one and see the difference in a few months.",
   "Usunąć to zdjęcie sylwetki?": "Delete this progress photo?",
+  "Podpowiedź: ostatnio +1 powt.": "Tip: last time +1 rep",
+  "zakres {a}–{b}": "range {a}–{b}",
+  "Rodzaj podpowiedzi": "Tip type",
+  "Cała seria": "Whole set",
+  "Tylko ciężar": "Weight only",
+  "W każdej serii podpowiedź ciężaru i powtórzeń: ostatnio +1 powtórzenie, z uwzględnieniem planowanego RIR i zakresu powtórzeń.": "Each set shows a weight and rep target: last time +1 rep, adjusted for planned RIR and rep range.",
+  "Jedna linijka nad seriami: „Spróbuj X kg” albo „Zostań przy X kg”.": "One line above the sets: “Try X kg” or “Stay at X kg”.",
+  "Podpowiada na podstawie ostatniego razu. Podpowiedź jest przygaszona w pustych polach; ptaszek ją przepisuje, wpisanie zastępuje.": "Based on last time. The tip is greyed out in empty fields; the tick copies it, typing replaces it.",
 };

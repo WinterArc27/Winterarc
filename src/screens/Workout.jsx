@@ -7,8 +7,8 @@ import Info from '../Info';
 import { confirmDialog } from '../Confirm';
 import { saveSharing, uploadPhoto } from '../socialData';
 import { fitJpeg } from '../Avatar';
-import { fmt, parseNum, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight } from '../lib';
-import { useI18n } from '../i18n';
+import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight } from '../lib';
+import { useI18n, exLabel } from '../i18n';
 
 const pad = (n) => String(n).padStart(2, '0');
 const mmss = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
@@ -84,18 +84,71 @@ function weightStep(ex) {
   // sztanga: nogi i martwy ciąg większy skok
   return LEGS.includes(ex.muscle_group) || /martwy/i.test(ex.name || '') ? 5 : 2.5;
 }
-function weightTip(lastSets, ex) {
+const rpeOf = (s) => (s.rpe === null || s.rpe === undefined || s.rpe === '' ? 10 : Number(s.rpe));
+// opt.range = { min, max } z planu (gdy włączony zakres powtórzeń), opt.rir = planowany RIR w tym tygodniu (albo null).
+// Ciężar liczony z szacowanego maksa (Epley) najlepszej serii na najcięższym ciężarze:
+// ciężar = max ÷ (1 + (powtórzenia + RIR) / 30), zaokrąglony do skoku sprzętu.
+function weightTip(lastSets, ex, opt = {}) {
   const work = (lastSets || []).filter((s) => !s.is_warmup && Number(s.reps) > 0);
   if (!work.length) return null;
   const top = Math.max(...work.map((s) => Number(s.weight_kg) || 0));
-  if (top <= 0 && ex.equipment !== 'masa ciała') return null;
+  const bw = ex.equipment === 'masa ciała';
+  if (top <= 0 && !bw) return null;
   const atTop = work.filter((s) => (Number(s.weight_kg) || 0) === top);
-  const rpe = (s) => (s.rpe === null || s.rpe === undefined || s.rpe === '' ? 10 : Number(s.rpe));
-  const repsDropped = atTop.length > 1 && Number(atTop[0].reps) - Math.min(...atTop.map((s) => Number(s.reps))) >= 2;
-  const easy = atTop.every((s) => rpe(s) <= 8) && !repsDropped;
+  const step = weightStep(ex);
+  const repsMin = Math.min(...atTop.map((s) => Number(s.reps)));
+  const lastRir = Math.max(0, Math.min(...atTop.map((s) => 10 - rpeOf(s))));
+  const range = opt.range && Number(opt.range.max) > 0 ? { min: Number(opt.range.min) || Number(opt.range.max), max: Number(opt.range.max) } : null;
+  const rir = opt.rir ? opt.rir.all : null; // ciężar pod RIR serii przed ostatnią (ostatnia ma mniejszy zapas)
+  const e1 = Math.max(...atTop.map((s) => top * (1 + (Number(s.reps) + 10 - rpeOf(s)) / 30)));
+  const kgFor = (reps, r) => Math.max(step, Math.round(e1 / (1 + (reps + r) / 30) / step) * step);
+  const out = (kg, extra) => ({ kg, up: kg > top, down: kg < top, rir: opt.rir || null, ...extra });
+  if (range) {
+    if (repsMin >= range.max) {
+      // górna granica zakresu albo więcej: większy ciężar na dolną granicę
+      let kg = bw || top <= 0 ? top + step : kgFor(range.min, rir ?? lastRir);
+      if (kg <= top) kg = top + step;
+      return out(kg, { why: 'range', reps: range.min });
+    }
+    const reps = Math.min(range.max, Math.max(range.min, repsMin + 1));
+    if (rir !== null && !bw && top > 0) return out(kgFor(reps, rir), { why: 'range', reps });
+    return out(top, { why: 'range', reps });
+  }
+  if (rir !== null && !bw && top > 0) return out(kgFor(repsMin, rir), { why: 'rir', reps: repsMin });
+  const repsDropped = atTop.length > 1 && Number(atTop[0].reps) - repsMin >= 2;
+  const easy = atTop.every((s) => rpeOf(s) <= 8) && !repsDropped;
   if (!easy && top <= 0) return null; // „zostań przy 0 kg” przy masie ciała nic nie mówi
-  return easy ? { up: true, kg: top + weightStep(ex) } : { up: false, kg: top };
+  return easy ? { up: true, kg: top + weightStep(ex), why: 'easy' } : { up: false, kg: top, why: 'hard' };
 }
+
+// planowany RIR w bieżącym tygodniu cyklu (profiles.rir_plan: { start: poniedziałek 1. tygodnia, weeks: [...] })
+export function weekRirOf(plan, date = new Date()) {
+  const n = weekIdxOf(plan, date);
+  if (n < 0) return null;
+  return rirVal(plan.weeks[n]);
+}
+// wartość tygodnia: liczba (RIR we wszystkich seriach) albo „3/2” (wszystkie serie / ostatnia seria)
+export function rirVal(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const [a, b] = String(v).split('/').map(Number);
+  if (!Number.isFinite(a)) return null;
+  return { all: a, last: Number.isFinite(b) ? b : a };
+}
+// numer bieżącego tygodnia w cyklu (0 = tydzień 1), -1 = cykl jeszcze się nie zaczął
+export function weekIdxOf(plan, date = new Date()) {
+  if (!plan?.start || !plan.weeks?.length) return -1;
+  const mon = (d) => {
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+    return x.getTime();
+  };
+  const [y, m, d] = String(plan.start).split('-').map(Number);
+  const n = Math.round((mon(date) - mon(new Date(y, m - 1, d))) / (7 * 864e5));
+  return n < 0 ? -1 : n % plan.weeks.length;
+}
+
+// seria do zapisu: cardio = wpisany czas, reszta = powtórzenia
+const filledSet = (it, s) => (isCardio(it.exercise) ? parseNum(s.dur) > 0 : parseNum(s.reps) > 0);
 
 export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [picking, setPicking] = useState(false);
@@ -142,9 +195,16 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const stamp = Date.now();
     if (photos.workout) {
       const path = `w/${wid}/t${stamp}.jpg`;
-      if (!(await uploadPhoto(path, photos.workout.blob))) await supabase.from('workouts').update({ photo_path: path }).eq('id', wid);
+      if (!(await uploadPhoto(path, photos.workout.blob))) {
+        await supabase.from('workouts').update({ photo_path: path }).eq('id', wid);
+        // udostępnione zdjęcie treningu trafia też do zdjęć sylwetki (Wyniki → Progres) z dniem treningu
+        if (share.on) {
+          const day = new Date(draft.startedAt || Date.now()).toLocaleDateString('sv');
+          await supabase.from('progress_photos').insert({ user_id: me.id, day, photo_path: path, note: draft.name || null });
+        }
+      }
     }
-    const valid = items.filter((it) => it.sets.some((s) => parseNum(s.reps) > 0));
+    const valid = items.filter((it) => it.sets.some((s) => filledSet(it, s)));
     let rows = wes;
     if (!rows && valid.some((it) => photos[it.key])) {
       const { data } = await supabase.from('workout_exercises').select('id,position').eq('workout_id', wid);
@@ -193,7 +253,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     setPicking(false);
     const { data } = await supabase
       .from('workouts')
-      .select('started_at,workout_exercises!inner(exercise_id,pulley_ratio,sets(set_number,weight_kg,reps,rpe,is_warmup))')
+      .select('started_at,workout_exercises!inner(exercise_id,pulley_ratio,sets(set_number,weight_kg,reps,rpe,is_warmup,duration_sec,distance_km,kcal,avg_hr))')
       .eq('user_id', me.id)
       .eq('workout_exercises.exercise_id', ex.id)
       .order('started_at', { ascending: false })
@@ -218,9 +278,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     });
     const first = lastSets[0];
     const sets = [{ weight: '', reps: '', rpe: '', warm: first?.warm || false, done: false, hint: first?.hint }];
-    const tip = me.suggest ? weightTip(past[0], ex) : null;
     // układ bloczków zawsze zaczyna się od 1:1 (jedna linka)
-    update([...items, { exercise: ex, sets, lastSets, tip, ratio: 1, group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
+    update([...items, { exercise: ex, sets, lastSets, ratio: 1, group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
   }
 
   const setSetFields = (i, j, patch) =>
@@ -233,7 +292,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   function toggleDone(i, j) {
     const s = items[i].sets[j];
     const next = !s.done;
-    const h = s.hint || {};
+    const h = shownHint(items[i], j, s) || {};
     const patch = next
       ? { done: true, weight: s.weight || h.weight || '', reps: s.reps || h.reps || '', rpe: s.rpe === '' || s.rpe == null ? h.rpe || '' : s.rpe }
       : { done: false };
@@ -330,26 +389,104 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   }
   const setItem = (i, patch) => update(items.map((it, a) => (a !== i ? it : { ...it, ...patch })));
 
+  // podpowiedź ciężaru liczona z podpowiedzi serii (działa też dla treningu z planu i „Powtórz”)
+  const weekRir = me.rirPlanOn ? weekRirOf(me.rirPlan) : null;
+  const tipOf = (it) => {
+    if (!me.suggest || !it.exercise || isCardio(it.exercise) || !it.lastSets?.length) return null;
+    const sets = it.lastSets.map((l) => ({
+      is_warmup: l.warm,
+      weight_kg: parseNum(l.hint?.weight === 'null' ? 0 : l.hint?.weight),
+      reps: Number(l.hint?.reps) || 0,
+      rpe: l.hint?.rpe === '' || l.hint?.rpe == null ? null : Number(l.hint.rpe),
+    }));
+    return weightTip(sets, it.exercise, { range: rangeOf(it), rir: weekRir });
+  };
+
+  // Tryb „cała seria” (domyślny, profiles.tip_mode = 'sets'): podpowiedź każdej serii = ostatni raz +1 powtórzenie
+  // na tym samym ciężarze. Planowany RIR zmienia liczbę powtórzeń o różnicę zapasu (ostatnia seria tygodnia „3/2” ma
+  // drugi RIR). Zakres z planu: powyżej górnej granicy → większy ciężar na dolną granicę (Epley), poniżej dolnej →
+  // mniejszy ciężar na dolną granicę. Rozgrzewka i cardio bez zmian.
+  const setsMode = me.suggest && me.tipMode !== 'tip';
+  const [tipSeen, setTipSeen] = useState(() => {
+    try {
+      return localStorage.getItem('silownia_tip_seen') === '1';
+    } catch {
+      return false;
+    }
+  });
+  // zakres: z planu (gdy wpisany przy ćwiczeniu), inaczej domyślny z ustawień (profiles.default_range, np. '6-12')
+  const rangeOf = (it) => {
+    if (it.range?.max) return it.range;
+    const [a, b] = String(me.defaultRange || '6-12').split('-').map(Number);
+    return b ? { min: a, max: b } : null;
+  };
+  // serie z ostatniego razu od najsilniejszej (najwyższy szac. max) do najsłabszej
+  const orderedHints = (it) => {
+    const hs = it.sets.filter((x) => !x.warm).map((x) => x.hint);
+    const bw = isBodyweight(it.exercise) ? Number(me.bodyWeight) || 80 : 0;
+    const e1 = (h) => {
+      const r = Number(h?.reps) || 0;
+      if (!r) return -1;
+      const rir = Math.max(0, 10 - (h.rpe === '' || h.rpe == null ? 10 : Number(h.rpe)));
+      return (parseNum(h.weight === 'null' ? 0 : h.weight) + bw) * (1 + (r + rir) / 30);
+    };
+    // od najsilniejszej do najsłabszej (przy remisie zostaje dotychczasowa kolejność)
+    return hs.map((h, k) => ({ h, k, v: e1(h) })).sort((a, b) => b.v - a.v || a.k - b.k).map((x) => x.h);
+  };
+  const shownHint = (it, j, s) => {
+    if (!setsMode || !s.hint || s.warm || !it.exercise || isCardio(it.exercise) || it.showLast) return s.hint;
+    const pos = it.sets.slice(0, j).filter((x) => !x.warm).length;
+    const h = orderedHints(it)[pos] || s.hint;
+    if (!h) return s.hint;
+    const w = parseNum(h.weight === 'null' ? 0 : h.weight);
+    const r = Number(h.reps) || 0;
+    if (!r) return h;
+    const lastRpe = h.rpe === '' || h.rpe == null ? 10 : Number(h.rpe);
+    const lastRir = Math.max(0, 10 - lastRpe);
+    const work = it.sets.map((x, k) => (x.warm ? -1 : k)).filter((k) => k >= 0);
+    const isLast = work.length > 1 && j === work[work.length - 1];
+    const rt = weekRir ? (isLast ? weekRir.last : weekRir.all) : null;
+    const range = rangeOf(it);
+    const bw = isBodyweight(it.exercise);
+    const step = weightStep(it.exercise);
+    const rir = rt ?? lastRir;
+    let kg = w;
+    let reps = Math.round(r + 1 + (rt !== null ? lastRir - rt : 0)); // RIR co 0,5 → całe powtórzenia
+    const e1 = w * (1 + (r + lastRir) / 30);
+    const kgFor = (n) => Math.max(step, Math.round(e1 / (1 + (n + rir) / 30) / step) * step);
+    if (range && reps > range.max) {
+      kg = bw || w <= 0 ? w + step : Math.max(w + step, kgFor(range.min));
+      reps = range.min;
+    } else if (range && reps < range.min) {
+      if (!bw && w > 0) kg = Math.min(w, kgFor(range.min));
+      reps = range.min;
+    } else if (reps < 1) {
+      if (!bw && w > 0) kg = kgFor(1);
+      reps = 1;
+    }
+    return {
+      weight: String(Math.round(kg * 100) / 100).replace('.', ','),
+      reps: String(reps),
+      rpe: rt !== null ? String(10 - rt) : h.rpe,
+    };
+  };
+
   async function finish() {
     const valid = items
-      .map((it) => ({ ...it, sets: it.sets.filter((s) => parseNum(s.reps) > 0) }))
+      .map((it) => ({ ...it, sets: it.sets.filter((s) => filledSet(it, s)) }))
       .filter((it) => it.sets.length > 0);
     if (!valid.length) {
       setErr(t('Wpisz przynajmniej jedną serię z powtórzeniami.'));
       return;
     }
 
-    if (!editing) {
-      // serie wypełnione, ale bez ptaszka, mogą być tylko podpowiedzią z ostatniego treningu
-      const filled = valid.flatMap((it) => it.sets);
-      const unticked = filled.filter((s) => !s.done).length;
-      if (unticked > 0) {
-        const text =
-          unticked === filled.length
-            ? t('Żadna seria nie jest odhaczona. Zapisać wszystkie wypełnione serie?')
-            : t('{n} wypełnionych serii nie ma ptaszka. Zapisać je też?', { n: unticked });
-        if (!(await confirmDialog(text, { ok: t('Zapisz') }))) return;
-      }
+    // nieuzupełnione serie (bez powtórzeń / czasu) — zwróć uwagę; wypełnione bez ptaszka liczą się jak odhaczone
+    const missing = items.flatMap((it) =>
+      it.sets.map((st, n) => (filledSet(it, st) ? null : `${exLabel(it.exercise) || it.exercise?.name} (${t('seria')} ${n + 1})`)).filter(Boolean)
+    );
+    if (missing.length) {
+      const list = missing.slice(0, 4).join(', ') + (missing.length > 4 ? '…' : '');
+      if (!(await confirmDialog(t('Nieuzupełnione serie: {list}. Zapisać bez nich?', { list }), { ok: t('Zapisz') }))) return;
     }
 
     if (share.on && share.visibility === 'selected' && share.users.length === 0) {
@@ -369,6 +506,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         duration_min: Math.max(1, Math.round((Date.now() - draft.startedAt) / 60000)),
         visibility: visibility,
         name: (draft.name || '').trim() || null,
+        plan_id: draft.planId || null, // trening z planu (v19)
+        note: share.on ? (draft.note || '').trim() || null : null, // opis dla ekipy
       })
       .select()
       .single();
@@ -396,10 +535,13 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       return it.sets.map((s, n) => ({
         workout_exercise_id: we.id,
         set_number: n + 1,
+        ...(isCardio(it.exercise) ? cardioRow(s) : {}),
+        ...(isCardio(it.exercise) ? {} : {
         weight_kg: parseNum(s.weight),
         reps: Math.round(parseNum(s.reps)),
         rpe: rpeValue(s.rpe),
         is_warmup: s.warm,
+        }),
       }));
     });
     const { error: e3 } = await supabase.from('sets').insert(rows);
@@ -428,12 +570,16 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       shared_to_crew: Boolean(it.shared),
       unilateral: isUni(it),
       photo_path: it.photo_path || '',
-      sets: it.sets.map((s) => ({
-        weight_kg: parseNum(s.weight),
-        reps: Math.round(parseNum(s.reps)),
-        rpe: rpeValue(s.rpe),
-        is_warmup: s.warm,
-      })),
+      sets: it.sets.map((s) =>
+        isCardio(it.exercise)
+          ? cardioRow(s)
+          : {
+              weight_kg: parseNum(s.weight),
+              reps: Math.round(parseNum(s.reps)),
+              rpe: rpeValue(s.rpe),
+              is_warmup: s.warm,
+            }
+      ),
     }));
     const { error } = await supabase.rpc('replace_workout_sets', {
       p_workout_id: draft.editingId,
@@ -445,7 +591,10 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       return;
     }
     if (!draft.photo_path && draft.hadPhoto) await supabase.from('workouts').update({ photo_path: null }).eq('id', draft.editingId);
-    await supabase.from('workouts').update({ name: (draft.name || '').trim() || null }).eq('id', draft.editingId);
+    await supabase
+      .from('workouts')
+      .update({ name: (draft.name || '').trim() || null, note: share.on ? (draft.note || '').trim() || null : null })
+      .eq('id', draft.editingId);
     const e2 = await saveSharing(draft.editingId, visibility, share.users);
     setSaving(false);
     if (e2) {
@@ -492,6 +641,26 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         aria-label={t('Nazwa treningu')}
         maxLength={60}
       />
+
+      {setsMode && !tipSeen && items.some((it) => it.lastSets?.length) && (
+        <div className="card first-tip">
+          <b>{t('Jak działa podpowiedź')}</b>
+          <p className="small" style={{ margin: '6px 0 10px' }}>
+            {t('Szare liczby w polach to cel na dziś: ostatnio +1 powtórzenie, najsilniejsza seria na górze. Ptaszek przepisuje cel do serii, wpisanie liczby go zastępuje. Zegar przy ćwiczeniu pokazuje wartości z poprzedniego treningu.')}
+          </p>
+          <button
+            className="btn small primary"
+            onClick={() => {
+              try {
+                localStorage.setItem('silownia_tip_seen', '1');
+              } catch {}
+              setTipSeen(true);
+            }}
+          >
+            {t('Rozumiem')}
+          </button>
+        </div>
+      )}
 
       {items.length === 0 && (
         <div className="card center-text">
@@ -687,13 +856,91 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             </div>
           )}
 
-          {me.suggest && it.tip && (
-            <div className={`weight-tip ${it.tip.up ? 'up' : ''}`}>
-              {it.tip.up ? t('Spróbuj {kg} kg', { kg: fmt(it.tip.kg) }) : t('Zostań przy {kg} kg', { kg: fmt(it.tip.kg) })}
-              <span className="mute"> · {it.tip.up ? t('ostatnio lekko') : t('ostatnio ciężko')}</span>
-            </div>
-          )}
+          {(() => {
+            if (setsMode) {
+              if (isCardio(it.exercise) || !it.lastSets?.length) return null;
+              const r = weekRir;
+              const one = (x) => (me.effortMode === 'rir' ? x : 10 - x);
+              return (
+                <div className="weight-tip with-clock">
+                  <button
+                    className={`tip-clock ${it.showLast ? 'on' : ''}`}
+                    onClick={() => setItem(i, { showLast: !it.showLast })}
+                    aria-pressed={!!it.showLast}
+                    aria-label={it.showLast ? t('Pokaż podpowiedź') : t('Pokaż ostatni trening')}
+                    title={it.showLast ? t('Pokaż podpowiedź') : t('Pokaż ostatni trening')}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v5l3 2" />
+                    </svg>
+                  </button>
+                  {it.showLast ? t('Wartości z poprzedniego treningu') : t('Podpowiedź: +1 powt.')}
+                  {!it.showLast && rangeOf(it) ? <span className="mute"> · {t('zakres {a}–{b}', { a: rangeOf(it).min, b: rangeOf(it).max })}</span> : null}
+                  {!it.showLast && r ? <span className="mute"> · {me.effortMode === 'rir' ? 'RIR' : 'RPE'} {r.last !== r.all ? `${one(r.all)}/${one(r.last)}` : one(r.all)} {t('w tym tygodniu')}</span> : null}
+                </div>
+              );
+            }
+            const tip = tipOf(it);
+            if (!tip) return null;
+            const r = tip.rir || (weekRir && tip.why !== 'easy' && tip.why !== 'hard' ? weekRir : null);
+            const one = (x) => (me.effortMode === 'rir' ? x : 10 - x);
+            const eff = r ? `${me.effortMode === 'rir' ? 'RIR' : 'RPE'} ${r.last !== r.all ? `${one(r.all)}/${one(r.last)}` : one(r.all)}` : '';
+            const why =
+              tip.why === 'range'
+                ? tip.up
+                  ? t('górna granica zakresu → {n} powt.', { n: tip.reps })
+                  : t('celuj w {n} powt.', { n: tip.reps })
+                : tip.why === 'rir'
+                  ? t('{n} powt. jak ostatnio', { n: tip.reps })
+                  : tip.up
+                    ? t('ostatnio lekko')
+                    : t('ostatnio ciężko');
+            return (
+              <div className={`weight-tip accent ${tip.up ? 'up' : ''}`}>
+                {tip.up ? t('Spróbuj {kg} kg', { kg: fmt(tip.kg) }) : tip.down ? t('Zejdź do {kg} kg', { kg: fmt(tip.kg) }) : t('Zostań przy {kg} kg', { kg: fmt(tip.kg) })}
+                <span className="mute">
+                  {' '}
+                  · {why}
+                  {eff && ` · ${eff} ${t('w tym tygodniu')}`}
+                </span>
+              </div>
+            );
+          })()}
 
+          {isCardio(it.exercise) ? (
+            <>
+              <div className="set-head cardio">
+                <span>{t('Seria')}</span>
+                <span>{t('min')}</span>
+                <span>km</span>
+                <span>kcal</span>
+                <span>{t('tętno')}</span>
+                <span />
+                <span />
+              </div>
+              {it.sets.map((s, j) => (
+                <div className={`set-row cardio ${s.done ? 'done' : ''}`} key={j}>
+                  <span className="setnum">{j + 1}</span>
+                  {[
+                    ['dur', 'decimal', t('Czas (min)')],
+                    ['km', 'decimal', t('Dystans (km)')],
+                    ['kcal', 'numeric', t('Kalorie')],
+                    ['hr', 'numeric', t('Średnie tętno')],
+                  ].map(([k, mode, label]) => (
+                    <input key={k} inputMode={mode} value={s[k] || ''} onChange={(e) => setField(i, j, k, e.target.value)} placeholder="–" aria-label={label} />
+                  ))}
+                  <button className={`check ${s.done ? 'on' : ''}`} onClick={() => setField(i, j, 'done', !s.done)} aria-label={s.done ? t('Cofnij odhaczenie serii') : t('Odhacz serię')}>
+                    <CheckIcon />
+                  </button>
+                  <button className="x" onClick={() => removeSet(i, j)} aria-label={t('Usuń serię')}>
+                    ×
+                  </button>
+                </div>
+              ))}
+            </>
+          ) : (
+          <>
           <div className="set-head">
             <span>{t('Seria')}</span>
             <span title={isBodyweight(it.exercise) ? t('Obciążenie dodatkowe (do masy ciała)') : ratioOf(it) > 1 ? t('Ciężar na stosie') : undefined}>{isBodyweight(it.exercise) ? '+kg' : ratioOf(it) > 1 ? t('kg (stos)') : 'kg'}</span>
@@ -703,7 +950,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             <span />
           </div>
 
-          {it.sets.map((s, j) => (
+          {it.sets.map((s0, j) => ((s) => (
             <div className={`set-row ${s.done ? 'done' : ''}`} key={j}>
               <button
                 className={`setnum ${s.warm ? 'warm' : ''}`}
@@ -760,8 +1007,10 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 ×
               </button>
             </div>
-          ))}
+          ))({ ...s0, hint: shownHint(it, j, s0) }))}
 
+          </>
+          )}
           {ratioOf(it) > 1 && (
             <p className="mute small" style={{ margin: '6px 0 0' }}>
               {t('Układ {r}:1: w polu kg wpisujesz ciężar ze stosu, na uchwycie jest idealnie {r} razy mniej.', { r: ratioOf(it) })}
@@ -792,6 +1041,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         photo={photos.workout?.url || (draft.photo_path ? 'saved' : null)}
         onPhoto={(f) => pickPhoto('workout', f)}
         onDropPhoto={() => (photos.workout ? dropPhoto('workout') : setDraft({ ...draft, photo_path: null }))}
+        note={draft.note}
+        onNote={(v) => setDraft({ ...draft, note: v })}
       />
 
       {err && <p className="err">{err}</p>}
@@ -851,7 +1102,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 ))}
               </div>
               <Info short={t('Domyślnie 1:1 (jedna linka).')}>
-                {t('Układ N:1 mówi, ile razy linka przechodzi przez bloczki. W polu kg zawsze wpisujesz ciężar ze stosu, a na uchwycie jest idealnie N razy mniej: przy 20 kg na stosie 1:1 = 20 kgf, 2:1 = 10 kgf, 3:1 = 6,67 kgf, 4:1 = 5 kgf (bez strat na tarciu). Aplikacja dzieli przez ten układ tylko ciężar tego ćwiczenia, do rekordów, wykresów, objętości i ludzika.')}
+                {t('Układ N:1 mówi, ile razy linka przechodzi przez bloczki. W polu kg zawsze wpisujesz ciężar ze stosu, a na uchwycie jest idealnie N razy mniej: przy 20 kg na stosie 1:1 = 20 kgf, 2:1 = 10 kgf, 3:1 = 6,67 kgf, 4:1 = 5 kgf (bez strat na tarciu). Aplikacja dzieli przez ten układ tylko ciężar tego ćwiczenia, do rekordów, wykresów, objętości i poziomu zaawansowania.')}
               </Info>
             </div>
           </div>

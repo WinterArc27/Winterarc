@@ -5,6 +5,7 @@ import Recovery from './Recovery';
 import { confirmDialog } from '../Confirm';
 import WorkoutView from './WorkoutView';
 import MiniFigure from '../MiniFigure';
+import { lastByExercise, hintOf, hintedSets } from '../prefill';
 import PlanWeek from './Plan';
 import { useI18n } from '../i18n';
 
@@ -24,6 +25,16 @@ const toItems = (w, edit = false) =>
             rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '',
           };
           // Powtórz: wartości jako przygaszona podpowiedź; edycja: prawdziwe wartości
+          // cardio: czas, dystans, kalorie, tętno
+          if (s.duration_sec != null || s.distance_km != null)
+            return {
+              dur: s.duration_sec != null ? String(Math.round(s.duration_sec / 60)) : '',
+              km: s.distance_km != null ? String(Number(s.distance_km)).replace('.', ',') : '',
+              kcal: s.kcal != null ? String(s.kcal) : '',
+              hr: s.avg_hr != null ? String(s.avg_hr) : '',
+              warm: false,
+              done: edit,
+            };
           return edit ? { ...v, warm: s.is_warmup, done: true } : { weight: '', reps: '', rpe: '', hint: v, warm: s.is_warmup, done: false };
         }),
       note: edit ? we.note || '' : '',
@@ -35,7 +46,7 @@ const toItems = (w, edit = false) =>
       key: `k${we.position}${Date.now()}`,
     }));
 
-export default function Home({ me, draft, onResume, onRepeat, onEdit, sex }) {
+export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onProfileSaved }) {
   const { t, tp, group } = useI18n();
   const [list, setList] = useState(null);
   const [reload, setReload] = useState(0);
@@ -53,6 +64,19 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex }) {
     }
   }
 
+  // Powtórz (bez planu): podpowiedzi z ostatniego razu z tym ćwiczeniem, w dowolnym treningu
+  async function repeat(w) {
+    const items = toItems(w);
+    const last = await lastByExercise(me.id, items.map((it) => it.exercise?.id).filter(Boolean));
+    for (const it of items) {
+      const ps = last[it.exercise?.id]?.sets;
+      if (!ps?.length) continue;
+      it.sets = hintedSets(it.sets.length, ps);
+      it.lastSets = ps.map((s) => ({ warm: s.is_warmup, hint: hintOf(s) }));
+    }
+    onRepeat(items, w.name || '');
+  }
+
   const edit = (w) =>
     onEdit({
       editingId: w.id,
@@ -60,6 +84,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex }) {
       items: toItems(w, true),
       photo_path: w.photo_path || null,
       name: w.name || '',
+      note: w.note || '',
       hadPhoto: Boolean(w.photo_path),
       share: {
         on: (w.visibility || 'crew') !== 'private',
@@ -72,7 +97,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex }) {
     supabase
       .from('workouts')
       .select(
-        'id,name,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(position,exercise_id,note,shared_to_crew,photo_path,unilateral,superset_group,pulley_ratio,exercises(id,name,name_en,muscle_group,equipment,unilateral),sets(set_number,weight_kg,reps,rpe,is_warmup))'
+        'id,name,note,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_exercises(position,exercise_id,note,shared_to_crew,photo_path,unilateral,superset_group,pulley_ratio,exercises(id,name,name_en,muscle_group,equipment,unilateral),sets(set_number,weight_kg,reps,rpe,is_warmup,duration_sec,distance_km,kcal,avg_hr))'
       )
       .eq('user_id', me.id)
       .order('started_at', { ascending: false })
@@ -82,7 +107,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex }) {
 
   if (viewing) {
     const w = list?.find((x) => x.id === viewing);
-    const actions = w && { onRepeat: () => onRepeat(toItems(w), w.name || ''), onEdit: () => edit(w), onDelete: () => remove(w) };
+    const actions = w && { onRepeat: () => repeat(w), onEdit: () => edit(w), onDelete: () => remove(w) };
     return <WorkoutView me={me} workoutId={viewing} onBack={() => setViewing(null)} actions={actions} />;
   }
 
@@ -102,7 +127,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex }) {
         </div>
       )}
 
-      <PlanWeek me={me} recent={list || []} onStart={onRepeat} />
+      <PlanWeek me={me} recent={list || []} onStart={onRepeat} onProfileSaved={onProfileSaved} />
 
       <Recovery me={me} />
 

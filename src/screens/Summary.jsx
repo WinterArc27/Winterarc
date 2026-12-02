@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
 import { fetchAll } from '../data';
-import { e1rm, fmt, fmtDateLong, rpeLabel, setLoad } from '../lib';
+import { e1rm, fmt, fmtDateLong, rpeLabel, setLoad , cardioSum, cardioRecords } from '../lib';
 import { LEVELS, exerciseScore, groupLevels, overallLevel, progressScore } from '../levels';
 import { weightAt } from '../BodyMap';
 import { volumeOfW } from '../socialData';
 import { useI18n, exLabel } from '../i18n';
+import Info from '../Info';
 
 const WEEK = 7 * 864e5;
 
@@ -52,6 +53,14 @@ export default function Summary({ me, workoutId, onClose }) {
       .map((we) => {
         const name = we.exercises?.name;
         const group = we.exercises?.muscle_group;
+        // cardio: rekordy i porównanie z ostatnim razem zamiast wyniku 0–100
+        const cur = cardioSum(we);
+        if (cur) {
+          const prevs = [];
+          for (const x of before)
+            for (const e of x.workout_exercises || []) if (e.exercise_id === we.exercise_id && cardioSum(e)) prevs.push(cardioSum(e));
+          return { we, name, cardio: cur, cprev: prevs[prevs.length - 1] || null, records: cardioRecords(cur, prevs, t) };
+        }
         const best = bestSet(we, bwAt(t0));
         const score = best ? exerciseScore(best.e1rm, name, group, bwAt(t0), sex) : null;
         // poprzedni tydzień: najlepszy wynik tego ćwiczenia z 7 dni przed tym treningiem
@@ -70,7 +79,10 @@ export default function Summary({ me, workoutId, onClose }) {
           }
         }
         return { we, name, best, score, prev, prevIso, hasPrev: pool.length > 0 };
-      });
+      })
+      // od największego progresu, przez utrzymanie (i nowe), do regresu
+      .map((r) => ({ ...r, d: r.cardio ? (r.cprev ? Math.round((r.cardio.dur - r.cprev.dur) / 60) : 0) : r.score !== null && r.prev !== null ? r.score - r.prev : 0 }))
+      .sort((a, b) => b.d - a.d);
 
     const lvBefore = groupLevels(before, me.id, bwAt, sex);
     const lvAfter = groupLevels([...before, w], me.id, bwAt, sex);
@@ -113,6 +125,17 @@ export default function Summary({ me, workoutId, onClose }) {
         </div>
         {view.w.name && <div className="wo-title">{view.w.name}</div>}
         <div className="mute small">{fmtDateLong(view.w.started_at)}</div>
+        {view.scoreAfter !== null && (
+          <div className="sum-body big">
+            <b
+              className="lvl-tag"
+              style={view.lvAfter >= 0 ? { background: LEVELS[view.lvAfter].color, color: LEVELS[view.lvAfter].ink } : {}}
+            >
+              {view.lvAfter >= 0 ? t(LEVELS[view.lvAfter].name) : ''} · {view.scoreAfter}/100
+            </b>
+            {dBody !== null && <Delta d={dBody} />}
+          </div>
+        )}
         <div className="detail-stats">
           <div>
             <div className="stat">{view.w.duration_min || '–'}</div>
@@ -131,23 +154,34 @@ export default function Summary({ me, workoutId, onClose }) {
             <div className="mute small">{t('kg objętości')}</div>
           </div>
         </div>
-        {view.scoreAfter !== null && (
-          <div className="sum-body">
-            <span className="mute small">{t('Sylwetka')}</span>
-            <b
-              className="lvl-tag"
-              style={view.lvAfter >= 0 ? { background: LEVELS[view.lvAfter].color, color: LEVELS[view.lvAfter].ink } : {}}
-            >
-              {view.lvAfter >= 0 ? t(LEVELS[view.lvAfter].name) : ''} · {view.scoreAfter}/100
-            </b>
-            {dBody !== null && <Delta d={dBody} />}
-          </div>
-        )}
       </div>
 
       <div className="section-title">{t('Wynik')}</div>
-      {view.rows.map((r) => (
-        <div className="card sum-row" key={r.we.id}>
+      <Info short={t('Zmiana wyniku 0–100 w każdym ćwiczeniu')} style={{ marginBottom: 10 }}>
+        {t('Duża liczba = o ile wynik 0–100 tego ćwiczenia zmienił się względem najlepszego z poprzedniego tygodnia (albo ostatniego razu). Mała liczba = wynik dzisiaj. Wynik 0–100 to siła względem twojej wagi: 50 = średniozaawansowany, 70 = zaawansowany, 90 = pro. Zielone = progres, czerwone = regres.')}
+      </Info>
+      {view.rows.map((r) =>
+        r.cardio ? (
+          <div className={`card sum-row ${r.d > 0 ? 'sum-up' : r.d < 0 ? 'sum-down' : ''}`} key={r.we.id}>
+            <div style={{ minWidth: 0 }}>
+              <b>{exLabel(r.we.exercises) || r.name}</b>
+              <div className="mute small">
+                {Math.round(r.cardio.dur / 60)} min{r.cardio.dist ? ` · ${fmt(r.cardio.dist, 2)} km` : ''}
+                {r.cprev && ` · ${t('ostatnio')}: ${Math.round(r.cprev.dur / 60)} min${r.cprev.dist ? ` · ${fmt(r.cprev.dist, 2)} km` : ''}`}
+              </div>
+              {r.records.map((x) => (
+                <div className="wv-pr small" key={x}>
+                  🏆 {x}
+                </div>
+              ))}
+            </div>
+            <div className="sum-score">
+              {r.cprev ? <Delta d={Math.round((r.cardio.dur - r.cprev.dur) / 60)} /> : <span className="mute small">{t('nowe')}</span>}
+              <span className="sum-small">min</span>
+            </div>
+          </div>
+        ) : (
+        <div className={`card sum-row ${r.d > 0 ? 'sum-up' : r.d < 0 ? 'sum-down' : ''}`} key={r.we.id}>
           <div style={{ minWidth: 0 }}>
             <b>{exLabel(r.we.exercises) || r.name}</b>
             <div className="mute small">
@@ -167,7 +201,8 @@ export default function Summary({ me, workoutId, onClose }) {
             <span className="sum-small">{r.score ?? '–'}/100</span>
           </div>
         </div>
-      ))}
+        )
+      )}
 
       <button className="btn primary block" onClick={onClose} style={{ marginTop: 10 }}>
         {t('Gotowe')}

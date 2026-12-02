@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
-import { MUSCLES } from '../lib';
+import { MUSCLES as BODY } from '../lib';
+
+// partie na liście ćwiczeń: mięśnie + cardio (cardio nie liczy się do ludzika)
+const MUSCLES = [...BODY, 'Cardio'];
 import Select from '../Select';
 import { useI18n } from '../i18n';
 

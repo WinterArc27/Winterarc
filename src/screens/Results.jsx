@@ -8,15 +8,17 @@ import Select from '../Select';
 import { confirmDialog } from '../Confirm';
 import Info from '../Info';
 import Chart from '../Chart';
-import { Calendar } from '../SocialUI';
+import { Calendar, YearsGrid } from '../SocialUI';
 import Spark from '../Spark';
+import CardioProgress from '../CardioProgress';
+import ProgressPhotos from '../ProgressPhotos';
 import { useI18n } from '../i18n';
 import { LEVELS, groupLevels, progressScore, levelOfScore } from '../levels';
 
 export default function Results({ me, onProfileSaved }) {
   const { t } = useI18n();
   const [data, setData] = useState(null);
-  const [view, setView] = useState('rekordy');
+  const [view, setView] = useState('progres');
 
   useEffect(() => {
     fetchAll().then(setData);
@@ -33,9 +35,9 @@ export default function Results({ me, onProfileSaved }) {
     <>
       <div className="tabs">
         {[
-          ['rekordy', 'Rekordy'],
-          ['ranking', 'Ranking siły'],
           ['progres', 'Progres'],
+          ['ranking', 'Ranking'],
+          ['rekordy', 'Rekordy'],
         ].map(([k, label]) => (
           <button key={k} className={`chip ${view === k ? 'on' : ''}`} onClick={() => setView(k)}>
             {t(label)}
@@ -96,12 +98,14 @@ function Records({ sess, names, me }) {
   return <>{sections}</>;
 }
 
-// ---------- Ranking siły względem masy ciała ----------
+// ---------- Ranking: ogólna siła (domyślnie), trójbój, jeden bój, cardio ----------
 // Tryby: trójbój (domyślnie), jeden z trzech bojów, albo ogólna siła = wynik 0–100 z ludzika
 // (wszystkie ćwiczenia, te same zasady co ludzik).
 function Ranking({ sess, workouts, profiles, me }) {
   const { t } = useI18n();
-  const [mode, setMode] = useState('trojboj');
+  const [mode, setMode] = useState('ogolna');
+  const [lift, setLift] = useState(MAIN_LIFTS[0]); // ostatnio wybrany bój
+  const [period, setPeriod] = useState('month'); // cardio: day / week / month / year
   const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
 
   // szacowany max z mnożnikiem płci (dla kobiet), żeby można było rywalizować razem
@@ -121,11 +125,49 @@ function Ranking({ sess, workouts, profiles, me }) {
   const total = (o) => MAIN_LIFTS.reduce((a, l) => a + o[l], 0);
 
   const general = mode === 'ogolna';
+  // okres rankingu cardio: dziś / ten tydzień (od pon.) / ten miesiąc / ten rok; strzałka vs poprzedni taki okres
+  const PERIODS = { day: 'Dzień', week: 'Tydzień', month: 'Miesiąc', year: 'Rok' };
+  const d0 = new Date();
+  const today = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate());
+  const [pStart, pPrev] = {
+    day: [today.getTime(), today.getTime() - 864e5],
+    week: (() => {
+      const m = new Date(today.getTime() - ((today.getDay() + 6) % 7) * 864e5).getTime();
+      return [m, m - 7 * 864e5];
+    })(),
+    month: [new Date(d0.getFullYear(), d0.getMonth(), 1).getTime(), new Date(d0.getFullYear(), d0.getMonth() - 1, 1).getTime()],
+    year: [new Date(d0.getFullYear(), 0, 1).getTime(), new Date(d0.getFullYear() - 1, 0, 1).getTime()],
+  }[period];
+  const cardio = mode === 'cardio';
+  // cardio: minuty z 30 dni vs poprzednie 30 dni
+  const cardioMin = (uid, from, to) => {
+    let m = 0;
+    let n = 0;
+    for (const w of workouts) {
+      if (w.user_id !== uid) continue;
+      const at = new Date(w.started_at).getTime();
+      if (at < from || at >= to) continue;
+      let any = false;
+      for (const we of w.workout_exercises || [])
+        for (const st of we.sets || [])
+          if (st.duration_sec) {
+            m += st.duration_sec / 60;
+            any = true;
+          }
+      if (any) n += 1;
+    }
+    return { m, n };
+  };
   const lifts = MAIN_LIFTS.includes(mode) ? [mode] : MAIN_LIFTS;
   const sumOf = (o) => lifts.reduce((a, l) => a + o[l], 0);
 
   const all = profiles.map((p) => {
     const bw = Number(p.body_weight_kg) || 0;
+    if (cardio) {
+      const nowC = cardioMin(p.id, pStart, Infinity);
+      const oldC = cardioMin(p.id, pPrev, pStart);
+      return { p, bw, now: {}, sessions: nowC.n, sum: nowC.m, ratio: nowC.m, oldRatio: oldC.m, cardioRow: true };
+    }
     if (general) {
       const sNow = bw ? progressScore(groupLevels(workouts, p.id, bw, p.sex)) : null;
       const sOld = bw ? progressScore(groupLevels(workouts, p.id, bw, p.sex, -Infinity, cutoff)) : null;
@@ -137,26 +179,60 @@ function Ranking({ sess, workouts, profiles, me }) {
   });
 
   const rows = all.filter((r) => r.ratio > 0).sort((a, b) => b.ratio - a.ratio);
-  const noWeight = all.filter((r) => (general ? workouts.some((w) => w.user_id === r.p.id) : r.sum > 0) && !r.bw);
-  const shown = (v) => (general ? `${Math.round(v)}/100` : `${fmt(v, 2)}×`);
-  const deltaTxt = (d) => (general ? `${Math.round(Math.abs(d))}` : fmt(Math.abs(d), 2));
+  const noWeight = cardio ? [] : all.filter((r) => (general ? workouts.some((w) => w.user_id === r.p.id) : r.sum > 0) && !r.bw);
+  const shown = (v) => (cardio ? `${Math.round(v)} min` : general ? `${Math.round(v)}/100` : `${fmt(v, 2)}×`);
+  const deltaTxt = (d) => (cardio ? `${Math.round(Math.abs(d))} min` : general ? `${Math.round(Math.abs(d))}` : fmt(Math.abs(d), 2));
 
   return (
     <>
       <div className="chips" style={{ margin: '0 0 10px' }}>
-        {[
-          ['trojboj', 'Trójbój'],
-          ...MAIN_LIFTS.map((l) => [l, LIFT_SHORT[l]]),
-          ['ogolna', 'Ogólna siła'],
-        ].map(([k, label]) => (
-          <button key={k} className={`chip ${mode === k ? 'on' : ''}`} onClick={() => setMode(k)}>
-            {t(label)}
-          </button>
-        ))}
+        <button className={`chip ${general ? 'on' : ''}`} onClick={() => setMode('ogolna')}>
+          {t('Ogólna siła')}
+        </button>
+        <button className={`chip ${mode === 'trojboj' ? 'on' : ''}`} onClick={() => setMode('trojboj')}>
+          {t('Trójbój')}
+        </button>
+        <button className={`chip ${MAIN_LIFTS.includes(mode) ? 'on' : ''}`} onClick={() => setMode(lift)}>
+          {t('Bój')}
+        </button>
+        <button className={`chip ${cardio ? 'on' : ''}`} onClick={() => setMode('cardio')}>
+          {t('Cardio')}
+        </button>
       </div>
-      {general ? (
-        <Info short={t('Wynik 0–100 z ludzika')} style={{ marginBottom: 10 }}>
-          {t('Średni wynik 0–100 ze wszystkich partii mięśni, liczony tak samo jak ludzik: najlepszy szacowany max w każdej partii względem masy ciała, z wyrównaniem płci; wyciąg liczy się jako 50%, a maszyna jako 70% ciężaru (po układzie bloczków). Strzałka porównuje z wynikiem sprzed 30 dni.')}
+      {MAIN_LIFTS.includes(mode) && (
+        <div className="seg" role="tablist" aria-label={t('Bój')}>
+          {MAIN_LIFTS.map((l) => (
+            <button
+              key={l}
+              role="tab"
+              aria-selected={mode === l}
+              className={mode === l ? 'on' : ''}
+              onClick={() => {
+                setLift(l);
+                setMode(l);
+              }}
+            >
+              {t(LIFT_SHORT[l])}
+            </button>
+          ))}
+        </div>
+      )}
+      {cardio ? (
+        <>
+          <div className="seg" role="tablist" aria-label={t('Okres')}>
+            {Object.entries(PERIODS).map(([k, label]) => (
+              <button key={k} role="tab" aria-selected={period === k} className={period === k ? 'on' : ''} onClick={() => setPeriod(k)}>
+                {t(label)}
+              </button>
+            ))}
+          </div>
+          <Info short={t('Minuty cardio w wybranym okresie')} style={{ marginBottom: 10 }}>
+            {t('Suma minut ze wszystkich serii cardio: dziś, w tym tygodniu (od poniedziałku), w tym miesiącu albo w tym roku. Każdy rodzaj cardio liczy się tak samo. Strzałka porównuje z poprzednim takim okresem.')}
+          </Info>
+        </>
+      ) : general ? (
+        <Info short={t('Wynik 0–100 z poziomu zaawansowania')} style={{ marginBottom: 10 }}>
+          {t('Średni wynik 0–100 ze wszystkich partii mięśni: w każdej partii najlepsze ćwiczenie porównane z normami siły (Strength Level) względem masy ciała, z wyrównaniem płci. Ten sam wynik co w Progresie. Strzałka porównuje z wynikiem sprzed 30 dni.')}
         </Info>
       ) : lifts.length === 1 ? (
         <Info short={t('{lift} ÷ masa ciała', { lift: t(LIFT_SHORT[lifts[0]]) })} style={{ marginBottom: 10 }}>
@@ -169,26 +245,30 @@ function Ranking({ sess, workouts, profiles, me }) {
       )}
 
       {rows.length === 0 && (
-        <p className="mute">{t('Brak danych. Potrzebna jest waga w profilu i trening z którymś z trzech bojów.')}</p>
+        <p className="mute">
+          {cardio ? t('Nikt nie ma jeszcze cardio w tym okresie.') : t('Brak danych. Potrzebna jest waga w profilu i trening z którymś z trzech bojów.')}
+        </p>
       )}
 
       {rows.map((r, i) => {
         const delta = r.ratio - r.oldRatio;
         let trend = null;
         if (r.oldRatio === 0) trend = <span className="mute small">{t('nowy')}</span>;
-        else if (Math.abs(delta) < (general ? 0.5 : 0.005)) trend = <span className="mute small">=</span>;
+        else if (Math.abs(delta) < (cardio ? 1 : general ? 0.5 : 0.005)) trend = <span className="mute small">=</span>;
         else if (delta > 0) trend = <span className="up small">▲ {deltaTxt(delta)}</span>;
         else trend = <span className="down small">▼ {deltaTxt(delta)}</span>;
 
         return (
-          <div className={`card ${r.p.id === me.id ? 'hot' : ''}`} key={r.p.id}>
+          <div className={`card ${r.p.id === me.id ? 'hot' : ''} ${i < 3 ? `rank-${i + 1}` : ''}`} key={r.p.id}>
             <div className="row">
               <span className="rank-num">{i + 1}</span>
               <Avatar profile={r.p} size={34} />
               <div style={{ flex: 1 }}>
                 <b>{r.p.name}</b>
                 <div className="mute small">
-                  {general
+                  {r.cardioRow
+                    ? t('{n} treningów z cardio', { n: r.sessions })
+                    : general
                     ? t(LEVELS[levelOfScore(r.ratio)].name)
                     : lifts.length === 1
                       ? ''
@@ -266,7 +346,9 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
       {tab === 'waga' && isMe ? (
         <WeightLog me={me} weights={weights} reload={loadWeights} onProfileSaved={onProfileSaved} />
       ) : (
-        <ExerciseProgress key={uid} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} />
+        <>
+          <ExerciseProgress key={uid} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} />
+        </>
       )}
     </>
   );
@@ -312,6 +394,7 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
   const [more, setMore] = useState(false); // pokazane wszystkie ćwiczenia, a nie tylko 3 pierwsze
   const [sort, setSort] = useState('progres');
   const [day, setDay] = useState(null); // dzień kliknięty w kalendarzu
+  const [years, setYears] = useState(false); // widok lat
   const [tips, setTips] = useState(null); // ćwiczenie z otwartymi propozycjami na plateau
   const showPlateau = me?.plateau !== false && uid === me?.id;
   const rowsAll = useMemo(() => exerciseRows(workouts, uid), [workouts, uid]);
@@ -448,14 +531,20 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
         </div>
       )}
 
+      <CardioProgress workouts={workouts} uid={uid} goal={uid === me?.id ? me.cardioGoal : null} />
+
       <div className="section-title">{t('Kalendarz treningów')}</div>
       <Calendar
         workouts={workouts}
         profiles={person ? [person] : []}
         me={me}
         onlyUser={uid}
+        compact
+        onYears={() => setYears(true)}
         onDay={(d, l) => setDay(day && day.d.getTime() === d.getTime() ? null : { d, l })}
       />
+      {years && <YearsGrid workouts={workouts} onlyUser={uid} onClose={() => setYears(false)} />}
+      {uid === me.id && <ProgressPhotos me={me} person={person} workouts={workouts} weights={weights} />}
       {day && (
         <div className="card">
           <b style={{ textTransform: 'capitalize' }}>{day.d.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</b>

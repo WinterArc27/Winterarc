@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
+import Onboarding, { onboardKey } from './Onboarding';
 import Auth from './screens/Auth';
 import Home from './screens/Home';
 import Workout from './screens/Workout';
@@ -11,6 +12,7 @@ import Summary from './screens/Summary';
 import { applyTheme } from './theme';
 import { ConfirmHost, confirmDialog } from './Confirm';
 import Avatar from './Avatar';
+import { weekStreak } from './socialData';
 import { useI18n, readLang } from './i18n';
 
 const DRAFT_KEY = 'silownia_draft_v1';
@@ -92,7 +94,10 @@ const BG = {
 export default function App() {
   const [session, setSession] = useState(undefined);
   const [profile, setProfile] = useState(null);
+  const [streak, setStreak] = useState(null); // tygodnie z rzędu z treningiem (płomyk na Start)
   const { t, setLang } = useI18n();
+  const [crewNew, setCrewNew] = useState(false);
+  const [onboardSeen, setOnboardSeen] = useState(false);
   const [tab, setTabState] = useState('start');
   const [draft, setDraftState] = useState(loadDraft);
   const [summary, setSummary] = useState(null); // id zapisanego treningu do podsumowania
@@ -131,14 +136,51 @@ export default function App() {
   };
 
   // wyjście z ekranu treningu: nietknięty trening znika
+  // czerwona kropka przy Ekipie: nowy trening innej osoby albo komentarz od ostatniej wizyty w Ekipie
+  useEffect(() => {
+    const uid = session?.user?.id;
+    if (!uid) return;
+    const key = 'silownia_crew_seen_' + uid;
+    if (tab === 'ekipa') {
+      try { localStorage.setItem(key, new Date().toISOString()); } catch {}
+      setCrewNew(false);
+      return;
+    }
+    let seen = null;
+    try { seen = localStorage.getItem(key); } catch {}
+    if (!seen) {
+      try { localStorage.setItem(key, new Date().toISOString()); } catch {}
+      return;
+    }
+    let off = false;
+    const now = new Date().toISOString();
+    Promise.all([
+      supabase.from('workouts').select('id').neq('user_id', uid).neq('visibility', 'private').gt('started_at', seen).lte('started_at', now).limit(1),
+      supabase.from('comments').select('id').neq('user_id', uid).gt('created_at', seen).limit(1),
+    ]).then(([a, b]) => !off && setCrewNew(!!(a.data?.length || b.data?.length)));
+    return () => { off = true; };
+  }, [tab, session]);
+
   const setTab = (t) => {
     if (t !== 'trening' && draft && isPristine(draft)) setDraft(null);
     setTabState(t);
   };
 
-  const startWorkout = async (items = [], name = '') => {
+  // seria tygodni: liczona na nowo przy wejściu na Start (np. po zapisaniu treningu)
+  useEffect(() => {
+    if (!session?.user?.id || tab !== 'start') return;
+    supabase
+      .from('workouts')
+      .select('user_id,started_at')
+      .eq('user_id', session.user.id)
+      .order('started_at', { ascending: false })
+      .limit(400)
+      .then(({ data }) => setStreak(weekStreak(data || [], session.user.id)));
+  }, [session?.user?.id, tab, summary]);
+
+  const startWorkout = async (items = [], name = '', planId = null) => {
     if (draft && items.length && !(await confirmDialog(t('Masz trwający trening. Zastąpić go?'), { ok: t('Zastąp') }))) return;
-    setDraft({ startedAt: Date.now(), items, name });
+    setDraft({ startedAt: Date.now(), items, name, planId });
     setTab('trening');
   };
 
@@ -158,7 +200,13 @@ export default function App() {
     effortInput: profile?.effort_input || 'select',
     showRest: profile?.show_rest !== false,
     suggest: profile?.suggest_weight !== false,
+    tipMode: profile?.tip_mode || 'sets',
+    bodyWeight: profile?.body_weight_kg || null,
+    defaultRange: profile?.default_range || '6-12',
+    rirPlanOn: profile?.rir_plan_on === true,
+    rirPlan: profile?.rir_plan || null,
     plateau: profile?.plateau_alert !== false,
+    cardioGoal: profile?.cardio_goal_min || null,
   };
 
   return (
@@ -168,9 +216,19 @@ export default function App() {
           <img className="hdr-logo" src="/logo.jpg" alt="BEYOND" width="40" height="40" />
           <h1>{t(TITLES[tab])}</h1>
         </div>
-        <button className="avatar" onClick={() => setTab('profil')} aria-label={t('Profil')}>
-          <Avatar profile={profile} size={40} />
-        </button>
+        <div className="row hdr-right">
+          {tab === 'start' && streak !== null && (
+            <span className={`streak ${streak ? '' : 'off'}`} aria-label={t('Seria tygodni z treningiem: {n}', { n: streak })}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z" />
+              </svg>
+              {streak}
+            </span>
+          )}
+          <button className="avatar" onClick={() => setTab('profil')} aria-label={t('Profil')}>
+            <Avatar profile={profile} size={40} />
+          </button>
+        </div>
       </header>
 
       <main className="content">
@@ -179,9 +237,10 @@ export default function App() {
             me={me}
             draft={draft}
             onResume={() => setTab('trening')}
-            onRepeat={(items, name) => startWorkout(items, name)}
+            onRepeat={(items, name, planId) => startWorkout(items, name, planId)}
             onEdit={editWorkout}
             sex={profile?.sex}
+            onProfileSaved={() => loadProfile(me.id)}
           />
         )}
         {tab === 'wyniki' && <Results me={me} onProfileSaved={() => loadProfile(me.id)} />}
@@ -246,10 +305,21 @@ export default function App() {
           {t('Ćwiczenia')}
         </button>
         <button className={tab === 'ekipa' ? 'on' : ''} onClick={() => setTab('ekipa')}>
+          {crewNew && tab !== 'ekipa' && <span className="nav-dot" aria-label={t('Nowe w Ekipie')} />}
           <Icon name="ekipa" />
           {t('Ekipa')}
         </button>
       </nav>
+      {profile && !onboardSeen && !profile.body_weight_kg && !(() => { try { return localStorage.getItem(onboardKey(me.id)); } catch { return null; } })() && (
+        <Onboarding
+          me={me}
+          profile={profile}
+          onDone={() => {
+            setOnboardSeen(true);
+            loadProfile(me.id);
+          }}
+        />
+      )}
     </div>
   );
 }

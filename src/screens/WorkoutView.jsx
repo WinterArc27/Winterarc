@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
-import { e1rm, fmt, rpeLabel, setLoad, tagRatio, effKg, getLocale, setKg } from '../lib';
+import { cardioText, cardioSum, cardioRecords, e1rm, fmt, rpeLabel, setLoad, tagRatio, effKg, getLocale, setKg } from '../lib';
 import { useI18n, exLabel } from '../i18n';
 import { LEVELS, groupLevels, overallLevel } from '../levels';
 import { weightAt } from '../BodyMap';
@@ -17,6 +17,7 @@ const bestE1rm = (we, bw) =>
 // actions (opcjonalnie, z historii na Start): { onRepeat, onEdit, onDelete } w menu ⋯ obok nazwy
 export default function WorkoutView({ me, workoutId, onBack, actions }) {
   const { t, tp, exName, group } = useI18n();
+  const tr = t; // w useMemo niżej „t” to czas treningu
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [reload, setReload] = useState(0);
@@ -29,7 +30,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
       supabase
         .from('workouts')
         .select(
-          'id,user_id,name,started_at,duration_min,workout_exercises(position,exercise_id,note,unilateral,superset_group,pulley_ratio,exercises(name,name_en,muscle_group,unilateral,equipment),sets(set_number,weight_kg,reps,rpe,is_warmup))'
+          'id,user_id,name,note,started_at,duration_min,workout_exercises(position,exercise_id,note,unilateral,superset_group,pulley_ratio,exercises(name,name_en,muscle_group,unilateral,equipment),sets(set_number,weight_kg,reps,rpe,is_warmup,duration_sec,distance_km,kcal,avg_hr))'
         )
         .eq('user_id', me.id)
         .order('started_at', { ascending: true }),
@@ -97,8 +98,25 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
       }
       if (before > 0 && now > before + 0.01) prs.push({ name: exLabel(we.exercises), now, diff: now - before });
     }
+    // cardio: rekordy (najdłużej, najdalej, najlepsze tempo, najlepsza wydolność) i porównanie z ostatnim razem
+    const cardioPrev = {};
+    for (const we of items) {
+      const cur = cardioSum(we);
+      if (!cur) continue;
+      const prevs = [];
+      for (const x of data.workouts) {
+        if (new Date(x.started_at).getTime() >= t) break;
+        for (const e of x.workout_exercises || []) {
+          if (e.exercise_id !== we.exercise_id) continue;
+          const c = cardioSum(e);
+          if (c) prevs.push(c);
+        }
+      }
+      cardioPrev[we.exercise_id] = prevs[prevs.length - 1] || null;
+      for (const label of cardioRecords(cur, prevs, tr)) prs.push({ name: exLabel(we.exercises), label });
+    }
     const groups = [...new Set(items.map((x) => x.exercises?.muscle_group).filter(Boolean))];
-    return { w, items, levels, overall: overallLevel(levels), volume, reps, sets, prs, groups, bw };
+    return { w, items, levels, overall: overallLevel(levels), volume, reps, sets, prs, groups, bw, cardioPrev };
   }, [data, workoutId, me.id]);
 
   return (
@@ -128,6 +146,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
               </div>
             )}
           </div>
+          {view.w.note && <p className="wo-desc">{view.w.note}</p>}
           <div className="mute small wv-date">
             {fmtDay(view.w.started_at)}
             {view.w.duration_min ? ` · ${view.w.duration_min} ${t('min')}` : ''}
@@ -187,7 +206,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
             <>
               <div className="section-title">{t('Rekordy')}</div>
               {view.prs.map((p) => (
-                <div className="card wv-prow" key={p.name}>
+                <div className="card wv-prow" key={p.name + (p.label || '')}>
                   <span className="wv-cup" aria-hidden="true">
                     <svg viewBox="0 0 24 24">
                       <path d="M7 4h10v4a5 5 0 01-10 0V4zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 13v4M8 20h8M9 17h6" />
@@ -195,11 +214,15 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
                   </span>
                   <div style={{ flex: 1 }}>
                     <b>{p.name}</b>
-                    <div className="wv-pr small">{t('nowy rekord szac. maksa')}</div>
+                    <div className="wv-pr small">{p.label || t('nowy rekord szac. maksa')}</div>
                   </div>
                   <div className="right-text">
-                    <b>{fmt(p.now, 1)} kg</b>
-                    <div className="wv-pr small">▲ {fmt(p.diff, 1)} kg</div>
+                    {!p.label && (
+                      <>
+                        <b>{fmt(p.now, 1)} kg</b>
+                        <div className="wv-pr small">▲ {fmt(p.diff, 1)} kg</div>
+                      </>
+                    )}
                   </div>
                 </div>
               ))}
@@ -221,6 +244,18 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
                 {(we.unilateral ?? we.exercises?.unilateral) && <span className="uni-tag">{t('unilateralnie')}</span>}
                 {(we.pulley_ratio || 1) > 1 && <span className="ratio-badge">{we.pulley_ratio}:1</span>}
                 {we.note && <div className="mute small">{we.note}</div>}
+                {(() => {
+                  // cardio: porównanie z ostatnim razem
+                  const cur = cardioSum(we);
+                  const prev = view.cardioPrev[we.exercise_id];
+                  if (!cur || !prev) return null;
+                  const dm = Math.round((cur.dur - prev.dur) / 60);
+                  const dk = cur.dist - prev.dist;
+                  const parts = [`${dm >= 0 ? '+' : '−'}${Math.abs(dm)} min`];
+                  if (cur.dist && prev.dist) parts.push(`${dk >= 0 ? '+' : '−'}${fmt(Math.abs(dk), 2)} km`);
+                  if (cur.pace && prev.pace) parts.push(cur.pace < prev.pace ? t('szybsze tempo') : cur.pace > prev.pace ? t('wolniejsze tempo') : t('to samo tempo'));
+                  return <div className={`small ${dm > 0 || dk > 0 ? 'up' : 'mute'}`}>{t('vs ostatnio')}: {parts.join(' · ')}</div>;
+                })()}
                 <div className="wv-sets">
                   {[...(we.sets || [])]
                     .sort((a, b) => a.set_number - b.set_number)
@@ -228,7 +263,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
                       <div key={j} className="wv-set">
                         <span className="wv-num">{s.is_warmup ? 'R' : (n += 1)}</span>
                         <span>
-                          {fmt(Number(s.weight_kg))} kg × {s.reps}
+                          {s.duration_sec != null ? cardioText(s) : <>{fmt(Number(s.weight_kg))} kg × {s.reps}</>}
                           {(we.pulley_ratio || 1) > 1 && <span className="mute"> → {fmt(effKg(s.weight_kg, we.pulley_ratio), 2)} kgf</span>}
                           <span className="mute">{rpeLabel(s.rpe, me.effortMode)}</span>
                         </span>

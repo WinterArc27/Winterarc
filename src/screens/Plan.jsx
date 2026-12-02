@@ -4,6 +4,8 @@ import { getLocale } from '../lib';
 import { useI18n } from '../i18n';
 import { confirmDialog } from '../Confirm';
 import Exercises from './Exercises';
+import { lastByExercise, hintOf, hintedSets } from '../prefill';
+import { weekIdxOf, rirVal } from './Workout';
 
 // Własny plan (Start, u góry): kalendarz bieżącego tygodnia z kropkami w kolorach treningów z planu,
 // karta wybranego dnia („Zacznij”) i lista tygodnia. Plan: tabela workout_plans (v18),
@@ -21,7 +23,7 @@ function weekDays() {
   return Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
 }
 
-export default function PlanWeek({ me, recent, onStart }) {
+export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
   const { t, tp, group, exName } = useI18n();
   const [plans, setPlans] = useState(null);
   const [exMap, setExMap] = useState({});
@@ -30,6 +32,8 @@ export default function PlanWeek({ me, recent, onStart }) {
   const [editing, setEditing] = useState(false);
   const [reload, setReload] = useState(0);
   const [err, setErr] = useState('');
+  const [rowMenu, setRowMenu] = useState(null); // dzień z listy „Ten tydzień” z otwartym menu
+  const [inbox, setInbox] = useState([]); // plany wysłane mi przez znajomych
   const days = useMemo(weekDays, []);
   const today = startOfDay(new Date()).getTime();
 
@@ -38,7 +42,7 @@ export default function PlanWeek({ me, recent, onStart }) {
     (async () => {
       const [p, w] = await Promise.all([
         supabase.from('workout_plans').select('*').eq('user_id', me.id).order('position').order('created_at'),
-        supabase.from('workouts').select('started_at').eq('user_id', me.id).gte('started_at', days[0].toISOString()),
+        supabase.from('workouts').select('started_at,plan_id').eq('user_id', me.id).gte('started_at', days[0].toISOString()),
       ]);
       if (!alive) return;
       if (p.error) setErr(p.error.message);
@@ -50,7 +54,13 @@ export default function PlanWeek({ me, recent, onStart }) {
         setExMap((m) => ({ ...m, ...Object.fromEntries((data || []).map((e) => [e.id, e])) }));
       }
       setPlans(list);
-      setDone((w.data || []).map((x) => startOfDay(new Date(x.started_at)).getTime()));
+      const { data: sh } = await supabase.from('plan_shares').select('id,from_user,payload,created_at').eq('to_user', me.id).order('created_at', { ascending: false });
+      if (sh?.length) {
+        const { data: pr } = await supabase.from('profiles').select('id,name').in('id', [...new Set(sh.map((x) => x.from_user))]);
+        const nm = Object.fromEntries((pr || []).map((x) => [x.id, x.name]));
+        if (alive) setInbox(sh.map((x) => ({ ...x, fromName: nm[x.from_user] || '?' })));
+      } else if (alive) setInbox([]);
+      setDone((w.data || []).map((x) => ({ ts: startOfDay(new Date(x.started_at)).getTime(), plan: x.plan_id })));
     })();
     return () => {
       alive = false;
@@ -63,55 +73,114 @@ export default function PlanWeek({ me, recent, onStart }) {
   // start treningu z planu: ćwiczenia z planu, serie z podpowiedziami z ostatniego razu
   async function start(p) {
     const ids = (p.exercises || []).map((e) => e.id);
-    const { data } = ids.length
-      ? await supabase
-          .from('workouts')
-          .select('started_at,workout_exercises!inner(exercise_id,pulley_ratio,sets(set_number,weight_kg,reps,rpe,is_warmup))')
-          .eq('user_id', me.id)
-          .in('workout_exercises.exercise_id', ids)
-          .order('started_at', { ascending: false })
-          .limit(40)
-      : { data: [] };
-    const last = {};
-    for (const w of data || [])
-      for (const we of w.workout_exercises || []) if (!last[we.exercise_id]) last[we.exercise_id] = we;
+    // podpowiedzi z ostatniego razu w tym treningu z planu (po nazwie), inaczej z ostatniego razu gdziekolwiek
+    const last = await lastByExercise(me.id, ids, { planId: p.id, name: p.name });
     const items = (p.exercises || [])
       .filter((e) => exMap[e.id])
       .map((e, k) => {
         const prev = last[e.id];
-        const ps = [...(prev?.sets || [])].sort((a, b) => a.set_number - b.set_number);
-        const hint = (s) =>
-          s && {
-            weight: String(s.weight_kg).replace('.', ','),
-            reps: String(s.reps),
-            rpe: s.rpe !== null && s.rpe !== undefined ? String(Number(s.rpe)) : '',
-          };
+        const ps = prev?.sets || [];
         const n = Math.max(1, Number(e.sets) || ps.length || 1);
         return {
           exercise: exMap[e.id],
-          sets: Array.from({ length: n }, (_, j) => {
-            const s = ps[j] || ps[ps.length - 1];
-            return { weight: '', reps: '', rpe: '', warm: ps[j]?.is_warmup || false, done: false, hint: hint(s) };
-          }),
-          lastSets: ps.map((s) => ({ warm: s.is_warmup, hint: hint(s) })),
+          sets: hintedSets(n, ps),
+          lastSets: ps.map((s) => ({ warm: s.is_warmup, hint: hintOf(s) })),
           note: '',
           unilateral: Boolean(exMap[e.id].unilateral),
           ratio: prev?.pulley_ratio || 1,
           group: null,
           shared: false,
+          range: Number(e.max) > 0 ? { min: Number(e.min) || Number(e.max), max: Number(e.max) } : null,
           key: `p${k}${Date.now()}`,
         };
       });
-    onStart(items, p.name);
+    onStart(items, p.name, p.id);
+  }
+
+  // import planu od znajomego: zastępuje mój plan albo dodaje do niego (dni z nowego planu mają pierwszeństwo)
+  async function importPlan(sh, replace) {
+    const incoming = (sh.payload?.plans || []).filter((p) => p?.name);
+    const ids = [...new Set(incoming.flatMap((p) => (p.exercises || []).map((e) => e.id)))];
+    const { data: ok } = ids.length ? await supabase.from('exercises').select('id').in('id', ids) : { data: [] };
+    const known = new Set((ok || []).map((e) => e.id));
+    const skipped = ids.filter((id) => !known.has(id)).length;
+    const q = replace
+      ? t('Zastąpić twój plan planem od {name}? Twoje obecne treningi z planu zostaną usunięte (zapisane treningi zostają).', { name: sh.fromName })
+      : t('Dodać plan od {name} do twojego? Dni z nowego planu zastąpią twoje w te same dni.', { name: sh.fromName });
+    if (!(await confirmDialog(q, { ok: t('Importuj') }))) return;
+    setErr('');
+    const days = new Set(incoming.flatMap((p) => p.weekdays || []));
+    if (replace) {
+      const { error } = await supabase.from('workout_plans').delete().eq('user_id', me.id);
+      if (error) return setErr(t('Nie udało się zapisać:') + ' ' + error.message);
+    } else {
+      for (const o of plans || [])
+        if ((o.weekdays || []).some((d) => days.has(d)))
+          await supabase.from('workout_plans').update({ weekdays: o.weekdays.filter((d) => !days.has(d)) }).eq('id', o.id);
+    }
+    const base = replace ? 0 : (plans || []).length;
+    const rows = incoming.map((p, k) => ({
+      user_id: me.id,
+      name: String(p.name).slice(0, 60),
+      color: /^#[0-9a-fA-F]{6}$/.test(p.color || '') ? p.color : COLORS[(base + k) % COLORS.length],
+      weekdays: (p.weekdays || []).filter((d) => d >= 1 && d <= 7),
+      exercises: (p.exercises || []).filter((e) => known.has(e.id)).map((e) => ({ id: e.id, sets: Math.min(10, Math.max(1, Number(e.sets) || 1)) })),
+      position: base + k,
+    }));
+    if (rows.length) {
+      const { error } = await supabase.from('workout_plans').insert(rows);
+      if (error) return setErr(t('Nie udało się zapisać:') + ' ' + error.message);
+    }
+    await supabase.from('plan_shares').delete().eq('id', sh.id);
+    if (skipped) setErr(t('Pominięto {n} własnych ćwiczeń nadawcy (nie masz do nich dostępu).', { n: skipped }));
+    setReload((n) => n + 1);
+  }
+
+  async function dropShare(sh) {
+    await supabase.from('plan_shares').delete().eq('id', sh.id);
+    setInbox((x) => x.filter((y) => y.id !== sh.id));
   }
 
   if (plans === null) return null;
 
   const selDate = new Date(sel);
   const selPlan = planFor(selDate);
-  const selDone = done.includes(sel);
+  // Zaliczone dni tygodnia. Dzień z planu jest zrobiony, gdy tego dnia był trening bez planu albo z tego treningu planu.
+  // Trening z planu zrobiony w inny dzień (nadrobiony albo wcześniej) zalicza najwcześniejszy niezaliczony dzień tego treningu.
+  // Dzień bez planu: zrobiony, gdy był jakikolwiek trening.
+  const doneDays = new Set();
+  {
+    const used = new Set();
+    for (const d of days) {
+      const p = planFor(d);
+      const ts = d.getTime();
+      // dzień bez planu: tylko kropka, nie zabiera treningu z planu innym dniom
+      if (!p) {
+        if (done.some((x) => x.ts === ts)) doneDays.add(ts);
+        continue;
+      }
+      const k = done.findIndex((x, j) => !used.has(j) && x.ts === ts && (!x.plan || x.plan === p.id));
+      if (k >= 0) {
+        used.add(k);
+        doneDays.add(ts);
+      }
+    }
+    for (const d of days) {
+      const p = planFor(d);
+      const ts = d.getTime();
+      if (!p || doneDays.has(ts)) continue;
+      const k = done.findIndex((x, j) => !used.has(j) && x.plan === p.id);
+      if (k >= 0) {
+        used.add(k);
+        doneDays.add(ts);
+      }
+    }
+  }
+  const isDone = (ts) => doneDays.has(ts);
+  const selDone = isDone(sel);
   const planned = days.filter((d) => planFor(d));
-  const doneCount = planned.filter((d) => done.includes(d.getTime())).length;
+  const doneCount = planned.filter((d) => isDone(d.getTime())).length;
+  const allDone = planned.length > 0 && doneCount === planned.length; // cały tydzień z planu zrobiony = złota karta
 
   const countEl = planned.length > 0 && (
     <span className="plan-count" title={t('Ten tydzień')} aria-label={`${t('Ten tydzień')}: ${doneCount}/${planned.length}`}>
@@ -120,36 +189,78 @@ export default function PlanWeek({ me, recent, onStart }) {
   );
 
   // lista „Ten tydzień” jest widoczna dopiero po kliknięciu w plan (w oknie planu)
-  const weekList = planned.length > 0 && (
-    <div className="card plan-list">
-      <div className="row between" style={{ marginBottom: 6 }}>
-        <b>{t('Ten tydzień')}</b>
-        <span className="plan-count">
-          {doneCount}/{planned.length}
-        </span>
+  const weekList = (removeDay) =>
+    planned.length > 0 && (
+      <div className="card plan-list">
+        <div className="row between" style={{ marginBottom: 6 }}>
+          <b>{t('Ten tydzień')}</b>
+          <span className="plan-count">
+            {doneCount}/{planned.length}
+          </span>
+        </div>
+        {planned.map((d) => {
+          const p = planFor(d);
+          const ts = d.getTime();
+          const st = isDone(ts) ? t('Zrobione') : ts === today ? t('Dziś') : ts < today ? t('Pominięty') : d.toLocaleDateString(getLocale(), { weekday: 'short' }).replace('.', '');
+          return (
+            <div key={ts}>
+              <button type="button" className={`pl-row ${ts === today ? 'today' : ''}`} onClick={() => setRowMenu(rowMenu === ts ? null : ts)} aria-expanded={rowMenu === ts}>
+                <i style={{ background: p.color }} />
+                <span className="pl-name">{p.name}</span>
+                <span className="mute small">{st}</span>
+              </button>
+              {rowMenu === ts && (
+                <div className="pl-actions">
+                  <button className="btn primary small" onClick={() => start(p)}>
+                    {t('Wykonaj')}
+                  </button>
+                  <button
+                    className="btn small danger"
+                    onClick={async () => {
+                      const day = d.toLocaleDateString(getLocale(), { weekday: 'long' });
+                      if (!(await confirmDialog(t('Usunąć „{name}” z dnia: {day}? Trening zostaje w planie na inne dni, zapisane treningi zostają.', { name: p.name, day }), { ok: t('Usuń'), danger: true }))) return;
+                      setRowMenu(null);
+                      await removeDay(p, isoDay(d));
+                    }}
+                  >
+                    {t('Usuń')}
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
-      {planned.map((d) => {
-        const p = planFor(d);
-        const ts = d.getTime();
-        const st = done.includes(ts) ? t('Zrobione') : ts === today ? t('Dziś') : ts < today ? t('Pominięty') : d.toLocaleDateString(getLocale(), { weekday: 'short' }).replace('.', '');
-        return (
-          <div key={ts} className={`pl-row ${ts === today ? 'today' : ''}`}>
-            <i style={{ background: p.color }} />
-            <span className="pl-name">{p.name}</span>
-            <span className="mute small">{st}</span>
-          </div>
-        );
-      })}
+    );
+
+  const inboxEl = inbox.map((sh) => (
+    <div className="card plan-inbox" key={sh.id}>
+      <div>
+        <b>{t('{name} wysłał(a) ci plan', { name: sh.fromName })}</b>
+        <div className="mute small">{(sh.payload?.plans || []).map((p) => p.name).join(', ')}</div>
+      </div>
+      <div className="pl-actions">
+        <button className="btn primary small" onClick={() => importPlan(sh, true)}>
+          {t('Zastąp mój plan')}
+        </button>
+        <button className="btn small" onClick={() => importPlan(sh, false)}>
+          {t('Dodaj do mojego')}
+        </button>
+        <button className="btn small" onClick={() => dropShare(sh)}>
+          {t('Odrzuć')}
+        </button>
+      </div>
     </div>
-  );
+  ));
 
   return (
     <>
+      {inboxEl}
       <div className="plan-week" role="tablist" aria-label={t('Ten tydzień')}>
         {days.map((d) => {
           const p = planFor(d);
           const ts = d.getTime();
-          const did = done.includes(ts);
+          const did = isDone(ts);
           const missed = p && !did && ts < today;
           return (
             <button key={ts} role="tab" aria-selected={sel === ts} className={`pw-day ${sel === ts ? 'on' : ''} ${ts === today ? 'today' : ''}`} onClick={() => setSel(ts)}>
@@ -177,7 +288,9 @@ export default function PlanWeek({ me, recent, onStart }) {
       ) : (
         <div
           className="card plan-card clickable"
-          style={selPlan ? { '--plan': selPlan.color } : undefined}
+          // kolor karty (ten sam gradient): cały tydzień z planu zrobiony = złoty; zrobiony = zielony, zaplanowany i niezrobiony (dziś albo pominięty) = czerwony,
+          // dzień wolny = kolor akcentu, przyszły zaplanowany = kolor treningu z planu
+          style={{ '--plan': allDone ? 'var(--gold)' : selDone ? 'var(--done)' : selPlan ? (sel <= today ? 'var(--danger)' : selPlan.color) : 'var(--lime)' }}
           role="button"
           tabIndex={0}
           aria-label={t('Mój plan')}
@@ -191,6 +304,7 @@ export default function PlanWeek({ me, recent, onStart }) {
         >
           <span className="mute small">
             {sel === today ? t('Dziś') : selDate.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
+            {me.suggest && me.rirPlanOn && weekIdxOf(me.rirPlan, selDate) >= 0 && ` · ${t('Tydzień {n}', { n: weekIdxOf(me.rirPlan, selDate) + 1 })}`}
           </span>
           {selPlan ? (
             <>
@@ -238,6 +352,8 @@ export default function PlanWeek({ me, recent, onStart }) {
           exMap={exMap}
           recent={recent}
           weekList={weekList}
+          onPlans={setPlans}
+          onProfileSaved={onProfileSaved}
           onExercises={(list) => setExMap((m) => ({ ...m, ...Object.fromEntries(list.map((e) => [e.id, e])) }))}
           onClose={() => {
             setEditing(false);
@@ -255,12 +371,31 @@ export default function PlanWeek({ me, recent, onStart }) {
 
 // Edycja planu: treningi z planu (nazwa, dni tygodnia, ćwiczenia), nowy od zera albo z ostatniego treningu.
 // Każda zmiana zapisuje się od razu.
-function PlanEditor({ me, plans: initial, exMap, recent, weekList, onExercises, onClose, t, tp, group, exName }) {
+function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onProfileSaved, onExercises, onClose, t, tp, group, exName }) {
   const [plans, setPlans] = useState(initial);
   const [picking, setPicking] = useState(null); // id treningu, do którego dodajemy ćwiczenie
   const [fromRecent, setFromRecent] = useState(false);
   const [err, setErr] = useState('');
   const DAYS = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
+  const [ptab, setPtab] = useState(() => (initial.some((p) => (p.weekdays || []).length) ? 'week' : 'edit')); // zakładki okna planu
+  const [sending, setSending] = useState(null); // lista osób, gdy wybieramy odbiorcę planu
+  const [sentTo, setSentTo] = useState('');
+  // zmiany w edytorze od razu widać w liście „Ten tydzień” i na Start
+  useEffect(() => {
+    onPlans(plans);
+  }, [plans]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function openSend() {
+    const { data } = await supabase.from('profiles').select('id,name').neq('id', me.id).order('name');
+    setSending(data || []);
+  }
+  async function sendTo(p) {
+    const payload = { v: 1, plans: plans.map((x) => ({ name: x.name, color: x.color, weekdays: x.weekdays || [], exercises: x.exercises || [] })) };
+    const { error } = await supabase.from('plan_shares').insert({ from_user: me.id, to_user: p.id, payload });
+    if (error) return setErr(t('Nie udało się wysłać:') + ' ' + error.message);
+    setSending(null);
+    setSentTo(p.name);
+  }
 
   async function save(id, patch) {
     setPlans((ps) => ps.map((p) => (p.id === id ? { ...p, ...patch } : p)));
@@ -283,6 +418,7 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onExercises, 
   // dzień może mieć tylko jeden trening z planu: wybranie dnia zabiera go innemu
   async function toggleDay(p, d) {
     const on = (p.weekdays || []).includes(d);
+    p = plans.find((x) => x.id === p.id) || p;
     if (!on)
       for (const o of plans) if (o.id !== p.id && (o.weekdays || []).includes(d)) await save(o.id, { weekdays: o.weekdays.filter((x) => x !== d) });
     await save(p.id, { weekdays: on ? p.weekdays.filter((x) => x !== d) : [...(p.weekdays || []), d].sort() });
@@ -309,14 +445,56 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onExercises, 
   return (
     <div className="modal">
       <div className="modal-head">
-        <span>{t('Mój plan')}</span>
+        <span className="row" style={{ gap: 8 }}>
+          {t('Mój plan')}
+          {plans.length > 0 && (
+            <button className="icon-btn share-plan" onClick={openSend} aria-label={t('Wyślij plan znajomemu')} title={t('Wyślij plan znajomemu')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" />
+              </svg>
+            </button>
+          )}
+        </span>
         <button className="btn small" onClick={onClose}>
           {t('Gotowe')}
         </button>
       </div>
       <div className="modal-body">
         {err && <p className="err">{err}</p>}
-        {weekList}
+        <div className="seg" style={{ marginBottom: 12 }}>
+          {[
+            ['week', t('Tydzień')],
+            ['edit', t('Edycja')],
+          ].map(([k, l]) => (
+            <button key={k} className={ptab === k ? 'on' : ''} onClick={() => setPtab(k)}>
+              {l}
+            </button>
+          ))}
+        </div>
+        {ptab === 'week' && (
+          <>
+        {weekList((p, d) => toggleDay(p, d)) || <p className="mute">{t('Brak treningów w tym tygodniu. Przypisz dni w zakładce Edycja.')}</p>}
+        {sentTo && <p className="mute small">{t('Wysłano do: {name}', { name: sentTo })}</p>}
+        {sending && (
+          <div className="card">
+            <div className="row between" style={{ marginBottom: 6 }}>
+              <b>{t('Komu wysłać plan?')}</b>
+              <button className="btn small" onClick={() => setSending(null)}>
+                {t('Anuluj')}
+              </button>
+            </div>
+            {sending.map((p) => (
+              <button key={p.id} className="list-item" onClick={() => sendTo(p)}>
+                {p.name || '?'}
+              </button>
+            ))}
+          </div>
+        )}
+        {me.suggest && me.rirPlanOn && <RirPlan me={me} onSaved={onProfileSaved} t={t} />}
+          </>
+        )}
+        {ptab === 'edit' && (
+          <>
         {plans.length === 0 && <p className="mute">{t('Dodaj pierwszy trening do planu: od zera albo z ostatniego treningu.')}</p>}
         {plans.map((p) => (
           <div className="card pe-card" key={p.id} style={{ '--plan': p.color }}>
@@ -341,7 +519,8 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onExercises, 
               ))}
             </div>
             {(p.exercises || []).map((e, k) => (
-              <div className="pe-ex" key={`${e.id}${k}`}>
+              <div key={`${e.id}${k}`}>
+              <div className="pe-ex">
                 <span>{exMap[e.id] ? exName(exMap[e.id]) : '…'}</span>
                 <span className="pe-sets">
                   <button className="btn small" aria-label={t('Mniej serii')} onClick={() => save(p.id, { exercises: p.exercises.map((x, j) => (j === k ? { ...x, sets: Math.max(1, (x.sets || 1) - 1) } : x)) })}>
@@ -357,6 +536,34 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onExercises, 
                     ×
                   </button>
                 </span>
+              </div>
+              {me.suggest && (
+                <div className="pe-range">
+                  <span className="mute small">{t('Zakres powtórzeń')}</span>
+                  <input
+                    inputMode="numeric"
+                    defaultValue={e.min || ''}
+                    placeholder="8"
+                    aria-label={t('Od')}
+                    onBlur={(ev) => {
+                      const v = Math.min(50, Number(ev.target.value.replace(/\D/g, '')) || 0) || null;
+                      save(p.id, { exercises: p.exercises.map((x, j) => (j === k ? { ...x, min: v } : x)) });
+                    }}
+                  />
+                  <span>–</span>
+                  <input
+                    inputMode="numeric"
+                    defaultValue={e.max || ''}
+                    placeholder="12"
+                    aria-label={t('Do')}
+                    onBlur={(ev) => {
+                      const v = Math.min(50, Number(ev.target.value.replace(/\D/g, '')) || 0) || null;
+                      save(p.id, { exercises: p.exercises.map((x, j) => (j === k ? { ...x, max: v } : x)) });
+                    }}
+                  />
+                  <span className="mute small">{t('powt.')}</span>
+                </div>
+              )}
               </div>
             ))}
             <div className="row" style={{ gap: 8, marginTop: 10 }}>
@@ -392,6 +599,8 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onExercises, 
           </div>
         )}
         <p className="mute small">{t('Kliknij dni tygodnia, żeby przypisać trening. Jeden dzień = jeden trening z planu.')}</p>
+          </>
+        )}
       </div>
 
       {picking && (
@@ -416,6 +625,112 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onExercises, 
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// Planowany RIR na kolejne tygodnie cyklu (profiles.rir_plan). Cykl zaczyna się w poniedziałek wybranego tygodnia
+// i powtarza się. Podpowiedź ciężaru liczy ciężar pod RIR z bieżącego tygodnia.
+function RirPlan({ me, onSaved, t }) {
+  const thisMon = () => {
+    const x = new Date();
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  };
+  const [plan, setPlan] = useState(() => me.rirPlan?.weeks?.length ? me.rirPlan : { start: thisMon(), weeks: [3, 2, 1, null] });
+  const [err, setErr] = useState('');
+  const [open, setOpen] = useState(null);
+  const curIdx = weekIdxOf(plan);
+  async function put(next) {
+    setPlan(next);
+    const { error } = await supabase.from('profiles').update({ rir_plan: next }).eq('id', me.id);
+    if (error) setErr(t('Nie udało się zapisać:') + ' ' + error.message);
+    else onSaved?.();
+  }
+  useEffect(() => {
+    if (!me.rirPlan?.weeks?.length) put(plan); // domyślny cykl zapisany od razu
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const show = (v) => {
+    const r = rirVal(v);
+    if (!r) return '–';
+    const one = (x) => (me.effortMode === 'rir' ? x : 10 - x);
+    return r.last !== r.all ? `${one(r.all)}/${one(r.last)}` : String(one(r.all));
+  };
+  // ustawia, który tydzień cyklu jest teraz (przesuwa początek cyklu)
+  const setCurrent = (k) => {
+    const x = new Date();
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7) - 7 * k);
+    put({ ...plan, start: `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` });
+  };
+  const OPTS = [null, 4, '4/3', 3, '3/2', 2, '2/1', 1, '1/0', 0];
+  // szybkie ustawianie: po wyborze celu od razu otwiera się następny tydzień
+  const [quick, setQuick] = useState(() => {
+    try {
+      return localStorage.getItem('silownia_rir_quick') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleQuick = () => {
+    const v = !quick;
+    setQuick(v);
+    try {
+      localStorage.setItem('silownia_rir_quick', v ? '1' : '0');
+    } catch {}
+    if (v && open === null) setOpen(0);
+  };
+  return (
+    <div className="card">
+      <div className="row between" style={{ marginBottom: 6 }}>
+        <b>{me.effortMode === 'rir' ? t('Planowany RIR') : t('Planowane RPE')}</b>
+        <button className={`chip ${quick ? 'on' : ''}`} onClick={toggleQuick} aria-pressed={quick} title={t('Po wyborze celu od razu przechodzi do następnego tygodnia')}>
+          {t('Szybkie ustawianie')}
+        </button>
+        <span className="mute small">{curIdx < 0 ? t('ten tydzień: bez celu') : t('teraz: tydzień {n} · {v}', { n: curIdx + 1, v: show(plan.weeks[curIdx]) })}</span>
+      </div>
+      {err && <p className="err">{err}</p>}
+      {plan.weeks.map((v, k) => (
+        <div className={`rir-week ${k === curIdx ? 'now' : ''}`} key={k}>
+          <button className="rir-label" onClick={() => setOpen(open === k ? null : k)} aria-expanded={open === k}>
+            <span className="small">{t('Tydzień {n}', { n: k + 1 })}</span>
+            <b>{show(v)}</b>
+            {k === curIdx && <span className="mute small">{t('teraz')}</span>}
+          </button>
+          {open === k && (
+            <>
+              <div className="rir-chips">
+                {OPTS.map((r) => (
+                  <button key={String(r)} className={`chip ${String(v ?? '') === String(r ?? '') ? 'on' : ''}`} onClick={() => {
+                      put({ ...plan, weeks: plan.weeks.map((x, j) => (j === k ? r : x)) });
+                      if (quick) setOpen(k + 1 < plan.weeks.length ? k + 1 : null);
+                    }}
+                  >
+                    {show(r)}
+                  </button>
+                ))}
+              </div>
+              {k !== curIdx && (
+                <button className="btn small" style={{ marginTop: 6 }} onClick={() => setCurrent(k)}>
+                  {t('Ustaw jako bieżący tydzień')}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      ))}
+      <div className="pl-actions" style={{ paddingBottom: 0 }}>
+        {plan.weeks.length < 26 && (
+          <button className="btn small" onClick={() => put({ ...plan, weeks: [...plan.weeks, null] })}>
+            + {t('Tydzień')}
+          </button>
+        )}
+        {plan.weeks.length > 1 && (
+          <button className="btn small" onClick={() => put({ ...plan, weeks: plan.weeks.slice(0, -1) })}>
+            − {t('Tydzień')}
+          </button>
+        )}
+      </div>
+      <span className="mute small">{t('Kliknij tydzień, żeby zmienić cel albo ustawić go jako bieżący. „3/2” = 3 we wszystkich seriach, 2 w ostatniej. Cykl (do 26 tygodni, ok. 6 mies.) się powtarza; „–” = bez celu.')}</span>
     </div>
   );
 }

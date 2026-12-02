@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { fmt, fmtDateLong, fmtDateTime, rpeLabel, getLocale } from './lib';
+import Lightbox from './Lightbox';
+import { supabase } from './supabase';
+import { createPortal } from 'react-dom';
+import { fmt, fmtDateLong, fmtDateTime, rpeLabel, getLocale , cardioText } from './lib';
 import Avatar from './Avatar';
 import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleReaction, dayKey, weekStreak, addDays, fetchComments, addComment, deleteComment, photoUrls, uploadPhoto } from './socialData';
 import { fitJpeg } from './Avatar';
@@ -10,7 +13,16 @@ import { useI18n } from './i18n';
 export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
+  const [who, setWho] = useState(null); // lista „kto zareagował” (jak w Messengerze)
+  const [whoTab, setWhoTab] = useState('all');
   const here = reactions.filter((r) => r.workout_id === workoutId && (r.workout_exercise_id || null) === weId);
+
+  async function openWho() {
+    const ids = [...new Set(here.map((x) => x.user_id))];
+    const { data } = await supabase.from('profiles').select('id,name,avatar_url').in('id', ids);
+    setWhoTab('all');
+    setWho(Object.fromEntries((data || []).map((p) => [p.id, p])));
+  }
 
   async function toggle(kind) {
     if (busy) return;
@@ -37,6 +49,45 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
           </button>
         );
       })}
+      {here.length > 0 && (
+        <button className="react-who" onClick={openWho} aria-label={t('Kto zareagował')}>
+          {t('Kto?')}
+        </button>
+      )}
+      {who && createPortal(
+        <div className="modal react-sheet" role="dialog" aria-modal="true" onClick={() => setWho(null)}>
+          <div className="react-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="row between" style={{ marginBottom: 8 }}>
+              <b>{t('Reakcje')}</b>
+              <button className="btn small" onClick={() => setWho(null)}>
+                {t('Zamknij')}
+              </button>
+            </div>
+            <div className="seg">
+              {[['all', `${t('Wszystkie')} ${here.length}`], ...REACTIONS.filter((r) => here.some((x) => x.kind === r.kind)).map((r) => [r.kind, `${r.emoji} ${here.filter((x) => x.kind === r.kind).length}`])].map(([k, l]) => (
+                <button key={k} className={whoTab === k ? 'on' : ''} onClick={() => setWhoTab(k)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+            {(() => {
+              // jedna osoba = jeden wiersz, jej reakcje obok siebie
+              const by = {};
+              for (const x of here) if (whoTab === 'all' || x.kind === whoTab) (by[x.user_id] ||= []).push(x.kind);
+              return Object.entries(by).map(([uid, kinds]) => (
+                <div className="react-person" key={uid}>
+                  <span className="who">
+                    <Avatar profile={who[uid]} size={32} />
+                    {uid === me.id ? t('Ty') : who[uid]?.name || '?'}
+                  </span>
+                  <span aria-hidden="true">{REACTIONS.filter((r) => kinds.includes(r.kind)).map((r) => r.emoji).join(' ')}</span>
+                </div>
+              ));
+            })()}
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }
@@ -55,16 +106,19 @@ export function Photo({ path, className = '' }) {
   }, [path]);
   if (!path) return null;
   return url ? (
+    <>
+    {big && <Lightbox src={url} onClose={() => setBig(false)} />}
     <img
-      className={`post-photo ${big ? 'big' : ''} ${className}`}
+      className={`post-photo ${className}`}
       src={url}
       alt={t('Zdjęcie')}
       loading="lazy"
       onClick={(e) => {
         e.stopPropagation();
-        setBig(!big);
+        setBig(true);
       }}
     />
+    </>
   ) : (
     <div className={`post-photo ph ${className}`} />
   );
@@ -177,8 +231,14 @@ export function ExerciseSets({ we, me }) {
           <div className="detail-set" key={i}>
             <span className={`setnum-mini ${s.is_warmup ? 'warm' : ''}`}>{s.is_warmup ? t('R') : s.set_number}</span>
             <span>
-              {fmt(s.weight_kg)} kg × {s.reps}
-              <span className="mute">{rpeLabel(s.rpe, me.effortMode)}</span>
+              {s.duration_sec != null ? (
+                cardioText(s)
+              ) : (
+                <>
+                  {fmt(s.weight_kg)} kg × {s.reps}
+                  <span className="mute">{rpeLabel(s.rpe, me.effortMode)}</span>
+                </>
+              )}
             </span>
           </div>
         ))}
@@ -219,6 +279,7 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
             <span className="mute small">{fmtDateTime(w.started_at)}</span>
           </div>
           {w.name && !partial && <div className="wo-title">{w.name}</div>}
+          {w.note && !partial && <p className="wo-desc">{w.note}</p>}
           <div className="detail-stats">
             <div>
               <div className="stat">{w.duration_min ? `${w.duration_min}` : '–'}</div>
@@ -277,7 +338,7 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
 // ---------- kalendarz miesiąca ----------
 // Pokazuje, kto trenował w które dni (liczy wszystkie treningi).
 // onDay(dzień, treningi tego dnia) po kliknięciu w dzień.
-export function Calendar({ workouts, profiles, me, onlyUser = null, onDay }) {
+export function Calendar({ workouts, profiles, me, onlyUser = null, onDay, compact = false, onYears }) {
   const { t } = useI18n();
   const [offset, setOffset] = useState(0);
   const now = new Date();
@@ -311,13 +372,18 @@ export function Calendar({ workouts, profiles, me, onlyUser = null, onDay }) {
   const today = dayKey(now);
 
   return (
-    <div className="card cal">
+    <div className={`card cal ${compact ? 'compact' : ''}`}>
       <div className="row between" style={{ marginBottom: 8 }}>
         <button className="btn small" onClick={() => setOffset(offset - 1)} aria-label={t('Poprzedni miesiąc')}>
           ‹
         </button>
         <b style={{ textTransform: 'capitalize' }}>
           {month.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })}
+          {onYears && (
+            <button className="link-btn cal-years" onClick={onYears}>
+              {t('Lata')}
+            </button>
+          )}
         </b>
         <button className="btn small" onClick={() => setOffset(offset + 1)} disabled={offset >= 0} aria-label={t('Następny miesiąc')}>
           ›
@@ -389,6 +455,7 @@ export function DayList({ day, list, names, me, onOpen, onClose }) {
 
 // ---------- profil osoby z ekipy ----------
 export function PersonView({ userId, workouts, profiles, me, reactions, setReactions, onClose }) {
+  const [zoomAv, setZoomAv] = useState(false);
   const { t } = useI18n();
   const [open, setOpen] = useState(null);
   const [day, setDay] = useState(null);
@@ -409,7 +476,14 @@ export function PersonView({ userId, workouts, profiles, me, reactions, setReact
     <div className="modal">
       <div className="modal-head">
         <span className="who">
-          <Avatar profile={p} size={40} />
+          {p?.avatar_url ? (
+            <button className="av-btn" onClick={() => setZoomAv(true)} aria-label={t('Powiększ zdjęcie')}>
+              <Avatar profile={p} size={40} />
+            </button>
+          ) : (
+            <Avatar profile={p} size={40} />
+          )}
+          {zoomAv && <Lightbox src={p.avatar_url} round onClose={() => setZoomAv(false)} />}
           {userId === me.id ? t('Ty') : p?.name || '?'}
         </span>
         <button className="btn small" onClick={onClose}>
@@ -453,7 +527,7 @@ export function PersonView({ userId, workouts, profiles, me, reactions, setReact
 
 // ---------- udostępnianie treningu (pole nad „Zakończ trening”) ----------
 // Bez odhaczenia trening nie jest udostępniany. Odhaczenie: cała ekipa albo wybrane osoby (z wyszukiwarką).
-export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDropPhoto }) {
+export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDropPhoto, note, onNote }) {
   const { t } = useI18n();
   const [q, setQ] = useState('');
   const others = profiles.filter((p) => p.id !== me.id);
@@ -472,18 +546,25 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
         </span>
       </label>
 
-      {on && onPhoto && (
-        <div className="photo-row">
-          {photo ? (
-            <div className="photo-pending">
-              {photo === 'saved' ? <span className="mute small">{t('zdjęcie dodane wcześniej')}</span> : <img src={photo} alt="" />}
-              <button className="x" onClick={onDropPhoto} aria-label={t('Usuń zdjęcie treningu')}>
-                ×
-              </button>
-            </div>
-          ) : (
-            <label className="btn small">
-              {t('📷 Dodaj zdjęcie do treningu')}
+      {on && (onNote || onPhoto) && (
+        <div className="share-desc">
+          {onNote && (
+            <textarea
+              className="wo-desc-input"
+              rows={1}
+              maxLength={500}
+              value={note || ''}
+              onChange={(e) => onNote(e.target.value)}
+              placeholder={t('Opis dla ekipy (opcjonalnie)')}
+              aria-label={t('Opis treningu')}
+            />
+          )}
+          {onPhoto && !photo && (
+            <label className="share-cam" aria-label={t('Dodaj zdjęcie do treningu')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+                <circle cx="12" cy="13" r="3.5" />
+              </svg>
               <input
                 type="file"
                 accept="image/*"
@@ -495,6 +576,16 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
               />
             </label>
           )}
+        </div>
+      )}
+      {on && onPhoto && photo && (
+        <div className="photo-row">
+          <div className="photo-pending">
+            {photo === 'saved' ? <span className="mute small">{t('zdjęcie dodane wcześniej')}</span> : <img src={photo} alt="" />}
+            <button className="x" onClick={onDropPhoto} aria-label={t('Usuń zdjęcie treningu')}>
+              ×
+            </button>
+          </div>
         </div>
       )}
       {on && (
@@ -529,6 +620,58 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
           {t('Pojedyncze ćwiczenie udostępnisz ekipie przez ⋯ przy ćwiczeniu. Rankingi i kalendarz liczą każdy trening.')}
         </p>
       )}
+    </div>
+  );
+}
+
+// Widok lat (jak „heatmapa”): każdy rok w 7 wierszach (pon–nd) × tygodnie, kwadrat = dzień, kolor = trening.
+export function YearsGrid({ workouts, onlyUser, onClose }) {
+  const { t } = useI18n();
+  const days = new Set(workouts.filter((w) => !onlyUser || w.user_id === onlyUser).map((w) => dayKey(w.started_at)));
+  const yearsAll = [...days].map((k) => Number(k.slice(0, 4)));
+  const now = new Date();
+  const from = yearsAll.length ? Math.min(...yearsAll) : now.getFullYear();
+  const years = [];
+  for (let y = now.getFullYear(); y >= from; y--) years.push(y);
+  const months = Array.from({ length: 12 }, (_, m) => new Date(2026, m, 1).toLocaleDateString(getLocale(), { month: 'short' }).replace('.', ''));
+  return (
+    <div className="modal">
+      <div className="modal-head">
+        <span>{t('Treningi w latach')}</span>
+        <button className="btn small" onClick={onClose}>
+          {t('Zamknij')}
+        </button>
+      </div>
+      <div className="modal-body">
+        {years.map((y) => {
+          const jan1 = new Date(y, 0, 1);
+          const start = addDays(jan1, -((jan1.getDay() + 6) % 7)); // poniedziałek przed 1 stycznia
+          const cells = [];
+          let count = 0;
+          const end = new Date(y, 11, 31);
+          for (let d = start; d <= end; d = addDays(d, 1)) {
+            const k = dayKey(d);
+            const inY = d.getFullYear() === y;
+            const has = inY && days.has(k);
+            if (has) count += 1;
+            cells.push(<i key={k} className={`yg-cell ${inY ? '' : 'off'} ${has ? 'on' : ''}`} title={inY ? k : ''} />);
+          }
+          return (
+            <div className="yg-year" key={y}>
+              <div className="row between">
+                <b className="yg-title">{y}</b>
+                <span className="mute small">{t('{n} dni z treningiem', { n: count })}</span>
+              </div>
+              <div className="yg-months">
+                {months.map((m) => (
+                  <span key={m}>{m}</span>
+                ))}
+              </div>
+              <div className="yg-grid">{cells}</div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

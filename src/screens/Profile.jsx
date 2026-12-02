@@ -7,6 +7,7 @@ import { WorkoutDetail, PersonView } from '../SocialUI';
 import { applyTheme, DEFAULT_ACCENT, ACCENT_PRESETS } from '../theme';
 import ColorWheel from '../ColorWheel';
 import { confirmDialog } from '../Confirm';
+import Info from '../Info';
 import Avatar, { squareJpeg } from '../Avatar';
 import { useI18n } from '../i18n';
 
@@ -42,14 +43,22 @@ export default function Profile({ me, profile, onSaved }) {
     await supabase.from('profiles').update({ language: l }).eq('id', me.id);
     onSaved();
   }
+  const [sec, setSec] = useState('Konto');
+  const [adv, setAdv] = useState(false); // „Zaawansowane” w kategorii Trening
   const [name, setName] = useState('');
   const [weight, setWeight] = useState('');
+  const [height, setHeight] = useState(''); // wzrost (cm), do kalorii
+  const [born, setBorn] = useState(''); // rok urodzenia, do kalorii
   const [mode, setMode] = useState('rpe');
   const [sex, setSex] = useState('');
   const [effortInput, setEffortInput] = useState('select');
   const [showRest, setShowRest] = useState(true); // czy pokazywać odliczanie przerwy w treningu
   const [suggest, setSuggest] = useState(true); // podpowiedź ciężaru na dziś
+  const [defRange, setDefRange] = useState('6-12'); // domyślny zakres powtórzeń (trening bez planu / bez zakresu)
+  const [tipMode, setTipMode] = useState('sets'); // 'sets' = cała seria +1 powt., 'tip' = sam ciężar
+  const [rirPlanOn, setRirPlanOn] = useState(false); // planowany RIR na tygodnie
   const [plateau, setPlateau] = useState(true); // znacznik „stoi w miejscu”
+  const [cardioGoal, setCardioGoal] = useState(''); // tygodniowy cel minut cardio ('' = wyłączony)
   const [theme, setTheme] = useState(profile?.theme || 'dark');
   const [accent, setAccent] = useState(profile?.accent || DEFAULT_ACCENT);
   const [wheel, setWheel] = useState(false);
@@ -116,12 +125,18 @@ export default function Profile({ me, profile, onSaved }) {
     loaded.current = true;
     setName(profile.name || '');
     setWeight(profile.body_weight_kg ? String(profile.body_weight_kg).replace('.', ',') : '');
+    setHeight(profile.height_cm ? String(profile.height_cm) : '');
+    setBorn(profile.birth_year ? String(profile.birth_year) : '');
     setMode(profile.effort_mode || 'rpe');
     setSex(profile.sex || '');
     setEffortInput(profile.effort_input || 'select');
     setShowRest(profile.show_rest !== false);
     setSuggest(profile.suggest_weight !== false);
+    setTipMode(profile.tip_mode || 'sets');
+    setDefRange(profile.default_range || '6-12');
+    setRirPlanOn(profile.rir_plan_on === true);
     setPlateau(profile.plateau_alert !== false);
+    setCardioGoal(profile.cardio_goal_min ? String(profile.cardio_goal_min) : '');
     setTheme(profile.theme || 'dark');
     setAccent(profile.accent || DEFAULT_ACCENT);
   }, [profile]);
@@ -135,22 +150,34 @@ export default function Profile({ me, profile, onSaved }) {
       effort_input: effortInput,
       show_rest: showRest,
       suggest_weight: suggest,
+      tip_mode: tipMode,
+      default_range: defRange,
+      rir_plan_on: rirPlanOn,
       plateau_alert: plateau,
       sex: sex || null,
       theme,
       accent: accent.toLowerCase() === DEFAULT_ACCENT ? null : accent.toLowerCase(),
     };
     if (name.trim()) patch.name = name.trim(); // puste imię się nie zapisuje
+    const cg = Math.round(parseNum(cardioGoal));
+    if (cardioGoal === '') patch.cardio_goal_min = null;
+    else if (cg >= 10 && cg <= 2000) patch.cardio_goal_min = cg;
+    const h = Math.round(parseNum(height));
+    if (height.trim() === '') patch.height_cm = null;
+    else if (h >= 100 && h <= 250) patch.height_cm = h;
+    const y = Math.round(parseNum(born));
+    if (born.trim() === '') patch.birth_year = null;
+    else if (y >= 1920 && y <= 2020) patch.birth_year = y;
     if (weight.trim() === '') patch.body_weight_kg = null;
     else if (kg >= 20 && kg <= 400) patch.body_weight_kg = kg; // niedokończona liczba (np. „8”) czeka
     const same = Object.entries(patch).every(([k, v]) =>
-      k === 'body_weight_kg' ? Number(profile[k] || 0) === Number(v || 0) : (profile[k] ?? null) === v || (k === 'effort_input' && !profile[k] && v === 'select') || (k === 'effort_mode' && !profile[k] && v === 'rpe') || (k === 'theme' && !profile[k] && v === 'dark') || (k === 'show_rest' && profile[k] == null && v === true) || ((k === 'suggest_weight' || k === 'plateau_alert') && profile[k] == null && v === true)
+      k === 'body_weight_kg' ? Number(profile[k] || 0) === Number(v || 0) : (profile[k] ?? null) === v || (k === 'effort_input' && !profile[k] && v === 'select') || (k === 'effort_mode' && !profile[k] && v === 'rpe') || (k === 'theme' && !profile[k] && v === 'dark') || (k === 'tip_mode' && !profile[k] && v === 'sets') || (k === 'default_range' && !profile[k] && v === '6-12') || (k === 'show_rest' && profile[k] == null && v === true) || ((k === 'suggest_weight' || k === 'plateau_alert') && profile[k] == null && v === true)
     );
     if (same) return;
     const t = setTimeout(() => save(patch), 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, weight, mode, sex, effortInput, showRest, suggest, plateau, theme, accent]);
+  }, [name, weight, height, born, cardioGoal, mode, sex, effortInput, showRest, suggest, tipMode, defRange, rirPlanOn, plateau, theme, accent]);
 
   async function save(patch) {
     setMsg('');
@@ -208,8 +235,12 @@ export default function Profile({ me, profile, onSaved }) {
   return (
     <>
       <form onSubmit={(e) => e.preventDefault()}>
-        <div className="section-title">{tr('Konto')}</div>
-        <div className="card">
+        <div className="section-title">
+          <button type="button" className="sec-toggle" onClick={() => setSec(sec === 'Konto' ? '' : 'Konto')} aria-expanded={sec === 'Konto'}>
+            {tr('Konto')} <span>{sec === 'Konto' ? '▾' : '▸'}</span>
+          </button>
+        </div>
+        <div className="card" style={sec === 'Konto' ? undefined : { display: 'none' }}>
         <div className="avatar-edit">
           <Avatar profile={profile} size={72} />
           <div>
@@ -238,6 +269,16 @@ export default function Profile({ me, profile, onSaved }) {
         <p className="mute small" style={{ marginTop: 0 }}>
           {tr('Twoja waga nie jest nigdzie wyświetlana innym, służy tylko do wyliczenia rankingu.')}
         </p>
+        <div className="row" style={{ gap: 10 }}>
+          <label className="field" style={{ flex: 1 }}>
+            {tr('Wzrost (cm)')}
+            <input inputMode="numeric" value={height} onChange={(e) => setHeight(e.target.value)} placeholder={tr('np. 180')} />
+          </label>
+          <label className="field" style={{ flex: 1 }}>
+            {tr('Rok urodzenia')}
+            <input inputMode="numeric" value={born} onChange={(e) => setBorn(e.target.value)} placeholder={tr('np. 1998')} />
+          </label>
+        </div>
         <div className="field">
           {tr('Płeć (do wyrównania rankingów)')}
           <div className="tabs" style={{ marginTop: 6 }}>
@@ -257,8 +298,12 @@ export default function Profile({ me, profile, onSaved }) {
         </p>
         </div>
 
-        <div className="section-title">{tr('Trening')}</div>
-        <div className="card">
+        <div className="section-title">
+          <button type="button" className="sec-toggle" onClick={() => setSec(sec === 'Trening' ? '' : 'Trening')} aria-expanded={sec === 'Trening'}>
+            {tr('Trening')} <span>{sec === 'Trening' ? '▾' : '▸'}</span>
+          </button>
+        </div>
+        <div className="card" style={sec === 'Trening' ? undefined : { display: 'none' }}>
         <div className="field">
           {tr('Jak wpisujesz wysiłek serii')}
           <div className="tabs" style={{ marginTop: 6 }}>
@@ -271,6 +316,9 @@ export default function Profile({ me, profile, onSaved }) {
               </button>
             ))}
           </div>
+          <Info short={tr('Co to RPE i RIR?')} style={{ marginTop: 6 }}>
+            {tr('RIR = ile powtórzeń zostało w zapasie (0 = nie dałbyś rady zrobić ani jednego więcej). RPE = to samo od drugiej strony, w skali do 10: RPE 10 = RIR 0, RPE 8 = RIR 2. Seria bez wpisanego wysiłku liczy się jak RIR 0.')}
+          </Info>
         </div>
         <div className="field">
           {tr('Sposób wpisywania')}
@@ -302,9 +350,9 @@ export default function Profile({ me, profile, onSaved }) {
           </div>
         </div>
         {[
-          ['Podpowiedź ciężaru na dziś', suggest, setSuggest, 'Przy dodaniu ćwiczenia patrzy na ostatni raz: lekko (RPE 8 lub mniej) = „Spróbuj …”, ciężko albo spadły powtórzenia = „Zostań przy …”. Nic się nie wpisuje samo.'],
+          ['Podpowiedź ciężaru na dziś', suggest, setSuggest, 'Podpowiada na podstawie ostatniego razu. Podpowiedź jest przygaszona w pustych polach; ptaszek ją przepisuje, wpisanie zastępuje.'],
           ['Wykrywanie plateau', plateau, setPlateau, 'Na liście progresu znacznik przy ćwiczeniu, w którym szacowany max nie wzrósł od ok. 6 tygodni (co najmniej 4 treningi).'],
-        ].map(([label, val, setVal, hint]) => (
+        ].filter(([label]) => adv || label.startsWith('Podpowiedź')).map(([label, val, setVal, hint]) => (
           <div className="field" style={{ margin: '14px 0 0' }} key={label}>
             {tr(label)}
             <div className="tabs" style={{ marginTop: 6 }}>
@@ -318,12 +366,92 @@ export default function Profile({ me, profile, onSaved }) {
               ))}
             </div>
             <span className="mute small">{tr(hint)}</span>
+            {label.startsWith('Podpowiedź') && suggest && adv && (
+              <div className="sub-opts">
+                <div>
+                  {tr('Rodzaj podpowiedzi')}
+                  <div className="tabs" style={{ marginTop: 6 }}>
+                    {[
+                      ['sets', 'Cała seria'],
+                      ['tip', 'Tylko ciężar'],
+                    ].map(([k, l]) => (
+                      <button type="button" key={k} className={`chip ${tipMode === k ? 'on' : ''}`} onClick={() => setTipMode(k)}>
+                        {tr(l)}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="mute small">
+                    {tr(tipMode === 'sets' ? 'W każdej serii podpowiedź ciężaru i powtórzeń: ostatnio +1 powtórzenie, z uwzględnieniem planowanego RIR i zakresu powtórzeń.' : 'Jedna linijka nad seriami: „Spróbuj X kg” albo „Zostań przy X kg”.')}
+                  </span>
+                </div>
+                <div style={{ marginTop: 10 }}>
+                  <div className="row between">
+                    <span>{tr('Zakres powtórzeń')}</span>
+                    <b>{defRange.replace('-', '–')}</b>
+                  </div>
+                  <RangeSlider
+                    min={1}
+                    max={30}
+                    value={defRange.split('-').map(Number)}
+                    onChange={([a2, b2]) => setDefRange(`${a2}-${b2}`)}
+                    label={tr('Zakres powtórzeń')}
+                  />
+                  <span className="mute small">{tr('Domyślny dla wszystkich ćwiczeń. Ćwiczenie z zakresem wpisanym w planie używa zakresu z planu. Gdy ostatnio doszedłeś do górnej granicy, podpowiedź daje większy ciężar na dolną granicę.')}</span>
+                </div>
+                {[
+                  ['Planowany RIR w tygodniach', rirPlanOn, setRirPlanOn, 'W oknie planu ustawiasz RIR na kolejne tygodnie cyklu (np. 3, 2, 1, lżejszy). Podpowiedź liczy ciężar pod RIR z bieżącego tygodnia.'],
+                ].map(([l2, v2, set2, h2]) => (
+                  <div key={l2} style={{ marginTop: 10 }}>
+                    {tr(l2)}
+                    <div className="tabs" style={{ marginTop: 6 }}>
+                      {[
+                        [true, 'Włączone'],
+                        [false, 'Wyłączone'],
+                      ].map(([k, l]) => (
+                        <button type="button" key={String(k)} className={`chip ${v2 === k ? 'on' : ''}`} onClick={() => set2(k)}>
+                          {tr(l)}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="mute small">{tr(h2)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         ))}
+        <button type="button" className="btn small" style={{ marginTop: 14 }} onClick={() => setAdv(!adv)} aria-expanded={adv}>
+          {adv ? '▾' : '▸'} {tr('Zaawansowane')}
+        </button>
+        {!adv && <span className="mute small" style={{ display: 'block', marginTop: 4 }}>{tr('Rodzaj podpowiedzi, zakres powtórzeń, planowany RIR, plateau, cel cardio.')}</span>}
+        {adv && (
+        <div className="field" style={{ margin: '14px 0 0' }}>
+          {tr('Tygodniowy cel cardio')}
+          <div className="tabs" style={{ marginTop: 6 }}>
+            <button type="button" className={`chip ${cardioGoal ? 'on' : ''}`} onClick={() => setCardioGoal(cardioGoal || '150')}>
+              {tr('Włączone')}
+            </button>
+            <button type="button" className={`chip ${!cardioGoal ? 'on' : ''}`} onClick={() => setCardioGoal('')}>
+              {tr('Wyłączone')}
+            </button>
+          </div>
+          {cardioGoal !== '' && (
+            <label className="row" style={{ gap: 8, marginTop: 8 }}>
+              <input inputMode="numeric" value={cardioGoal} onChange={(e) => setCardioGoal(e.target.value.replace(/\D/g, '') || '0')} style={{ width: 90 }} aria-label={tr('Minut tygodniowo')} />
+              <span className="mute small">{tr('min tygodniowo (WHO zaleca 150)')}</span>
+            </label>
+          )}
+          <span className="mute small">{tr('Pasek postępu minut cardio w Wyniki → Progres.')}</span>
+        </div>
+        )}
         </div>
 
-        <div className="section-title">{tr('Wygląd')}</div>
-        <div className="card">
+        <div className="section-title">
+          <button type="button" className="sec-toggle" onClick={() => setSec(sec === 'Wygląd' ? '' : 'Wygląd')} aria-expanded={sec === 'Wygląd'}>
+            {tr('Wygląd')} <span>{sec === 'Wygląd' ? '▾' : '▸'}</span>
+          </button>
+        </div>
+        <div className="card" style={sec === 'Wygląd' ? undefined : { display: 'none' }}>
         <div className="field">
           {tr('Język')}
           <div className="tabs" style={{ marginTop: 6 }}>
@@ -422,5 +550,17 @@ export default function Profile({ me, profile, onSaved }) {
         {tr('Wyloguj')}
       </button>
     </>
+  );
+}
+
+// suwak z dwiema gałkami (dolna i górna granica)
+function RangeSlider({ min, max, value, onChange, label }) {
+  const [a, b] = value;
+  const pct = (v) => ((v - min) / (max - min)) * 100;
+  return (
+    <div className="dual-range" style={{ '--a': `${pct(a)}%`, '--b': `${pct(b)}%` }}>
+      <input type="range" min={min} max={max} value={a} aria-label={`${label}: od`} onChange={(e) => onChange([Math.min(Number(e.target.value), b - 1), b])} />
+      <input type="range" min={min} max={max} value={b} aria-label={`${label}: do`} onChange={(e) => onChange([a, Math.max(Number(e.target.value), a + 1)])} />
+    </div>
   );
 }

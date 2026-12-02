@@ -752,7 +752,8 @@ function WeightLog({ me, person, workouts, weights, reload, onProfileSaved }) {
   const last = pts[pts.length - 1]?.y;
   // tempo zmian: nachylenie prostej dopasowanej do wpisów (najmniejsze kwadraty), w kg na tydzień
   let perWeek = null;
-  if (pts.length >= 2) {
+  // tempo dopiero przy wpisach z co najmniej 2 tygodni (z dwóch dni obok siebie wychodzą bzdury typu +7 kg/tydz.)
+  if (pts.length >= 2 && pts[pts.length - 1].x - pts[0].x >= 14 * 864e5) {
     const xs = pts.map((p) => p.x / (7 * 864e5));
     const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
     const my = pts.reduce((a, p) => a + p.y, 0) / pts.length;

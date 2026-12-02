@@ -488,14 +488,17 @@ function MuscleView({ me, g, workouts, uid, person, bwFn, bwNow, now, then, cut,
         <div className="section-title">{t('Najlepsze ćwiczenia')}</div>
         {exs.map((x) => {
           const th = exThresholds(x.name, g);
-          const need = th && x.level < th.length ? (x.e1rm * th[x.level]) / x.ratio : null;
+          // obecny max i próg przeliczone na dzisiejszą masę ciała (tak samo jak na ekranie ćwiczenia)
+          const sf = sexFactor(person?.sex, x.name, g);
+          const cur = bwNow > 0 ? (x.ratio * bwNow) / sf : x.e1rm;
+          const need = th && x.level < th.length ? (bwNow > 0 ? (th[x.level] * bwNow) / sf : (x.e1rm * th[x.level]) / x.ratio) : null;
           const lvl = Math.min(4, x.level);
           return (
             <button className="card mv-ex" key={x.name} onClick={() => setEx(x)}>
               <div style={{ minWidth: 0 }}>
                 <b>{exLabel(x)}</b>
                 <div className="mute small">
-                  {t(LEVELS[lvl].name)} · {t('szac. max {v} kg', { v: fmt(x.e1rm, 1) })}
+                  {t(LEVELS[lvl].name)} · {t('szac. max {v} kg', { v: fmt(cur, 1) })}
                 </div>
                 {need && <div className="small accent">{t('{kg} kg na poziom {lvl}', { kg: fmt(Math.ceil(need * 2) / 2, 1), lvl: t(LEVELS[lvl + 1].name) })}</div>}
                 {!x.counted && <div className="mute small">{t('nie liczy się (wolny ciężar ma pierwszeństwo)')}</div>}

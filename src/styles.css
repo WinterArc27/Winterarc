@@ -3650,3 +3650,33 @@ button.link {
 .rank-toggle:disabled {
   opacity: 0.4;
 }
+/* ranking: kategorie i przełącznik mieszczą się bez przewijania */
+.rank-top {
+  gap: 6px;
+}
+.rank-modes {
+  padding: 5px;
+  border-radius: 14px;
+}
+.rank-modes .chips {
+  padding: 0;
+  gap: 4px;
+  overflow: visible;
+}
+.rank-modes .chip {
+  flex: 1 1 auto;
+  padding: 6px 4px;
+  font-size: 13px;
+  text-align: center;
+  white-space: nowrap;
+}
+.rank-toggle {
+  width: 46px;
+  padding: 4px 2px;
+  border-radius: 14px;
+  font-size: 10px;
+}
+.rank-toggle svg {
+  width: 18px;
+  height: 18px;
+}

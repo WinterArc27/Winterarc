@@ -3716,7 +3716,7 @@ button.link {
 
 .lvl-th {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1.3fr;
+  grid-template-columns: 1.5fr 0.9fr 1fr 1fr;
   gap: 6px;
   align-items: center;
   padding: 8px 0;
@@ -3731,9 +3731,13 @@ button.link {
   letter-spacing: 0.06em;
   font-size: 11px;
 }
-.lvl-th.next {
-  background: var(--fill);
-  border-radius: 8px;
+.lvl-th {
   padding-left: 6px;
   padding-right: 6px;
+}
+/* zdobyty poziom: cała linijka w odcieniu koloru poziomu */
+.lvl-th.done {
+  background: color-mix(in srgb, var(--lc) 16%, transparent);
+  border-radius: 8px;
+  border-bottom-color: transparent;
 }

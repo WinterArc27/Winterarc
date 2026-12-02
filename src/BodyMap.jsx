@@ -560,6 +560,13 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose }) {
   const sf = sexFactor(sex, x.name, g);
   const bodyW = sessions.length && isBodyweight(sessions[0].we.exercises);
   const nextI = th ? th.findIndex((r) => x.ratio < r) : -1;
+  // obecny szac. max przeliczony na dzisiejszą masę ciała; „na 8” = ciężar na 8 powtórzeń do upadku (Epley)
+  const nowMax = (x.ratio * bwNow) / sf;
+  const on8 = (kg) => {
+    const w = kg / (1 + 8 / 30);
+    if (!bodyW) return `${fmt(w, 1)} kg`;
+    return w > bwNow ? `+${fmt(w - bwNow, 1)} kg` : t('masa ciała');
+  };
 
   return (
     <div className="modal sv mv" role="dialog" aria-modal="true">
@@ -575,7 +582,6 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose }) {
         </div>
         <div className="row between section-title">
           <span>{t('Progres')}</span>
-          {pts.length > 0 && <span className="mute small">{t('szac. max {v} kg', { v: fmt(pts[pts.length - 1].v, 1) })}</span>}
         </div>
         <div className="card">
           <LineChart pts={pts} label={t('Progres')} />
@@ -583,36 +589,36 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose }) {
         </div>
         {th && bwNow > 0 && (
           <>
-            <div className="section-title">{t('Progi poziomów')}</div>
+            <div className="row between section-title">
+              <span>{t('Progi poziomów')}</span>
+              <span className="mute small">
+                {t('szac. max {v} kg', { v: fmt(nowMax, 1) })} · {t('na 8: {v}', { v: on8(nowMax) })}
+              </span>
+            </div>
             <div className="card">
               <div className="lvl-th lvl-th-head mute small">
                 <span>{t('Poziom')}</span>
                 <span>{t('× masy ciała')}</span>
                 <span>{t('szac. max')}</span>
+                <span>{t('na 8 powt.')}</span>
               </div>
               {th.map((r, i) => {
                 const kg = (r * bwNow) / sf;
                 const done = x.ratio >= r;
                 return (
-                  <div className={`lvl-th ${i === nextI ? 'next' : ''}`} key={i}>
-                    <span style={{ color: LEVELS[i + 1].color, fontWeight: 700 }}>
-                      {done ? '✓ ' : ''}
-                      {t(LEVELS[i + 1].name)}
-                    </span>
+                  <div className={`lvl-th ${done ? 'done' : ''}`} key={i} style={{ '--lc': LEVELS[i + 1].color }}>
+                    <span style={{ color: LEVELS[i + 1].color, fontWeight: 700 }}>{t(LEVELS[i + 1].name)}</span>
                     <span>{fmt(r / sf, 2)}×</span>
-                    <span>
-                      {fmt(kg, 1)} kg
-                      {bodyW && <span className="mute small"> ({kg > bwNow ? `+${fmt(kg - bwNow, 1)} kg × 1` : t('masa ciała')})</span>}
-                    </span>
+                    <span>{fmt(kg, 1)} kg</span>
+                    <span>{on8(kg)}</span>
                   </div>
                 );
               })}
               <p className="mute small" style={{ margin: '8px 0 0' }}>
                 {nextI >= 0
-                  ? t('Do poziomu {lvl} brakuje {n} kg szacowanego maksa (teraz {v} kg).', { lvl: t(LEVELS[nextI + 1].name), n: fmt(Math.max(0.1, (th[nextI] * bwNow) / sf - (x.ratio * bwNow) / sf), 1), v: fmt((x.ratio * bwNow) / sf, 1) })
-                  : t('Najwyższy poziom w tym ćwiczeniu.')}
-                {' '}
-                {t('Dla masy ciała {bw} kg.', { bw: fmt(bwNow, 1) })}
+                  ? t('Do poziomu {lvl} brakuje {n} kg szacowanego maksa.', { lvl: t(LEVELS[nextI + 1].name), n: fmt(Math.max(0.1, (th[nextI] * bwNow) / sf - nowMax), 1) })
+                  : t('Najwyższy poziom w tym ćwiczeniu.')}{' '}
+                {t('„Na 8 powt.” = ciężar na 8 powtórzeń do upadku (RIR 0).')} {t('Dla masy ciała {bw} kg.', { bw: fmt(bwNow, 1) })}
               </p>
             </div>
           </>

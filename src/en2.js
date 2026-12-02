@@ -453,4 +453,8 @@ export const EN2 = {
   "Do poziomu {lvl} brakuje {n} kg szacowanego maksa (teraz {v} kg).": "{n} kg of estimated max to {lvl} (now {v} kg).",
   "Najwyższy poziom w tym ćwiczeniu.": "Top level in this exercise.",
   "Dla masy ciała {bw} kg.": "For body weight {bw} kg.",
+  "na 8: {v}": "for 8: {v}",
+  "na 8 powt.": "for 8 reps",
+  "Do poziomu {lvl} brakuje {n} kg szacowanego maksa.": "{n} kg of estimated max to {lvl}.",
+  "„Na 8 powt.” = ciężar na 8 powtórzeń do upadku (RIR 0).": "\"For 8 reps\" = weight for 8 reps to failure (RIR 0).",
 };

@@ -233,7 +233,6 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, onClose }) 
   const score = progressScore(now);
   const lv = overallLevel(now);
   const scoreThen = progressScore(then);
-  const lvThen = overallLevel(then);
   const diff = score !== null && scoreThen !== null ? score - scoreThen : null;
   const toNext = lv >= 0 && lv < 4 ? Math.max(1, Math.ceil(BANDS[lv + 1] - score)) : null;
   const hist = useScoreHistory(workouts, uid, bwFn, person?.sex, cut, (lv2) => progressScore(lv2));
@@ -241,9 +240,21 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, onClose }) 
   const sc = (x) => Math.min(100, Math.floor(x.score));
   const scored = GROUPS.filter((g) => now[g]?.best).sort((x, y) => now[y].score - now[x].score);
   const unscored = GROUPS.filter((g) => !now[g]?.best);
-  // partie, których poziom zmienił się w okresie (bez wyniku na początku = od pierwszego wyniku)
+  // Start = pierwszy zarejestrowany wynik każdej partii (stan po dniu, w którym partia dostała pierwszy wynik)
+  const start = useMemo(() => {
+    const days = [...new Set(workouts.filter((w) => w.user_id === uid).map((w) => new Date(w.started_at).setHours(24, 0, 0, 0)))].sort((a, b) => a - b);
+    const out = {};
+    for (const d of days) {
+      if (GROUPS.every((g) => out[g])) break;
+      const gl = groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, d);
+      for (const g of GROUPS) if (!out[g] && gl[g]?.best) out[g] = gl[g];
+    }
+    return out;
+  }, [workouts, uid, bwFn, person?.sex]);
+  const lvStart = overallLevel(start);
+  // partie, których poziom zmienił się od pierwszego wyniku
   const moved = scored
-    .map((g) => ({ g, from: then[g]?.best ? then[g].level : -1, to: now[g].level }))
+    .map((g) => ({ g, from: start[g]?.best ? start[g].level : -1, to: now[g].level }))
     .filter((m) => m.from !== m.to)
     .sort((x, y) => y.to - y.from - (x.to - x.from));
   const ups = moved.filter((m) => m.to > m.from).length;
@@ -318,10 +329,10 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, onClose }) 
           <div className="sv-cmp">
             <div>
               <b>{t('Start')}</b>
-              <div className="mute small">{fmtDateLong(cut)}</div>
+              <div className="mute small">{first < Infinity ? fmtDateLong(first) : '–'}</div>
               <div className="fig-pair">
-                <Figure sex={person?.sex} level={Math.max(0, lvThen)} side="front" levels={then} />
-                <Figure sex={person?.sex} level={Math.max(0, lvThen)} side="back" levels={then} />
+                <Figure sex={person?.sex} level={Math.max(0, lvStart)} side="front" levels={start} />
+                <Figure sex={person?.sex} level={Math.max(0, lvStart)} side="back" levels={start} />
               </div>
             </div>
             <span className="sv-cmp-arrow" aria-hidden="true">»</span>
@@ -336,7 +347,7 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, onClose }) 
           </div>
           <Legend />
           <p style={{ margin: '10px 0 6px' }}>
-            <b>{ups ? t('Partie z wyższym poziomem w {m} mies.: {n}', { n: ups, m: ago }) : t('Żadna partia nie zmieniła poziomu w {m} mies.', { m: ago })}</b>
+            <b>{ups ? t('Partie z wyższym poziomem od pierwszego wyniku: {n}', { n: ups }) : t('Żadna partia nie zmieniła poziomu od pierwszego wyniku.')}</b>
           </p>
           {moved.map((m) => (
             <div className="row between sv-move" key={m.g}>
@@ -346,7 +357,7 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, onClose }) 
               </span>
             </div>
           ))}
-          {moved.some((m) => m.from < 0) && <p className="mute small" style={{ margin: '6px 0 0' }}>{t('Partie bez wyniku na początku okresu liczone są od pierwszego wyniku.')}</p>}
+          <p className="mute small" style={{ margin: '6px 0 0' }}>{t('Start = pierwszy zapisany wynik każdej partii.')}</p>
         </div>
 
         <div className="section-title">{t('Partie')}</div>

@@ -3615,3 +3615,38 @@ button.link {
 .mv-ex {
   gap: 10px;
 }
+
+.rank-top {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  margin-bottom: 10px;
+}
+.rank-modes {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  margin: 0;
+}
+.rank-toggle {
+  flex: none;
+  width: 64px;
+  margin: 0;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.rank-toggle.on {
+  background: var(--lime);
+  color: var(--on-accent);
+}
+.rank-toggle:disabled {
+  opacity: 0.4;
+}

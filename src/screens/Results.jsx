@@ -106,6 +106,8 @@ function Ranking({ sess, workouts, profiles, me }) {
   const [mode, setMode] = useState('ogolna');
   const [lift, setLift] = useState(MAIN_LIFTS[0]); // ostatnio wybrany bój
   const [period, setPeriod] = useState('month'); // cardio: day / week / month / year
+  // false = siła względem masy ciała (domyślnie), true = surowa siła (same kg, bez dzielenia przez masę ciała)
+  const [raw, setRaw] = useState(false);
   const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
 
   // szacowany max z mnożnikiem płci (dla kobiet), żeby można było rywalizować razem
@@ -169,23 +171,30 @@ function Ranking({ sess, workouts, profiles, me }) {
       return { p, bw, now: {}, sessions: nowC.n, sum: nowC.m, ratio: nowC.m, oldRatio: oldC.m, cardioRow: true };
     }
     if (general) {
-      const sNow = bw ? progressScore(groupLevels(workouts, p.id, bw, p.sex)) : null;
-      const sOld = bw ? progressScore(groupLevels(workouts, p.id, bw, p.sex, -Infinity, cutoff)) : null;
+      // surowa siła: te same normy, ale każdy liczony jak przy masie ciała 80 kg (normy są dla 80 kg)
+      const kg = raw ? 80 : bw;
+      const sNow = kg ? progressScore(groupLevels(workouts, p.id, kg, p.sex)) : null;
+      const sOld = kg ? progressScore(groupLevels(workouts, p.id, kg, p.sex, -Infinity, cutoff)) : null;
       return { p, bw, now: {}, sum: sNow ?? 0, ratio: sNow ?? 0, oldRatio: sOld ?? 0 };
     }
     const now = bests(p.id, null, p.sex);
     const old = bests(p.id, cutoff, p.sex);
+    if (raw) return { p, now, bw, sum: sumOf(now), ratio: sumOf(now), oldRatio: sumOf(old) };
     return { p, now, bw, sum: sumOf(now), ratio: bw ? sumOf(now) / bw : 0, oldRatio: bw ? sumOf(old) / bw : 0 };
   });
 
   const rows = all.filter((r) => r.ratio > 0).sort((a, b) => b.ratio - a.ratio);
-  const noWeight = cardio ? [] : all.filter((r) => (general ? workouts.some((w) => w.user_id === r.p.id) : r.sum > 0) && !r.bw);
-  const shown = (v) => (cardio ? `${Math.round(v)} min` : general ? `${Math.round(v)}/100` : `${fmt(v, 2)}×`);
-  const deltaTxt = (d) => (cardio ? `${Math.round(Math.abs(d))} min` : general ? `${Math.round(Math.abs(d))}` : fmt(Math.abs(d), 2));
+  const noWeight = cardio || raw ? [] : all.filter((r) => (general ? workouts.some((w) => w.user_id === r.p.id) : r.sum > 0) && !r.bw);
+  const kgMode = raw && !general && !cardio;
+  const shown = (v) => (cardio ? `${Math.round(v)} min` : general ? `${Math.round(v)}/100` : kgMode ? `${fmt(v, 0)} kg` : `${fmt(v, 2)}×`);
+  const deltaTxt = (d) =>
+    cardio ? `${Math.round(Math.abs(d))} min` : general ? `${Math.round(Math.abs(d))}` : kgMode ? `${fmt(Math.abs(d), 1)} kg` : fmt(Math.abs(d), 2);
 
   return (
     <>
-      <div className="chips" style={{ margin: '0 0 10px' }}>
+      <div className="rank-top">
+      <div className="card rank-modes">
+      <div className="chips" style={{ margin: 0 }}>
         <button className={`chip ${general ? 'on' : ''}`} onClick={() => setMode('ogolna')}>
           {t('Ogólna siła')}
         </button>
@@ -198,6 +207,20 @@ function Ranking({ sess, workouts, profiles, me }) {
         <button className={`chip ${cardio ? 'on' : ''}`} onClick={() => setMode('cardio')}>
           {t('Cardio')}
         </button>
+      </div>
+      </div>
+      <button
+        className={`card rank-toggle ${raw ? 'on' : ''}`}
+        disabled={cardio}
+        onClick={() => setRaw(!raw)}
+        aria-pressed={raw}
+        aria-label={t('Przełącz: siła względem wagi / surowa siła')}
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" />
+        </svg>
+        <span>{cardio ? '–' : raw ? t('kg') : t('÷ waga')}</span>
+      </button>
       </div>
       {MAIN_LIFTS.includes(mode) && (
         <div className="seg" role="tablist" aria-label={t('Bój')}>
@@ -230,6 +253,14 @@ function Ranking({ sess, workouts, profiles, me }) {
             {t('Suma minut ze wszystkich serii cardio: dziś, w tym tygodniu (od poniedziałku), w tym miesiącu albo w tym roku. Każdy rodzaj cardio liczy się tak samo. Strzałka porównuje z poprzednim takim okresem.')}
           </Info>
         </>
+      ) : raw && general ? (
+        <Info short={t('Surowa siła 0–100: same kg, bez masy ciała')} style={{ marginBottom: 10 }}>
+          {t('Te same normy co w poziomie zaawansowania, ale każdy jest liczony tak, jakby ważył 80 kg. Wygrywa ten, kto podnosi najwięcej, niezależnie od swojej wagi. Wyrównanie płci zostaje. Ikoną obok kategorii wrócisz do siły względem wagi. Strzałka porównuje z wynikiem sprzed 30 dni.')}
+        </Info>
+      ) : kgMode ? (
+        <Info short={lifts.length === 1 ? t('{lift}: szacowany max w kg', { lift: t(LIFT_SHORT[lifts[0]]) }) : t('Trójbój: suma szacowanych maksów w kg')} style={{ marginBottom: 10 }}>
+          {t('Surowa siła: szacowany max w kilogramach, bez dzielenia przez masę ciała (z zapasem powtórzeń i wyrównaniem płci). Ikoną obok kategorii wrócisz do siły względem wagi. Strzałka porównuje z wynikiem sprzed 30 dni.')}
+        </Info>
       ) : general ? (
         <Info short={t('Wynik 0–100 z poziomu zaawansowania')} style={{ marginBottom: 10 }}>
           {t('Średni wynik 0–100 ze wszystkich partii mięśni: w każdej partii najlepsze ćwiczenie porównane z normami siły (Strength Level) względem masy ciała, z wyrównaniem płci. Ten sam wynik co w Progresie. Strzałka porównuje z wynikiem sprzed 30 dni.')}
@@ -272,7 +303,7 @@ function Ranking({ sess, workouts, profiles, me }) {
                     ? t(LEVELS[levelOfScore(r.ratio)].name)
                     : lifts.length === 1
                       ? ''
-                      : MAIN_LIFTS.map((l) => `${t(LIFT_SHORT[l])} ${r.now[l] ? fmt(r.now[l] / r.bw, 2) + '×' : '–'}`).join(' · ')}
+                      : MAIN_LIFTS.map((l) => `${t(LIFT_SHORT[l])} ${r.now[l] ? (kgMode ? fmt(r.now[l], 0) + ' kg' : fmt(r.now[l] / r.bw, 2) + '×') : '–'}`).join(' · ')}
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>

@@ -70,17 +70,20 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
                 </button>
               ))}
             </div>
-            {here
-              .filter((x) => whoTab === 'all' || x.kind === whoTab)
-              .map((x) => (
-                <div className="react-person" key={x.id || `${x.user_id}${x.kind}`}>
+            {(() => {
+              // jedna osoba = jeden wiersz, jej reakcje obok siebie
+              const by = {};
+              for (const x of here) if (whoTab === 'all' || x.kind === whoTab) (by[x.user_id] ||= []).push(x.kind);
+              return Object.entries(by).map(([uid, kinds]) => (
+                <div className="react-person" key={uid}>
                   <span className="who">
-                    <Avatar profile={who[x.user_id]} size={32} />
-                    {x.user_id === me.id ? t('Ty') : who[x.user_id]?.name || '?'}
+                    <Avatar profile={who[uid]} size={32} />
+                    {uid === me.id ? t('Ty') : who[uid]?.name || '?'}
                   </span>
-                  <span aria-hidden="true">{REACTIONS.find((r) => r.kind === x.kind)?.emoji}</span>
+                  <span aria-hidden="true">{REACTIONS.filter((r) => kinds.includes(r.kind)).map((r) => r.emoji).join(' ')}</span>
                 </div>
-              ))}
+              ));
+            })()}
           </div>
         </div>,
         document.body

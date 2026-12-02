@@ -3264,7 +3264,9 @@ body:has(.modal) .content {
 }
 .react-sheet {
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
   background: rgba(0, 0, 0, 0.55);
 }
 .react-panel {

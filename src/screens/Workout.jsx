@@ -195,7 +195,14 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const stamp = Date.now();
     if (photos.workout) {
       const path = `w/${wid}/t${stamp}.jpg`;
-      if (!(await uploadPhoto(path, photos.workout.blob))) await supabase.from('workouts').update({ photo_path: path }).eq('id', wid);
+      if (!(await uploadPhoto(path, photos.workout.blob))) {
+        await supabase.from('workouts').update({ photo_path: path }).eq('id', wid);
+        // udostępnione zdjęcie treningu trafia też do zdjęć sylwetki (Wyniki → Progres) z dniem treningu
+        if (share.on) {
+          const day = new Date(draft.startedAt || Date.now()).toLocaleDateString('sv');
+          await supabase.from('progress_photos').insert({ user_id: me.id, day, photo_path: path, note: draft.name || null });
+        }
+      }
     }
     const valid = items.filter((it) => it.sets.some((s) => filledSet(it, s)));
     let rows = wes;

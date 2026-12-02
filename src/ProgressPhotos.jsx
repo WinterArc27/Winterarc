@@ -68,7 +68,8 @@ export default function ProgressPhotos({ me, person, workouts, weights }) {
   async function remove(x) {
     if (!(await confirmDialog(t('Usunąć to zdjęcie sylwetki?'), { ok: t('Usuń'), danger: true }))) return;
     await supabase.from('progress_photos').delete().eq('id', x.id);
-    await supabase.storage.from('photos').remove([x.photo_path]);
+    // zdjęcie z treningu (w/…) zostaje przy treningu; usuwamy tylko własne pliki sylwetki (p/…)
+    if (x.photo_path.startsWith('p/')) await supabase.storage.from('photos').remove([x.photo_path]);
     setOpen(null);
     load();
   }

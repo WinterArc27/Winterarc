@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import Lightbox from './Lightbox';
 import { fmt, fmtDateLong, fmtDateTime, rpeLabel, getLocale , cardioText } from './lib';
 import Avatar from './Avatar';
 import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleReaction, dayKey, weekStreak, addDays, fetchComments, addComment, deleteComment, photoUrls, uploadPhoto } from './socialData';
@@ -55,16 +56,19 @@ export function Photo({ path, className = '' }) {
   }, [path]);
   if (!path) return null;
   return url ? (
+    <>
+    {big && <Lightbox src={url} onClose={() => setBig(false)} />}
     <img
-      className={`post-photo ${big ? 'big' : ''} ${className}`}
+      className={`post-photo ${className}`}
       src={url}
       alt={t('Zdjęcie')}
       loading="lazy"
       onClick={(e) => {
         e.stopPropagation();
-        setBig(!big);
+        setBig(true);
       }}
     />
+    </>
   ) : (
     <div className={`post-photo ph ${className}`} />
   );
@@ -401,6 +405,7 @@ export function DayList({ day, list, names, me, onOpen, onClose }) {
 
 // ---------- profil osoby z ekipy ----------
 export function PersonView({ userId, workouts, profiles, me, reactions, setReactions, onClose }) {
+  const [zoomAv, setZoomAv] = useState(false);
   const { t } = useI18n();
   const [open, setOpen] = useState(null);
   const [day, setDay] = useState(null);
@@ -421,7 +426,14 @@ export function PersonView({ userId, workouts, profiles, me, reactions, setReact
     <div className="modal">
       <div className="modal-head">
         <span className="who">
-          <Avatar profile={p} size={40} />
+          {p?.avatar_url ? (
+            <button className="av-btn" onClick={() => setZoomAv(true)} aria-label={t('Powiększ zdjęcie')}>
+              <Avatar profile={p} size={40} />
+            </button>
+          ) : (
+            <Avatar profile={p} size={40} />
+          )}
+          {zoomAv && <Lightbox src={p.avatar_url} round onClose={() => setZoomAv(false)} />}
           {userId === me.id ? t('Ty') : p?.name || '?'}
         </span>
         <button className="btn small" onClick={onClose}>

@@ -84,17 +84,61 @@ function weightStep(ex) {
   // sztanga: nogi i martwy ciąg większy skok
   return LEGS.includes(ex.muscle_group) || /martwy/i.test(ex.name || '') ? 5 : 2.5;
 }
-function weightTip(lastSets, ex) {
+const rpeOf = (s) => (s.rpe === null || s.rpe === undefined || s.rpe === '' ? 10 : Number(s.rpe));
+// opt.range = { min, max } z planu (gdy włączony zakres powtórzeń), opt.rir = planowany RIR w tym tygodniu (albo null).
+// Ciężar liczony z szacowanego maksa (Epley) najlepszej serii na najcięższym ciężarze:
+// ciężar = max ÷ (1 + (powtórzenia + RIR) / 30), zaokrąglony do skoku sprzętu.
+function weightTip(lastSets, ex, opt = {}) {
   const work = (lastSets || []).filter((s) => !s.is_warmup && Number(s.reps) > 0);
   if (!work.length) return null;
   const top = Math.max(...work.map((s) => Number(s.weight_kg) || 0));
-  if (top <= 0 && ex.equipment !== 'masa ciała') return null;
+  const bw = ex.equipment === 'masa ciała';
+  if (top <= 0 && !bw) return null;
   const atTop = work.filter((s) => (Number(s.weight_kg) || 0) === top);
-  const rpe = (s) => (s.rpe === null || s.rpe === undefined || s.rpe === '' ? 10 : Number(s.rpe));
-  const repsDropped = atTop.length > 1 && Number(atTop[0].reps) - Math.min(...atTop.map((s) => Number(s.reps))) >= 2;
-  const easy = atTop.every((s) => rpe(s) <= 8) && !repsDropped;
+  const step = weightStep(ex);
+  const repsMin = Math.min(...atTop.map((s) => Number(s.reps)));
+  const lastRir = Math.max(0, Math.min(...atTop.map((s) => 10 - rpeOf(s))));
+  const range = opt.range && Number(opt.range.max) > 0 ? { min: Number(opt.range.min) || Number(opt.range.max), max: Number(opt.range.max) } : null;
+  const rir = opt.rir ?? null;
+  const e1 = Math.max(...atTop.map((s) => top * (1 + (Number(s.reps) + 10 - rpeOf(s)) / 30)));
+  const kgFor = (reps, r) => Math.max(step, Math.round(e1 / (1 + (reps + r) / 30) / step) * step);
+  const out = (kg, extra) => ({ kg, up: kg > top, down: kg < top, rir, ...extra });
+  if (range) {
+    if (repsMin >= range.max) {
+      // górna granica zakresu albo więcej: większy ciężar na dolną granicę
+      let kg = bw || top <= 0 ? top + step : kgFor(range.min, rir ?? lastRir);
+      if (kg <= top) kg = top + step;
+      return out(kg, { why: 'range', reps: range.min });
+    }
+    const reps = Math.min(range.max, Math.max(range.min, repsMin + 1));
+    if (rir !== null && !bw && top > 0) return out(kgFor(reps, rir), { why: 'range', reps });
+    return out(top, { why: 'range', reps });
+  }
+  if (rir !== null && !bw && top > 0) return out(kgFor(repsMin, rir), { why: 'rir', reps: repsMin });
+  const repsDropped = atTop.length > 1 && Number(atTop[0].reps) - repsMin >= 2;
+  const easy = atTop.every((s) => rpeOf(s) <= 8) && !repsDropped;
   if (!easy && top <= 0) return null; // „zostań przy 0 kg” przy masie ciała nic nie mówi
-  return easy ? { up: true, kg: top + weightStep(ex) } : { up: false, kg: top };
+  return easy ? { up: true, kg: top + weightStep(ex), why: 'easy' } : { up: false, kg: top, why: 'hard' };
+}
+
+// planowany RIR w bieżącym tygodniu cyklu (profiles.rir_plan: { start: poniedziałek 1. tygodnia, weeks: [...] })
+export function weekRirOf(plan, date = new Date()) {
+  const n = weekIdxOf(plan, date);
+  if (n < 0) return null;
+  const v = plan.weeks[n];
+  return v === null || v === undefined || v === '' ? null : Number(v);
+}
+// numer bieżącego tygodnia w cyklu (0 = tydzień 1), -1 = cykl jeszcze się nie zaczął
+export function weekIdxOf(plan, date = new Date()) {
+  if (!plan?.start || !plan.weeks?.length) return -1;
+  const mon = (d) => {
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+    return x.getTime();
+  };
+  const [y, m, d] = String(plan.start).split('-').map(Number);
+  const n = Math.round((mon(date) - mon(new Date(y, m - 1, d))) / (7 * 864e5));
+  return n < 0 ? -1 : n % plan.weeks.length;
 }
 
 // seria do zapisu: cardio = wpisany czas, reszta = powtórzenia
@@ -221,9 +265,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     });
     const first = lastSets[0];
     const sets = [{ weight: '', reps: '', rpe: '', warm: first?.warm || false, done: false, hint: first?.hint }];
-    const tip = me.suggest && !isCardio(ex) ? weightTip(past[0], ex) : null;
     // układ bloczków zawsze zaczyna się od 1:1 (jedna linka)
-    update([...items, { exercise: ex, sets, lastSets, tip, ratio: 1, group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
+    update([...items, { exercise: ex, sets, lastSets, ratio: 1, group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
   }
 
   const setSetFields = (i, j, patch) =>
@@ -332,6 +375,19 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     setPickSuper(null);
   }
   const setItem = (i, patch) => update(items.map((it, a) => (a !== i ? it : { ...it, ...patch })));
+
+  // podpowiedź ciężaru liczona z podpowiedzi serii (działa też dla treningu z planu i „Powtórz”)
+  const weekRir = me.rirPlanOn ? weekRirOf(me.rirPlan) : null;
+  const tipOf = (it) => {
+    if (!me.suggest || !it.exercise || isCardio(it.exercise) || !it.lastSets?.length) return null;
+    const sets = it.lastSets.map((l) => ({
+      is_warmup: l.warm,
+      weight_kg: parseNum(l.hint?.weight === 'null' ? 0 : l.hint?.weight),
+      reps: Number(l.hint?.reps) || 0,
+      rpe: l.hint?.rpe === '' || l.hint?.rpe == null ? null : Number(l.hint.rpe),
+    }));
+    return weightTip(sets, it.exercise, { range: me.suggestRange ? it.range : null, rir: weekRir });
+  };
 
   async function finish() {
     const valid = items
@@ -698,12 +754,31 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             </div>
           )}
 
-          {me.suggest && it.tip && (
-            <div className={`weight-tip ${it.tip.up ? 'up' : ''}`}>
-              {it.tip.up ? t('Spróbuj {kg} kg', { kg: fmt(it.tip.kg) }) : t('Zostań przy {kg} kg', { kg: fmt(it.tip.kg) })}
-              <span className="mute"> · {it.tip.up ? t('ostatnio lekko') : t('ostatnio ciężko')}</span>
-            </div>
-          )}
+          {(() => {
+            const tip = tipOf(it);
+            if (!tip) return null;
+            const eff = tip.rir !== null && tip.rir !== undefined ? (me.effortMode === 'rir' ? `RIR ${tip.rir}` : `RPE ${10 - tip.rir}`) : '';
+            const why =
+              tip.why === 'range'
+                ? tip.up
+                  ? t('górna granica zakresu → {n} powt.', { n: tip.reps })
+                  : t('celuj w {n} powt.', { n: tip.reps })
+                : tip.why === 'rir'
+                  ? t('{n} powt. jak ostatnio', { n: tip.reps })
+                  : tip.up
+                    ? t('ostatnio lekko')
+                    : t('ostatnio ciężko');
+            return (
+              <div className={`weight-tip ${tip.up ? 'up' : ''}`}>
+                {tip.up ? t('Spróbuj {kg} kg', { kg: fmt(tip.kg) }) : tip.down ? t('Zejdź do {kg} kg', { kg: fmt(tip.kg) }) : t('Zostań przy {kg} kg', { kg: fmt(tip.kg) })}
+                <span className="mute">
+                  {' '}
+                  · {why}
+                  {eff && ` · ${eff} ${t('w tym tygodniu')}`}
+                </span>
+              </div>
+            );
+          })()}
 
           {isCardio(it.exercise) ? (
             <>

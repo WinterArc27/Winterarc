@@ -46,7 +46,7 @@ const toItems = (w, edit = false) =>
       key: `k${we.position}${Date.now()}`,
     }));
 
-export default function Home({ me, draft, onResume, onRepeat, onEdit, sex }) {
+export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onProfileSaved }) {
   const { t, tp, group } = useI18n();
   const [list, setList] = useState(null);
   const [reload, setReload] = useState(0);
@@ -127,7 +127,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex }) {
         </div>
       )}
 
-      <PlanWeek me={me} recent={list || []} onStart={onRepeat} />
+      <PlanWeek me={me} recent={list || []} onStart={onRepeat} onProfileSaved={onProfileSaved} />
 
       <Recovery me={me} />
 

@@ -5,6 +5,7 @@ import { useI18n } from '../i18n';
 import { confirmDialog } from '../Confirm';
 import Exercises from './Exercises';
 import { lastByExercise, hintOf, hintedSets } from '../prefill';
+import { weekRirOf, weekIdxOf } from './Workout';
 
 // Własny plan (Start, u góry): kalendarz bieżącego tygodnia z kropkami w kolorach treningów z planu,
 // karta wybranego dnia („Zacznij”) i lista tygodnia. Plan: tabela workout_plans (v18),
@@ -22,7 +23,7 @@ function weekDays() {
   return Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
 }
 
-export default function PlanWeek({ me, recent, onStart }) {
+export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
   const { t, tp, group, exName } = useI18n();
   const [plans, setPlans] = useState(null);
   const [exMap, setExMap] = useState({});
@@ -89,6 +90,7 @@ export default function PlanWeek({ me, recent, onStart }) {
           ratio: prev?.pulley_ratio || 1,
           group: null,
           shared: false,
+          range: Number(e.max) > 0 ? { min: Number(e.min) || Number(e.max), max: Number(e.max) } : null,
           key: `p${k}${Date.now()}`,
         };
       });
@@ -350,6 +352,7 @@ export default function PlanWeek({ me, recent, onStart }) {
           recent={recent}
           weekList={weekList}
           onPlans={setPlans}
+          onProfileSaved={onProfileSaved}
           onExercises={(list) => setExMap((m) => ({ ...m, ...Object.fromEntries(list.map((e) => [e.id, e])) }))}
           onClose={() => {
             setEditing(false);
@@ -367,7 +370,7 @@ export default function PlanWeek({ me, recent, onStart }) {
 
 // Edycja planu: treningi z planu (nazwa, dni tygodnia, ćwiczenia), nowy od zera albo z ostatniego treningu.
 // Każda zmiana zapisuje się od razu.
-function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onExercises, onClose, t, tp, group, exName }) {
+function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onProfileSaved, onExercises, onClose, t, tp, group, exName }) {
   const [plans, setPlans] = useState(initial);
   const [picking, setPicking] = useState(null); // id treningu, do którego dodajemy ćwiczenie
   const [fromRecent, setFromRecent] = useState(false);
@@ -473,6 +476,7 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onEx
             ))}
           </div>
         )}
+        {me.suggest && me.rirPlanOn && <RirPlan me={me} onSaved={onProfileSaved} t={t} />}
         {plans.length === 0 && <p className="mute">{t('Dodaj pierwszy trening do planu: od zera albo z ostatniego treningu.')}</p>}
         {plans.map((p) => (
           <div className="card pe-card" key={p.id} style={{ '--plan': p.color }}>
@@ -497,7 +501,8 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onEx
               ))}
             </div>
             {(p.exercises || []).map((e, k) => (
-              <div className="pe-ex" key={`${e.id}${k}`}>
+              <div key={`${e.id}${k}`}>
+              <div className="pe-ex">
                 <span>{exMap[e.id] ? exName(exMap[e.id]) : '…'}</span>
                 <span className="pe-sets">
                   <button className="btn small" aria-label={t('Mniej serii')} onClick={() => save(p.id, { exercises: p.exercises.map((x, j) => (j === k ? { ...x, sets: Math.max(1, (x.sets || 1) - 1) } : x)) })}>
@@ -513,6 +518,34 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onEx
                     ×
                   </button>
                 </span>
+              </div>
+              {me.suggest && me.suggestRange && (
+                <div className="pe-range">
+                  <span className="mute small">{t('Zakres powtórzeń')}</span>
+                  <input
+                    inputMode="numeric"
+                    defaultValue={e.min || ''}
+                    placeholder="8"
+                    aria-label={t('Od')}
+                    onBlur={(ev) => {
+                      const v = Math.min(50, Number(ev.target.value.replace(/\D/g, '')) || 0) || null;
+                      save(p.id, { exercises: p.exercises.map((x, j) => (j === k ? { ...x, min: v } : x)) });
+                    }}
+                  />
+                  <span>–</span>
+                  <input
+                    inputMode="numeric"
+                    defaultValue={e.max || ''}
+                    placeholder="12"
+                    aria-label={t('Do')}
+                    onBlur={(ev) => {
+                      const v = Math.min(50, Number(ev.target.value.replace(/\D/g, '')) || 0) || null;
+                      save(p.id, { exercises: p.exercises.map((x, j) => (j === k ? { ...x, max: v } : x)) });
+                    }}
+                  />
+                  <span className="mute small">{t('powt.')}</span>
+                </div>
+              )}
               </div>
             ))}
             <div className="row" style={{ gap: 8, marginTop: 10 }}>
@@ -572,6 +605,67 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onEx
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// Planowany RIR na kolejne tygodnie cyklu (profiles.rir_plan). Cykl zaczyna się w poniedziałek wybranego tygodnia
+// i powtarza się. Podpowiedź ciężaru liczy ciężar pod RIR z bieżącego tygodnia.
+function RirPlan({ me, onSaved, t }) {
+  const thisMon = () => {
+    const x = new Date();
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  };
+  const [plan, setPlan] = useState(() => me.rirPlan?.weeks?.length ? me.rirPlan : { start: thisMon(), weeks: [3, 2, 1, null] });
+  const [err, setErr] = useState('');
+  const cur = weekRirOf(plan);
+  const curIdx = weekIdxOf(plan);
+  async function put(next) {
+    setPlan(next);
+    const { error } = await supabase.from('profiles').update({ rir_plan: next }).eq('id', me.id);
+    if (error) setErr(t('Nie udało się zapisać:') + ' ' + error.message);
+    else onSaved?.();
+  }
+  useEffect(() => {
+    if (!me.rirPlan?.weeks?.length) put(plan); // domyślny cykl zapisany od razu
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const show = (v) => (v === null ? '–' : me.effortMode === 'rir' ? v : 10 - v);
+  return (
+    <div className="card">
+      <div className="row between" style={{ marginBottom: 6 }}>
+        <b>{me.effortMode === 'rir' ? t('Planowany RIR') : t('Planowane RPE')}</b>
+        <span className="mute small">{cur === null ? t('ten tydzień: bez celu') : t('ten tydzień: {v}', { v: show(cur) })}</span>
+      </div>
+      {err && <p className="err">{err}</p>}
+      {plan.weeks.map((v, k) => (
+        <div className={`rir-week ${k === curIdx ? 'now' : ''}`} key={k}>
+          <span className="small">{t('Tydzień {n}', { n: k + 1 })}</span>
+          <div className="rir-chips">
+            {[null, 4, 3, 2, 1, 0].map((r) => (
+              <button key={String(r)} className={`chip ${v === r ? 'on' : ''}`} onClick={() => put({ ...plan, weeks: plan.weeks.map((x, j) => (j === k ? r : x)) })}>
+                {show(r)}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div className="pl-actions" style={{ paddingBottom: 0 }}>
+        {plan.weeks.length < 12 && (
+          <button className="btn small" onClick={() => put({ ...plan, weeks: [...plan.weeks, null] })}>
+            + {t('Tydzień')}
+          </button>
+        )}
+        {plan.weeks.length > 1 && (
+          <button className="btn small" onClick={() => put({ ...plan, weeks: plan.weeks.slice(0, -1) })}>
+            − {t('Tydzień')}
+          </button>
+        )}
+        <button className="btn small" onClick={() => put({ ...plan, start: thisMon() })}>
+          {t('Tydzień 1 = ten tydzień')}
+        </button>
+      </div>
+      <span className="mute small">{t('Cykl się powtarza. „–” = bez celu, wtedy podpowiedź jak zwykle.')}</span>
     </div>
   );
 }

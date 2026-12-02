@@ -2950,3 +2950,84 @@ body:has(.modal) .content {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, calc(0.94 * var(--fade, 1)));
+  touch-action: none;
+}
+.lightbox img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lightbox.round img {
+  width: min(78vw, 360px);
+  height: min(78vw, 360px);
+  border-radius: 50%;
+  object-fit: cover;
+}
+.lb-x {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 26px;
+  line-height: 1;
+  z-index: 1;
+}
+.av-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  display: inline-flex;
+  cursor: zoom-in;
+}
+.pe-range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 8px;
+}
+.pe-range input {
+  width: 48px;
+  text-align: center;
+  padding: 6px 4px;
+}
+.rir-week {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.rir-week.now span {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.rir-chips {
+  display: flex;
+  gap: 4px;
+}
+.rir-chips .chip {
+  min-width: 34px;
+  padding: 4px 6px;
+}
+.sub-opts {
+  margin-top: 8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+}

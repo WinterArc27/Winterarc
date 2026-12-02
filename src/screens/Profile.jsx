@@ -52,6 +52,8 @@ export default function Profile({ me, profile, onSaved }) {
   const [effortInput, setEffortInput] = useState('select');
   const [showRest, setShowRest] = useState(true); // czy pokazywać odliczanie przerwy w treningu
   const [suggest, setSuggest] = useState(true); // podpowiedź ciężaru na dziś
+  const [suggestRange, setSuggestRange] = useState(false); // zakres powtórzeń z planu
+  const [rirPlanOn, setRirPlanOn] = useState(false); // planowany RIR na tygodnie
   const [plateau, setPlateau] = useState(true); // znacznik „stoi w miejscu”
   const [cardioGoal, setCardioGoal] = useState(''); // tygodniowy cel minut cardio ('' = wyłączony)
   const [theme, setTheme] = useState(profile?.theme || 'dark');
@@ -127,6 +129,8 @@ export default function Profile({ me, profile, onSaved }) {
     setEffortInput(profile.effort_input || 'select');
     setShowRest(profile.show_rest !== false);
     setSuggest(profile.suggest_weight !== false);
+    setSuggestRange(profile.suggest_range === true);
+    setRirPlanOn(profile.rir_plan_on === true);
     setPlateau(profile.plateau_alert !== false);
     setCardioGoal(profile.cardio_goal_min ? String(profile.cardio_goal_min) : '');
     setTheme(profile.theme || 'dark');
@@ -142,6 +146,8 @@ export default function Profile({ me, profile, onSaved }) {
       effort_input: effortInput,
       show_rest: showRest,
       suggest_weight: suggest,
+      suggest_range: suggestRange,
+      rir_plan_on: rirPlanOn,
       plateau_alert: plateau,
       sex: sex || null,
       theme,
@@ -166,7 +172,7 @@ export default function Profile({ me, profile, onSaved }) {
     const t = setTimeout(() => save(patch), 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, weight, height, born, cardioGoal, mode, sex, effortInput, showRest, suggest, plateau, theme, accent]);
+  }, [name, weight, height, born, cardioGoal, mode, sex, effortInput, showRest, suggest, suggestRange, rirPlanOn, plateau, theme, accent]);
 
   async function save(patch) {
     setMsg('');
@@ -352,6 +358,29 @@ export default function Profile({ me, profile, onSaved }) {
               ))}
             </div>
             <span className="mute small">{tr(hint)}</span>
+            {val === suggest && label.startsWith('Podpowiedź') && suggest && (
+              <div className="sub-opts">
+                {[
+                  ['Zakres powtórzeń z planu', suggestRange, setSuggestRange, 'W planie wpisujesz zakres (np. 8–12). Gdy ostatnio na najcięższym ciężarze doszedłeś do górnej granicy albo wyżej, podpowiedź liczy większy ciężar na dolną granicę.'],
+                  ['Planowany RIR w tygodniach', rirPlanOn, setRirPlanOn, 'W oknie planu ustawiasz RIR na kolejne tygodnie cyklu (np. 3, 2, 1, lżejszy). Podpowiedź liczy ciężar pod RIR z bieżącego tygodnia.'],
+                ].map(([l2, v2, set2, h2]) => (
+                  <div key={l2} style={{ marginTop: 10 }}>
+                    {tr(l2)}
+                    <div className="tabs" style={{ marginTop: 6 }}>
+                      {[
+                        [true, 'Włączone'],
+                        [false, 'Wyłączone'],
+                      ].map(([k, l]) => (
+                        <button type="button" key={String(k)} className={`chip ${v2 === k ? 'on' : ''}`} onClick={() => set2(k)}>
+                          {tr(l)}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="mute small">{tr(h2)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         ))}
         <div className="field" style={{ margin: '14px 0 0' }}>

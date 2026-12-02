@@ -198,6 +198,9 @@ export default function App() {
     effortInput: profile?.effort_input || 'select',
     showRest: profile?.show_rest !== false,
     suggest: profile?.suggest_weight !== false,
+    suggestRange: profile?.suggest_range === true,
+    rirPlanOn: profile?.rir_plan_on === true,
+    rirPlan: profile?.rir_plan || null,
     plateau: profile?.plateau_alert !== false,
     cardioGoal: profile?.cardio_goal_min || null,
   };
@@ -233,6 +236,7 @@ export default function App() {
             onRepeat={(items, name, planId) => startWorkout(items, name, planId)}
             onEdit={editWorkout}
             sex={profile?.sex}
+            onProfileSaved={() => loadProfile(me.id)}
           />
         )}
         {tab === 'wyniki' && <Results me={me} onProfileSaved={() => loadProfile(me.id)} />}

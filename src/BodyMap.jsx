@@ -1,8 +1,8 @@
 import { Fragment, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { LEVELS, BANDS, groupLevels, overallLevel, progressScore, levelOfScore } from './levels';
+import { LEVELS, BANDS, groupLevels, overallLevel, progressScore } from './levels';
 import { exThresholds } from './standards';
-import { fmt, fmtDate, fmtDateLong, e1rm, setLoad, effortText, effortName, sexFactor, isBodyweight } from './lib';
+import { fmt, fmtDateLong, e1rm, setLoad, effortText, effortName, sexFactor, isBodyweight } from './lib';
 import Figure, { GROUPS } from './Figure';
 import WorkoutView from './screens/WorkoutView';
 import Info from './Info';
@@ -63,13 +63,6 @@ function Scale({ score }) {
 // Ludzik: kształt sylwetki = średni poziom partii, kolory partii = ich poziomy.
 // Widok główny (karta): stan aktualny. Klik = pełny ekran „Wynik siły” (wskaźnik 0–100, poziom, legenda,
 // okres do porównania). Klik w partię = od razu ekran partii: poziom, najlepsze ćwiczenia, historia wyniku.
-const PERIODS = [
-  [1, '1 mies.'],
-  [3, '3 mies.'],
-  [12, '12 mies.'],
-  [0, 'Całość'],
-];
-
 export default function BodyMap({ me, workouts, uid, person, weights, isMe, startCompare = false }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(startCompare);

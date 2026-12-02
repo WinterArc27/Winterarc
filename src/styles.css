@@ -68,15 +68,6 @@ body,
   margin: 0;
 }
 
-/* iPhone (skrót na ekranie głównym): 100% bywa niższe o pasek statusu, więc pasek
-   zakładek wisiał nad dołem ekranu. Wysokość liczona od całego ekranu. */
-html,
-body,
-#root,
-.app {
-  height: 100vh;
-  height: 100dvh;
-}
 
 body {
   background: var(--bg);
@@ -3056,19 +3047,6 @@ body:has(.modal) .content {
   text-align: center;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
-.pp-add {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-.pp-add input[type='date'] {
-  width: auto;
-}
-.pp-add input:not([type='date']) {
-  flex: 1;
-  min-width: 140px;
-}
 .pp-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -3779,4 +3757,37 @@ button.link {
   font-size: 13px;
   overflow-wrap: normal;
   white-space: nowrap;
+}
+
+/* iPhone (skrót na ekranie głównym): aplikacja przypięta do krawędzi ekranu, więc pasek
+   zakładek zawsze stoi na samym dole i nie da się go podciągnąć; przewija się tylko treść.
+   (100dvh przy starcie skrótu bywało za niskie i pasek wisiał nad dołem ekranu.) */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.app {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  /* --app-h z src/main.jsx: na skrócie iPhone'a wysokość całego ekranu */
+  height: var(--app-h, 100%);
+}
+.content {
+  min-height: 0;
+}
+.nav {
+  flex: none;
+}
+
+/* Skrót iPhone'a z viewport-fit=cover: WebKit liczy wysokość strony bez paska statusu i ucinał
+   rysowanie na dole dokładnie o jego wysokość. Strona jest o tyle wyższa, a przewijanie
+   i tak wyłączone (overflow: hidden), więc nic się nie przesuwa. */
+html,
+body {
+  height: calc(100% + env(safe-area-inset-top));
 }

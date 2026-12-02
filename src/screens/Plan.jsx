@@ -440,7 +440,16 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onEx
   return (
     <div className="modal">
       <div className="modal-head">
-        <span>{t('Mój plan')}</span>
+        <span className="row" style={{ gap: 8 }}>
+          {t('Mój plan')}
+          {plans.length > 0 && (
+            <button className="icon-btn share-plan" onClick={openSend} aria-label={t('Wyślij plan znajomemu')} title={t('Wyślij plan znajomemu')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" />
+              </svg>
+            </button>
+          )}
+        </span>
         <button className="btn small" onClick={onClose}>
           {t('Gotowe')}
         </button>
@@ -448,14 +457,7 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onEx
       <div className="modal-body">
         {err && <p className="err">{err}</p>}
         {weekList((p, d) => toggleDay(p, d))}
-        {plans.length > 0 && (
-          <div className="pl-actions" style={{ marginBottom: 12 }}>
-            <button className="btn small" onClick={openSend}>
-              {t('Wyślij plan znajomemu')}
-            </button>
-            {sentTo && <span className="mute small">{t('Wysłano do: {name}', { name: sentTo })}</span>}
-          </div>
-        )}
+        {sentTo && <p className="mute small">{t('Wysłano do: {name}', { name: sentTo })}</p>}
         {sending && (
           <div className="card">
             <div className="row between" style={{ marginBottom: 6 }}>

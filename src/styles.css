@@ -2933,3 +2933,20 @@ body:has(.modal) .content {
 .plan-inbox {
   border-color: var(--lime);
 }
+
+.share-plan {
+  background: none;
+  border: 0;
+  padding: 4px;
+  display: inline-flex;
+  cursor: pointer;
+}
+.share-plan svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

@@ -400,6 +400,12 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   // drugi RIR). Zakres z planu: powyżej górnej granicy → większy ciężar na dolną granicę (Epley), poniżej dolnej →
   // mniejszy ciężar na dolną granicę. Rozgrzewka i cardio bez zmian.
   const setsMode = me.suggest && me.tipMode !== 'tip';
+  // zakres: z planu (gdy wpisany i włączony), inaczej domyślny z ustawień (profiles.default_range, np. '6-12')
+  const rangeOf = (it) => {
+    if (me.suggestRange && it.range?.max) return it.range;
+    const [a, b] = String(me.defaultRange || '6-12').split('-').map(Number);
+    return b ? { min: a, max: b } : null;
+  };
   const shownHint = (it, j, s) => {
     const h = s.hint;
     if (!setsMode || !h || s.warm || !it.exercise || isCardio(it.exercise)) return h;
@@ -411,7 +417,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const work = it.sets.map((x, k) => (x.warm ? -1 : k)).filter((k) => k >= 0);
     const isLast = work.length > 1 && j === work[work.length - 1];
     const rt = weekRir ? (isLast ? weekRir.last : weekRir.all) : null;
-    const range = me.suggestRange && it.range?.max ? it.range : null;
+    const range = rangeOf(it);
     const bw = isBodyweight(it.exercise);
     const step = weightStep(it.exercise);
     const rir = rt ?? lastRir;
@@ -809,7 +815,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
               return (
                 <div className="weight-tip">
                   {t('Podpowiedź: ostatnio +1 powt.')}
-                  {me.suggestRange && it.range?.max ? <span className="mute"> · {t('zakres {a}–{b}', { a: it.range.min, b: it.range.max })}</span> : null}
+                  {rangeOf(it) ? <span className="mute"> · {t('zakres {a}–{b}', { a: rangeOf(it).min, b: rangeOf(it).max })}</span> : null}
                   {r ? <span className="mute"> · {me.effortMode === 'rir' ? 'RIR' : 'RPE'} {r.last !== r.all ? `${one(r.all)}/${one(r.last)}` : one(r.all)} {t('w tym tygodniu')}</span> : null}
                 </div>
               );

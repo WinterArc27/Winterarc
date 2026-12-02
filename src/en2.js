@@ -336,4 +336,6 @@ export const EN2 = {
   "W każdej serii podpowiedź ciężaru i powtórzeń: ostatnio +1 powtórzenie, z uwzględnieniem planowanego RIR i zakresu powtórzeń.": "Each set shows a weight and rep target: last time +1 rep, adjusted for planned RIR and rep range.",
   "Jedna linijka nad seriami: „Spróbuj X kg” albo „Zostań przy X kg”.": "One line above the sets: “Try X kg” or “Stay at X kg”.",
   "Podpowiada na podstawie ostatniego razu. Podpowiedź jest przygaszona w pustych polach; ptaszek ją przepisuje, wpisanie zastępuje.": "Based on last time. The tip is greyed out in empty fields; the tick copies it, typing replaces it.",
+  "Domyślny zakres powtórzeń": "Default rep range",
+  "Dla treningów bez planu i ćwiczeń bez wpisanego zakresu w planie. Zakres wpisany w planie ma pierwszeństwo.": "For workouts without a plan and exercises without a range in the plan. A range set in the plan takes priority.",
 };

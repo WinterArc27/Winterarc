@@ -200,6 +200,7 @@ export default function App() {
     suggest: profile?.suggest_weight !== false,
     suggestRange: profile?.suggest_range === true,
     tipMode: profile?.tip_mode || 'sets',
+    defaultRange: profile?.default_range || '6-12',
     rirPlanOn: profile?.rir_plan_on === true,
     rirPlan: profile?.rir_plan || null,
     plateau: profile?.plateau_alert !== false,

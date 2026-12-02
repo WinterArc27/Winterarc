@@ -3530,3 +3530,12 @@ body:has(.modal) .content {
   justify-content: center;
   font-size: 14px;
 }
+
+.ex-hist {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}

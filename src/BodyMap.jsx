@@ -4,6 +4,7 @@ import { LEVELS, BANDS, groupLevels, overallLevel, progressScore, levelOfScore }
 import { exThresholds } from './standards';
 import { fmt, fmtDate, fmtDateLong, e1rm, setLoad } from './lib';
 import Figure from './Figure';
+import WorkoutView from './screens/WorkoutView';
 import Info from './Info';
 import { useI18n, tt, exLabel } from './i18n';
 
@@ -69,7 +70,7 @@ const PERIODS = [
   [0, 'Całość'],
 ];
 
-export default function BodyMap({ workouts, uid, person, weights, isMe, startCompare = false }) {
+export default function BodyMap({ me, workouts, uid, person, weights, isMe, startCompare = false }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(startCompare);
   const bwNow = weightAt(weights, Date.now(), person?.body_weight_kg);
@@ -110,7 +111,7 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
           {t('Dotknij sylwetki, żeby zobaczyć szczegóły.')}
         </p>
       </div>
-      {open && <StrengthView workouts={workouts} uid={uid} person={person} bwFn={bwFn} bwNow={bwNow} now={now} onClose={() => setOpen(false)} />}
+      {open && <StrengthView me={me} workouts={workouts} uid={uid} person={person} bwFn={bwFn} bwNow={bwNow} now={now} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -189,18 +190,18 @@ function LineChart({ pts, label }) {
   );
 }
 
-// suwak 0–12 miesięcy; zeroLabel = napis dla 0
-function MonthSlider({ value, onChange, zeroLabel, label }) {
+// suwak 1–12 miesięcy
+function MonthSlider({ value, onChange, label }) {
   const { t } = useI18n();
   return (
     <label className="field sv-slider">
       <span className="row between">
         <span>{label}</span>
-        <b>{value === 0 ? zeroLabel : t('{m} mies.', { m: value })}</b>
+        <b>{t('{m} mies.', { m: value })}</b>
       </span>
-      <input type="range" className="slider" min={0} max={12} step={1} value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={label} />
+      <input type="range" className="slider" min={1} max={12} step={1} value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={label} />
       <span className="slider-ends">
-        <span>{zeroLabel}</span>
+        <span>{t('1 mies.')}</span>
         <span>{t('12 mies.')}</span>
       </span>
     </label>
@@ -221,10 +222,10 @@ function useScoreHistory(workouts, uid, bwFn, sex, start, pick) {
   }, [workouts, uid, bwFn, sex, start]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-function StrengthView({ workouts, uid, person, bwFn, bwNow, now, onClose }) {
+function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, onClose }) {
   const { t, group } = useI18n();
-  // suwak 0–12: 0 = teraz, N = stan sprzed N miesięcy (partie bez danych z tamtego czasu są szare)
-  const [ago, setAgo] = useState(0);
+  // suwak 1–12: stan sprzed N miesięcy (partie bez danych z tamtego czasu są szare), porównany z „teraz”
+  const [ago, setAgo] = useState(1);
   const [muscle, setMuscle] = useState(null);
   const first = useFirst(workouts, uid);
   const cut = ago ? periodStart(ago, first) : Date.now();
@@ -286,7 +287,7 @@ function StrengthView({ workouts, uid, person, bwFn, bwNow, now, onClose }) {
                 : ''}
         </p>
         <Legend />
-        <MonthSlider value={ago} onChange={setAgo} zeroLabel={t('Teraz')} label={t('Pokaż stan sprzed')} />
+        <MonthSlider value={ago} onChange={setAgo} label={t('Pokaż stan sprzed')} />
         <div className="row between section-title" style={{ marginTop: 6 }}>
           <span>{t('Wynik w czasie')}</span>
           <span className="mute small">{periodLabel}</span>
@@ -300,6 +301,7 @@ function StrengthView({ workouts, uid, person, bwFn, bwNow, now, onClose }) {
       </div>
       {muscle && (
         <MuscleView
+          me={me}
           g={muscle}
           workouts={workouts}
           uid={uid}
@@ -333,7 +335,7 @@ const Ring = ({ score, level }) => {
   );
 };
 
-function MuscleView({ g, workouts, uid, person, bwFn, bwNow, now, then, cut, periodLabel, onClose, groupName }) {
+function MuscleView({ me, g, workouts, uid, person, bwFn, bwNow, now, then, cut, periodLabel, onClose, groupName }) {
   const { t } = useI18n();
   const p = now[g];
   const pt = then[g];
@@ -419,16 +421,17 @@ function MuscleView({ g, workouts, uid, person, bwFn, bwNow, now, then, cut, per
           <LineChart pts={hist} label={t('Historia wyniku')} />
         </div>
       </div>
-      {ex && <ExerciseView x={ex} workouts={workouts} uid={uid} bwFn={bwFn} onClose={() => setEx(null)} />}
+      {ex && <ExerciseView me={me} x={ex} workouts={workouts} uid={uid} bwFn={bwFn} onClose={() => setEx(null)} />}
     </div>
   );
 }
 
 // ekran ćwiczenia: wykres najlepszego szac. maksa z każdego treningu (suwak 0–12 mies., 0 = cała historia)
 // i historia serii od najnowszego treningu
-function ExerciseView({ x, workouts, uid, bwFn, onClose }) {
+function ExerciseView({ me, x, workouts, uid, bwFn, onClose }) {
   const { t } = useI18n();
   const [months, setMonths] = useState(3);
+  const [openW, setOpenW] = useState(null); // trening z historii otwarty jak na Start
   const sessions = useMemo(() => {
     const out = [];
     for (const w of workouts) {
@@ -440,12 +443,12 @@ function ExerciseView({ x, workouts, uid, bwFn, onClose }) {
         if (!sets.length) continue;
         const bw = bwFn(tm);
         const best = Math.max(0, ...sets.map((st) => e1rm(setLoad(st, { ...we.exercises, pulley_ratio: we.pulley_ratio }, bw), st.reps, st.rpe) || 0));
-        out.push({ id: `${w.id}${we.id || we.position}`, name: w.name, date: w.started_at, tm, sets, best, we });
+        out.push({ id: `${w.id}${we.id || we.position}`, wid: w.id, name: w.name, date: w.started_at, tm, sets, best, we });
       }
     }
     return out.sort((a, b) => b.tm - a.tm);
   }, [workouts, uid, x.name, bwFn]);
-  const from = months ? sinceMonths(months) : -Infinity;
+  const from = sinceMonths(months);
   const pts = sessions
     .filter((s2) => s2.tm >= from && s2.best > 0)
     .slice()
@@ -471,12 +474,15 @@ function ExerciseView({ x, workouts, uid, bwFn, onClose }) {
         </div>
         <div className="card">
           <LineChart pts={pts} label={t('Progres')} />
-          <MonthSlider value={months} onChange={setMonths} zeroLabel={t('Całość')} label={t('Okres')} />
+          <MonthSlider value={months} onChange={setMonths} label={t('Okres')} />
         </div>
         <div className="section-title">{t('Historia')}</div>
         {sessions.map((s2) => (
-          <div className="card ex-hist" key={s2.id}>
-            <b>{s2.name || t('Trening')}</b>
+          <button className="card ex-hist" key={s2.id} onClick={() => me && setOpenW(s2.wid)}>
+            <span className="row between">
+              <b>{s2.name || t('Trening')}</b>
+              <span className="mute">›</span>
+            </span>
             <div className="mute small">{fmtDateLong(s2.date)}</div>
             <div className="ex-hist-head">
               <span>{t('Seria')}</span>
@@ -490,9 +496,16 @@ function ExerciseView({ x, workouts, uid, bwFn, onClose }) {
                 <span>{fmt(kgOf(st, s2.we), 2)}</span>
               </div>
             ))}
-          </div>
+          </button>
         ))}
       </div>
+      {openW && (
+        <div className="modal sv" role="dialog" aria-modal="true">
+          <div className="modal-body sv-body">
+            <WorkoutView me={me} workoutId={openW} onBack={() => setOpenW(null)} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -328,7 +328,7 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
         />
       </div>
 
-      <BodyMap workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} />
+      <BodyMap me={me} workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} />
 
       {isMe && (
         <div className="tabs" style={{ marginTop: 4 }}>

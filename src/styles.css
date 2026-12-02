@@ -3680,3 +3680,30 @@ button.link {
   width: 18px;
   height: 18px;
 }
+/* dziennik masy ciała: data i waga tej samej wielkości, aparat na środku pola notatki */
+.weight-form .field {
+  min-width: 0;
+}
+.weight-form input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+  margin: 0;
+  box-sizing: border-box;
+  text-align: left;
+}
+.weight-form input::-webkit-date-and-time-value {
+  text-align: left;
+}
+.note-cam-wrap textarea.note {
+  display: block;
+  margin: 0;
+}
+.note-cam {
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+}

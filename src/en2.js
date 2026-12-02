@@ -342,4 +342,5 @@ export const EN2 = {
   "Podpowiedź: +1 powt.": "Tip: +1 rep",
   "Pokaż podpowiedź": "Show tip",
   "Pokaż ostatni trening": "Show last workout",
+  "Ostatnio:": "Last time:",
 };

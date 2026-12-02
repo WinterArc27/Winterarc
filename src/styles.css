@@ -3193,8 +3193,8 @@ body:has(.modal) .content {
   position: relative;
   padding-right: 34px;
 }
-.weight-tip.last,
-.weight-tip.last .mute {
+.weight-tip.accent,
+.weight-tip.accent .mute {
   color: var(--accent-text);
 }
 .tip-clock {

@@ -406,7 +406,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const [a, b] = String(me.defaultRange || '6-12').split('-').map(Number);
     return b ? { min: a, max: b } : null;
   };
-  // najsilniejsza seria z ostatniego razu (najwyższy szac. max) idzie na górę, reszta po kolei
+  // serie z ostatniego razu od najsilniejszej (najwyższy szac. max) do najsłabszej
   const orderedHints = (it) => {
     const hs = it.sets.filter((x) => !x.warm).map((x) => x.hint);
     const bw = isBodyweight(it.exercise) ? Number(me.bodyWeight) || 80 : 0;
@@ -416,14 +416,11 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       const rir = Math.max(0, 10 - (h.rpe === '' || h.rpe == null ? 10 : Number(h.rpe)));
       return (parseNum(h.weight === 'null' ? 0 : h.weight) + bw) * (1 + (r + rir) / 30);
     };
-    let best = 0;
-    hs.forEach((h, k) => {
-      if (e1(h) > e1(hs[best])) best = k;
-    });
-    return best > 0 ? [hs[best], ...hs.filter((_, k) => k !== best)] : hs;
+    // od najsilniejszej do najsłabszej (przy remisie zostaje dotychczasowa kolejność)
+    return hs.map((h, k) => ({ h, k, v: e1(h) })).sort((a, b) => b.v - a.v || a.k - b.k).map((x) => x.h);
   };
   const shownHint = (it, j, s) => {
-    if (!setsMode || !s.hint || s.warm || !it.exercise || isCardio(it.exercise) || it.showLast) return s.hint;
+    if (!setsMode || !s.hint || s.warm || !it.exercise || isCardio(it.exercise)) return s.hint;
     const pos = it.sets.slice(0, j).filter((x) => !x.warm).length;
     const h = orderedHints(it)[pos] || s.hint;
     if (!h) return s.hint;
@@ -831,7 +828,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
               const r = weekRir;
               const one = (x) => (me.effortMode === 'rir' ? x : 10 - x);
               return (
-                <div className={`weight-tip with-clock ${it.showLast ? 'last' : ''}`}>
+                <div className="weight-tip with-clock">
                   <button
                     className={`tip-clock ${it.showLast ? 'on' : ''}`}
                     onClick={() => setItem(i, { showLast: !it.showLast })}
@@ -844,9 +841,20 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                       <path d="M12 7v5l3 2" />
                     </svg>
                   </button>
-                  {it.showLast ? t('Podpowiedź: ostatnio +1 powt.') : t('Podpowiedź: +1 powt.')}
-                  {rangeOf(it) ? <span className="mute"> · {t('zakres {a}–{b}', { a: rangeOf(it).min, b: rangeOf(it).max })}</span> : null}
-                  {r ? <span className="mute"> · {me.effortMode === 'rir' ? 'RIR' : 'RPE'} {r.last !== r.all ? `${one(r.all)}/${one(r.last)}` : one(r.all)} {t('w tym tygodniu')}</span> : null}
+                  {it.showLast ? (
+                    <>
+                      {t('Ostatnio:')}{' '}
+                      {it.sets
+                        .map((x) => x.hint)
+                        .filter((h, k) => h && !it.sets[k].warm && Number(h.reps) > 0)
+                        .map((h) => `${h.weight && h.weight !== 'null' && h.weight !== '0' ? `${h.weight} kg × ` : ''}${h.reps}${h.rpe !== '' && h.rpe != null ? ` (${effortText(Number(h.rpe), mode)})` : ''}`)
+                        .join(' · ') || '–'}
+                    </>
+                  ) : (
+                    t('Podpowiedź: +1 powt.')
+                  )}
+                  {!it.showLast && rangeOf(it) ? <span className="mute"> · {t('zakres {a}–{b}', { a: rangeOf(it).min, b: rangeOf(it).max })}</span> : null}
+                  {!it.showLast && r ? <span className="mute"> · {me.effortMode === 'rir' ? 'RIR' : 'RPE'} {r.last !== r.all ? `${one(r.all)}/${one(r.last)}` : one(r.all)} {t('w tym tygodniu')}</span> : null}
                 </div>
               );
             }
@@ -866,7 +874,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                     ? t('ostatnio lekko')
                     : t('ostatnio ciężko');
             return (
-              <div className={`weight-tip ${tip.up ? 'up' : ''}`}>
+              <div className={`weight-tip accent ${tip.up ? 'up' : ''}`}>
                 {tip.up ? t('Spróbuj {kg} kg', { kg: fmt(tip.kg) }) : tip.down ? t('Zejdź do {kg} kg', { kg: fmt(tip.kg) }) : t('Zostań przy {kg} kg', { kg: fmt(tip.kg) })}
                 <span className="mute">
                   {' '}

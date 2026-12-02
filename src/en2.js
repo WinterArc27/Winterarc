@@ -391,4 +391,8 @@ export const EN2 = {
   "2 kg (1 na stronę)": "2 kg (1 per side)",
   "1 kg (0,5 na stronę)": "1 kg (0.5 per side)",
   "Domyślnie 2,5 kg. Jeśli masz małe talerzyki, wybierz mniejszy skok, a podpowiedź będzie dobierać ciężar dokładniej. Dotyczy sztangi i dodatkowego ciężaru przy ćwiczeniach z masą ciała.": "Default 2.5 kg. If you have small plates, pick a smaller step and the tip will choose weights more precisely. Applies to the barbell and added weight in bodyweight exercises.",
+  "Talerzyki na sztangę": "Barbell plates",
+  "Standardowe: co 2,5 kg (1,25 na stronę)": "Standard: every 2.5 kg (1.25 per side)",
+  "Z małymi talerzykami (para 0,5 kg i para 1 kg)": "With small plates (a pair of 0.5 kg and a pair of 1 kg)",
+  "Domyślnie podpowiedź skacze co 2,5 kg. Z małymi talerzykami (jedna para 0,5 kg i jedna para 1 kg) może dołożyć także 1, 2 albo 3 kg, więc dobiera ciężar dokładniej. Dotyczy sztangi i dodatkowego ciężaru przy ćwiczeniach z masą ciała.": "By default the tip jumps by 2.5 kg. With small plates (one pair of 0.5 kg and one pair of 1 kg) it can also add 1, 2 or 3 kg, so it picks weights more precisely. Applies to the barbell and added weight in bodyweight exercises.",
 };

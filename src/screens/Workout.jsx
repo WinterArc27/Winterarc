@@ -76,19 +76,35 @@ const CheckIcon = () => (
 // Wszystkie serie na nim z RPE 8 lub mniej → „Spróbuj” ciężar + skok; inaczej (RPE powyżej 8, brak RPE = 10,
 // albo powtórzenia spadły o 2+ w kolejnych seriach) → „Zostań przy”.
 const LEGS = ['Czworogłowe', 'Dwugłowe uda', 'Pośladki', 'Łydki'];
-// skok ciężaru; plate = najmniejszy skok na sztandze z ustawień (profiles.plate_step: 2,5 / 2 / 1 kg łącznie)
-function weightStep(ex, plate = 2.5) {
+// skok ciężaru: hantle 2, wyciąg 2,5, maszyna 5, sztanga i dodatek przy masie ciała 2,5 (talerzyki 1,25 na stronę)
+function weightStep(ex) {
   if (ex.equipment === 'hantle') return 2;
   if (ex.equipment === 'wyciąg') return 2.5;
   if (ex.equipment === 'maszyna') return 5;
-  // sztanga i dodatek przy ćwiczeniach z masą ciała: talerzyki
-  return Number(plate) || 2.5;
+  return 2.5;
+}
+// małe talerzyki (profiles.plate_step = 1): na siłowni jest para 0,5 kg i para 1 kg, więc do siatki co 2,5 kg
+// dochodzi +1, +2 albo +3 kg (0,5 / 1 / 0,5+1 na stronę); tylko sztanga i dodatek przy ćwiczeniach z masą ciała
+const usesPlates = (ex) => !['hantle', 'wyciąg', 'maszyna'].includes(ex.equipment);
+function weightGrid(step, micro) {
+  const cands = (x) => {
+    const b = Math.floor(x / 2.5) * 2.5;
+    const out = [];
+    for (const base of [b - 2.5, b, b + 2.5]) for (const j of [0, 1, 2, 3]) if (base + j >= 0) out.push(base + j);
+    return out;
+  };
+  return {
+    snap: (x) => (micro ? cands(x).reduce((a, v) => (Math.abs(v - x) < Math.abs(a - x) ? v : a)) : Math.round(x / step) * step),
+    up: (x) => (micro ? Math.min(...cands(x).filter((v) => v > x + 1e-9)) : x + step),
+    min: micro ? 1 : step,
+  };
 }
 // Jedna seria „ostatnio +1 powtórzenie” dopasowana do planowanego RIR (rt) i zakresu powtórzeń.
 // w = wpisany ciężar (przy masie ciała: dodatek), bwKg = masa ciała (tylko ćwiczenia z masą ciała, inaczej 0).
 // Brak wpisanego RIR: w treningu z planu = zgodnie z planem (rt), poza planem = RIR 0.
 // Zmiana ciężaru liczona z siły „ostatnio +1 powtórzenie” (Epley), zaokrąglona do skoku sprzętu.
-export function progressSet({ w, r, rpe, bwKg = 0, step, range, rt = null, inPlan = false }) {
+export function progressSet({ w, r, rpe, bwKg = 0, step, micro = false, range, rt = null, inPlan = false }) {
+  const g = weightGrid(step, micro);
   const lastRir = rpe === null || rpe === undefined || rpe === '' ? (inPlan && rt !== null ? rt : 0) : Math.max(0, 10 - Number(rpe));
   const rir = rt ?? lastRir;
   let reps = Math.round(r + 1 + (rt !== null ? lastRir - rt : 0)); // RIR co 0,5 → całe powtórzenia
@@ -96,11 +112,11 @@ export function progressSet({ w, r, rpe, bwKg = 0, step, range, rt = null, inPla
   const canLoad = bwKg > 0 || w > 0;
   const e1p = (w + bwKg) * (1 + (r + 1 + lastRir) / 30);
   const kgFor = (n) => {
-    const v = Math.round((e1p / (1 + (n + rir) / 30) - bwKg) / step) * step;
-    return bwKg > 0 ? Math.max(0, v) : Math.max(step, v);
+    const v = g.snap(e1p / (1 + (n + rir) / 30) - bwKg);
+    return bwKg > 0 ? Math.max(0, v) : Math.max(g.min, v);
   };
   if (range && reps > range.max) {
-    if (canLoad) kg = Math.max(w + step, kgFor(range.min));
+    if (canLoad) kg = Math.max(g.up(w), kgFor(range.min));
     reps = range.min;
   } else if (range && reps < range.min) {
     if (canLoad) kg = Math.min(w, kgFor(range.min));
@@ -112,7 +128,7 @@ export function progressSet({ w, r, rpe, bwKg = 0, step, range, rt = null, inPla
   // po zaokrągleniu szacowany max podpowiedzi musi być wyższy niż ostatnio (zaokrąglenie nie może zjeść progresu)
   if (canLoad && kg !== w) {
     const lastE1 = (w + bwKg) * (1 + (r + lastRir) / 30);
-    for (let k = 0; k < 20 && (kg + bwKg) * (1 + (reps + rir) / 30) <= lastE1; k++) kg += step;
+    for (let k = 0; k < 20 && (kg + bwKg) * (1 + (reps + rir) / 30) <= lastE1; k++) kg = g.up(kg);
   }
   return { kg: Math.round(kg * 100) / 100, reps, lastRir };
 }
@@ -128,13 +144,15 @@ function weightTip(lastSets, ex, opt = {}) {
   const bw = ex.equipment === 'masa ciała';
   if (top <= 0 && !bw) return null;
   const atTop = work.filter((s) => (Number(s.weight_kg) || 0) === top);
-  const step = weightStep(ex, opt.plate);
+  const step = weightStep(ex);
+  const micro = Number(opt.plate) === 1 && usesPlates(ex);
+  const g = weightGrid(step, micro);
   const weakest = atTop.reduce((m, s) => (Number(s.reps) < Number(m.reps) ? s : m), atTop[0]);
   const repsMin = Number(weakest.reps);
   const range = opt.range && Number(opt.range.max) > 0 ? { min: Number(opt.range.min) || Number(opt.range.max), max: Number(opt.range.max) } : null;
   const rt = opt.rir ? opt.rir.all : null;
   const bwKg = bw ? Number(opt.bodyWeight) || 0 : 0;
-  const base = { w: top, r: repsMin, rpe: weakest.rpe, bwKg, step, rt, inPlan: opt.inPlan };
+  const base = { w: top, r: repsMin, rpe: weakest.rpe, bwKg, step, micro, rt, inPlan: opt.inPlan };
   const out = (kg, extra) => ({ kg, up: kg > top, down: kg < top, rir: opt.rir || null, ...extra });
   if (range) {
     const p = progressSet({ ...base, range: null });
@@ -146,7 +164,7 @@ function weightTip(lastSets, ex, opt = {}) {
     if (repsMin >= range.max) {
       // górna granica albo więcej (bez liczenia zapasu) → większy ciężar na dolną granicę
       const u = progressSet({ ...base, r: Math.max(repsMin, range.max), range: { min: range.min, max: range.min - 1 } });
-      return out(Math.max(top + step, u.kg), { why: 'range', reps: range.min });
+      return out(Math.max(g.up(top), u.kg), { why: 'range', reps: range.min });
     }
     return out(top, { why: 'range', reps: Math.min(range.max, repsMin + 1) });
   }
@@ -157,7 +175,7 @@ function weightTip(lastSets, ex, opt = {}) {
   const repsDropped = atTop.length > 1 && Number(atTop[0].reps) - repsMin >= 2;
   const easy = atTop.every((s) => rpeOf(s) <= 8) && !repsDropped;
   if (!easy && top <= 0) return null; // „zostań przy 0 kg” przy masie ciała nic nie mówi
-  return easy ? { up: true, kg: top + step, why: 'easy' } : { up: false, kg: top, why: 'hard' };
+  return easy ? { up: true, kg: g.up(top), why: 'easy' } : { up: false, kg: top, why: 'hard' };
 }
 
 // planowany RIR w bieżącym tygodniu cyklu (profiles.rir_plan: { start: poniedziałek 1. tygodnia, weeks: [...] })
@@ -488,7 +506,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       r,
       rpe: h.rpe === '' || h.rpe == null ? null : Number(h.rpe),
       bwKg: isBodyweight(it.exercise) ? Number(me.bodyWeight) || 0 : 0,
-      step: weightStep(it.exercise, me.plateStep),
+      step: weightStep(it.exercise),
+      micro: Number(me.plateStep) === 1 && usesPlates(it.exercise),
       range: rangeOf(it),
       rt,
       inPlan,

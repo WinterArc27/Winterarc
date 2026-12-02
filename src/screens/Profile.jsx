@@ -135,7 +135,7 @@ export default function Profile({ me, profile, onSaved }) {
     setSuggest(profile.suggest_weight !== false);
     setTipMode(profile.tip_mode || 'sets');
     setDefRange(profile.default_range || '6-12');
-    setPlate(Number(profile.plate_step) || 2.5);
+    setPlate(Number(profile.plate_step) === 1 ? 1 : 2.5);
     setRirPlanOn(profile.rir_plan_on === true);
     setPlateau(profile.plateau_alert !== false);
     setCardioGoal(profile.cardio_goal_min ? String(profile.cardio_goal_min) : '');
@@ -388,19 +388,18 @@ export default function Profile({ me, profile, onSaved }) {
                   </span>
                 </div>
                 <div style={{ marginTop: 10 }}>
-                  {tr('Najmniejszy skok ciężaru na sztandze')}
+                  {tr('Talerzyki na sztangę')}
                   <div className="tabs" style={{ marginTop: 6, flexWrap: 'wrap' }}>
                     {[
-                      [2.5, '2,5 kg (1,25 na stronę)'],
-                      [2, '2 kg (1 na stronę)'],
-                      [1, '1 kg (0,5 na stronę)'],
+                      [2.5, 'Standardowe: co 2,5 kg (1,25 na stronę)'],
+                      [1, 'Z małymi talerzykami (para 0,5 kg i para 1 kg)'],
                     ].map(([k, l]) => (
                       <button type="button" key={k} className={`chip ${plate === k ? 'on' : ''}`} onClick={() => setPlate(k)}>
                         {tr(l)}
                       </button>
                     ))}
                   </div>
-                  <span className="mute small">{tr('Domyślnie 2,5 kg. Jeśli masz małe talerzyki, wybierz mniejszy skok, a podpowiedź będzie dobierać ciężar dokładniej. Dotyczy sztangi i dodatkowego ciężaru przy ćwiczeniach z masą ciała.')}</span>
+                  <span className="mute small">{tr('Domyślnie podpowiedź skacze co 2,5 kg. Z małymi talerzykami (jedna para 0,5 kg i jedna para 1 kg) może dołożyć także 1, 2 albo 3 kg, więc dobiera ciężar dokładniej. Dotyczy sztangi i dodatkowego ciężaru przy ćwiczeniach z masą ciała.')}</span>
                 </div>
                 <div style={{ marginTop: 10 }}>
                   <div className="row between">

@@ -527,9 +527,6 @@ function MuscleView({ me, g, workouts, uid, person, bwFn, bwNow, now, then, cut,
 
 // ekran ćwiczenia: wykres najlepszego szac. maksa z każdego treningu (suwak 0–12 mies., 0 = cała historia)
 // i historia serii od najnowszego treningu
-// krótkie nazwy poziomów do wąskiej tabeli progów
-const SHORT_LVL = ['Nowicjusz', 'Średniozaaw.', 'Zaawansowany', 'Pro', 'Bóg'];
-
 function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose }) {
   const { t } = useI18n();
   const [months, setMonths] = useState(3);
@@ -574,9 +571,7 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose }) {
   const youLvl = Math.min(4, Math.max(0, x.level));
   const youRow = (
     <div className="lvl-th you" style={{ '--lc': LEVELS[youLvl].color }}>
-      <span className="lvl-th-name">
-        {t('Ty')} · <span style={{ color: LEVELS[youLvl].color }}>{t(SHORT_LVL[youLvl])}</span>
-      </span>
+      <span className="lvl-th-name">{t('Ty')}</span>
       <span>{fmt(x.ratio / sf, 2)}×</span>
       <span>{fmt(nowMax, 1)} kg</span>
       <span>{on8(nowMax)}</span>
@@ -624,7 +619,7 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose }) {
                   <Fragment key={i}>
                     {i === (nextI < 0 ? th.length : nextI) && youRow}
                     <div className={`lvl-th ${done ? 'done' : ''}`} style={{ '--lc': LEVELS[i + 1].color }}>
-                      <span className="lvl-th-name" style={{ color: LEVELS[i + 1].color }}>{t(SHORT_LVL[i + 1])}</span>
+                      <span className="lvl-th-name" style={{ color: LEVELS[i + 1].color }}>{t(LEVELS[i + 1].name)}</span>
                       <span>{fmt(r / sf, 2)}×</span>
                       <span>{fmt(kg, 1)} kg</span>
                       <span>{on8(kg)}</span>

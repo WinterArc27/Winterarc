@@ -445,4 +445,12 @@ export const EN2 = {
   "Partie z wyższym poziomem od pierwszego wyniku: {n}": "Muscles up a level since first score: {n}",
   "Żadna partia nie zmieniła poziomu od pierwszego wyniku.": "No muscle changed level since first score.",
   "Start = pierwszy zapisany wynik każdej partii.": "Start = first recorded score of each muscle.",
+  "Progi poziomów": "Level thresholds",
+  "Poziom": "Level",
+  "× masy ciała": "× body weight",
+  "szac. max": "est. max",
+  "masa ciała": "body weight",
+  "Do poziomu {lvl} brakuje {n} kg szacowanego maksa (teraz {v} kg).": "{n} kg of estimated max to {lvl} (now {v} kg).",
+  "Najwyższy poziom w tym ćwiczeniu.": "Top level in this exercise.",
+  "Dla masy ciała {bw} kg.": "For body weight {bw} kg.",
 };

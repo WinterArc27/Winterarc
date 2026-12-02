@@ -3713,3 +3713,27 @@ button.link {
   width: 100%;
   box-sizing: border-box;
 }
+
+.lvl-th {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1.3fr;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.lvl-th:last-of-type {
+  border-bottom: 0;
+}
+.lvl-th-head {
+  padding-top: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+.lvl-th.next {
+  background: var(--fill);
+  border-radius: 8px;
+  padding-left: 6px;
+  padding-right: 6px;
+}

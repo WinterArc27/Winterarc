@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LEVELS, BANDS, groupLevels, overallLevel, progressScore, levelOfScore } from './levels';
 import { exThresholds } from './standards';
-import { fmt, fmtDate, fmtDateLong, e1rm, setLoad, effortText, effortName } from './lib';
+import { fmt, fmtDate, fmtDateLong, e1rm, setLoad, effortText, effortName, sexFactor, isBodyweight } from './lib';
 import Figure, { GROUPS } from './Figure';
 import WorkoutView from './screens/WorkoutView';
 import Info from './Info';
@@ -520,14 +520,14 @@ function MuscleView({ me, g, workouts, uid, person, bwFn, bwNow, now, then, cut,
           <LineChart pts={hist} label={t('Historia wyniku')} />
         </div>
       </div>
-      {ex && <ExerciseView me={me} x={ex} workouts={workouts} uid={uid} bwFn={bwFn} onClose={() => setEx(null)} />}
+      {ex && <ExerciseView me={me} x={ex} g={g} sex={person?.sex} bwNow={bwNow} workouts={workouts} uid={uid} bwFn={bwFn} onClose={() => setEx(null)} />}
     </div>
   );
 }
 
 // ekran ćwiczenia: wykres najlepszego szac. maksa z każdego treningu (suwak 0–12 mies., 0 = cała historia)
 // i historia serii od najnowszego treningu
-function ExerciseView({ me, x, workouts, uid, bwFn, onClose }) {
+function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose }) {
   const { t } = useI18n();
   const [months, setMonths] = useState(3);
   const [openW, setOpenW] = useState(null); // trening z historii otwarty jak na Start
@@ -555,6 +555,11 @@ function ExerciseView({ me, x, workouts, uid, bwFn, onClose }) {
     .reverse()
     .map((s2) => ({ tm: s2.tm, v: Math.round(s2.best * 10) / 10 }));
   const kgOf = (st, we) => Number(st.weight_kg) || 0;
+  // progi kolejnych poziomów: × masy ciała i w kg szacowanego maksa przy obecnej masie ciała
+  const th = exThresholds(x.name, g);
+  const sf = sexFactor(sex, x.name, g);
+  const bodyW = sessions.length && isBodyweight(sessions[0].we.exercises);
+  const nextI = th ? th.findIndex((r) => x.ratio < r) : -1;
 
   return (
     <div className="modal sv mv" role="dialog" aria-modal="true">
@@ -576,6 +581,42 @@ function ExerciseView({ me, x, workouts, uid, bwFn, onClose }) {
           <LineChart pts={pts} label={t('Progres')} />
           <MonthSlider value={months} onChange={setMonths} label={t('Okres')} />
         </div>
+        {th && bwNow > 0 && (
+          <>
+            <div className="section-title">{t('Progi poziomów')}</div>
+            <div className="card">
+              <div className="lvl-th lvl-th-head mute small">
+                <span>{t('Poziom')}</span>
+                <span>{t('× masy ciała')}</span>
+                <span>{t('szac. max')}</span>
+              </div>
+              {th.map((r, i) => {
+                const kg = (r * bwNow) / sf;
+                const done = x.ratio >= r;
+                return (
+                  <div className={`lvl-th ${i === nextI ? 'next' : ''}`} key={i}>
+                    <span style={{ color: LEVELS[i + 1].color, fontWeight: 700 }}>
+                      {done ? '✓ ' : ''}
+                      {t(LEVELS[i + 1].name)}
+                    </span>
+                    <span>{fmt(r / sf, 2)}×</span>
+                    <span>
+                      {fmt(kg, 1)} kg
+                      {bodyW && <span className="mute small"> ({kg > bwNow ? `+${fmt(kg - bwNow, 1)} kg × 1` : t('masa ciała')})</span>}
+                    </span>
+                  </div>
+                );
+              })}
+              <p className="mute small" style={{ margin: '8px 0 0' }}>
+                {nextI >= 0
+                  ? t('Do poziomu {lvl} brakuje {n} kg szacowanego maksa (teraz {v} kg).', { lvl: t(LEVELS[nextI + 1].name), n: fmt(Math.max(0.1, (th[nextI] * bwNow) / sf - (x.ratio * bwNow) / sf), 1), v: fmt((x.ratio * bwNow) / sf, 1) })
+                  : t('Najwyższy poziom w tym ćwiczeniu.')}
+                {' '}
+                {t('Dla masy ciała {bw} kg.', { bw: fmt(bwNow, 1) })}
+              </p>
+            </div>
+          </>
+        )}
         <div className="section-title">{t('Historia')}</div>
         {sessions.map((s2) => (
           <button className="card ex-hist" key={s2.id} onClick={() => me && setOpenW(s2.wid)}>

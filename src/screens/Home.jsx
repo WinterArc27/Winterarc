@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
-import { fmt, fmtDateLong , setKg } from '../lib';
+import { fmt, fmtDateLong , setKg, volKg } from '../lib';
 import Recovery from './Recovery';
 import { confirmDialog } from '../Confirm';
 import WorkoutView from './WorkoutView';
@@ -150,7 +150,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onPro
         for (const we of w.workout_exercises || []) {
           for (const s of we.sets || []) {
             if (!s.is_warmup) {
-              volume += setKg(s, we) * s.reps;
+              volume += volKg(s, we) * s.reps;
               sets += 1;
             }
           }

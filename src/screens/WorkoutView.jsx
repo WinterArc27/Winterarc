@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
-import { cardioText, cardioSum, cardioRecords, e1rm, fmt, rpeLabel, setLoad, tagRatio, effKg, getLocale, setKg } from '../lib';
+import { cardioText, cardioSum, cardioRecords, e1rm, fmt, rpeLabel, setLoad, tagRatio, effKg, getLocale, setKg, volKg } from '../lib';
 import { useI18n, exLabel } from '../i18n';
 import { LEVELS, groupLevels, overallLevel } from '../levels';
 import { weightAt } from '../BodyMap';
@@ -81,7 +81,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
     for (const we of items)
       for (const s of we.sets || []) {
         if (s.is_warmup) continue;
-        volume += setKg(s, we) * s.reps;
+        volume += volKg(s, we) * s.reps;
         reps += s.reps;
         sets += 1;
       }

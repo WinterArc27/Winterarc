@@ -368,4 +368,8 @@ export const EN2 = {
   "Jak działa podpowiedź": "How the tip works",
   "Szare liczby w polach to cel na dziś: ostatnio +1 powtórzenie, najsilniejsza seria na górze. Ptaszek przepisuje cel do serii, wpisanie liczby go zastępuje. Zegar przy ćwiczeniu pokazuje wartości z poprzedniego treningu.": "Grey numbers are today’s target: last time +1 rep, strongest set first. The tick copies the target into the set; typing replaces it. The clock shows values from your last workout.",
   "Rozumiem": "Got it",
+  "Kto zareagował": "Who reacted",
+  "Kto?": "Who?",
+  "Reakcje": "Reactions",
+  "Wszystkie": "All",
 };

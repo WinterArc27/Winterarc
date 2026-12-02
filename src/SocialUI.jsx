@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Lightbox from './Lightbox';
+import { supabase } from './supabase';
+import { createPortal } from 'react-dom';
 import { fmt, fmtDateLong, fmtDateTime, rpeLabel, getLocale , cardioText } from './lib';
 import Avatar from './Avatar';
 import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleReaction, dayKey, weekStreak, addDays, fetchComments, addComment, deleteComment, photoUrls, uploadPhoto } from './socialData';
@@ -11,7 +13,16 @@ import { useI18n } from './i18n';
 export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
+  const [who, setWho] = useState(null); // lista „kto zareagował” (jak w Messengerze)
+  const [whoTab, setWhoTab] = useState('all');
   const here = reactions.filter((r) => r.workout_id === workoutId && (r.workout_exercise_id || null) === weId);
+
+  async function openWho() {
+    const ids = [...new Set(here.map((x) => x.user_id))];
+    const { data } = await supabase.from('profiles').select('id,name,avatar_url').in('id', ids);
+    setWhoTab('all');
+    setWho(Object.fromEntries((data || []).map((p) => [p.id, p])));
+  }
 
   async function toggle(kind) {
     if (busy) return;
@@ -38,6 +49,42 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
           </button>
         );
       })}
+      {here.length > 0 && (
+        <button className="react-who" onClick={openWho} aria-label={t('Kto zareagował')}>
+          {t('Kto?')}
+        </button>
+      )}
+      {who && createPortal(
+        <div className="modal react-sheet" role="dialog" aria-modal="true" onClick={() => setWho(null)}>
+          <div className="react-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="row between" style={{ marginBottom: 8 }}>
+              <b>{t('Reakcje')}</b>
+              <button className="btn small" onClick={() => setWho(null)}>
+                {t('Zamknij')}
+              </button>
+            </div>
+            <div className="seg">
+              {[['all', `${t('Wszystkie')} ${here.length}`], ...REACTIONS.filter((r) => here.some((x) => x.kind === r.kind)).map((r) => [r.kind, `${r.emoji} ${here.filter((x) => x.kind === r.kind).length}`])].map(([k, l]) => (
+                <button key={k} className={whoTab === k ? 'on' : ''} onClick={() => setWhoTab(k)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+            {here
+              .filter((x) => whoTab === 'all' || x.kind === whoTab)
+              .map((x) => (
+                <div className="react-person" key={x.id || `${x.user_id}${x.kind}`}>
+                  <span className="who">
+                    <Avatar profile={who[x.user_id]} size={32} />
+                    {x.user_id === me.id ? t('Ty') : who[x.user_id]?.name || '?'}
+                  </span>
+                  <span aria-hidden="true">{REACTIONS.find((r) => r.kind === x.kind)?.emoji}</span>
+                </div>
+              ))}
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

@@ -3780,3 +3780,28 @@ button.link {
   overflow-wrap: normal;
   white-space: nowrap;
 }
+
+/* iPhone (skrót na ekranie głównym): aplikacja przypięta do krawędzi ekranu, więc pasek
+   zakładek zawsze stoi na samym dole i nie da się go podciągnąć; przewija się tylko treść.
+   (100dvh przy starcie skrótu bywało za niskie i pasek wisiał nad dołem ekranu.) */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.app {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: auto;
+  width: 100%;
+}
+.content {
+  min-height: 0;
+}
+.nav {
+  flex: none;
+}

@@ -384,4 +384,6 @@ export const EN2 = {
   "Obowiązuje we wszystkich ćwiczeniach, chyba że w planie wpiszesz przy ćwiczeniu inny zakres. Gdy ostatnio dojdziesz do górnej granicy, podpowiedź da większy ciężar na dolną granicę.": "Applies to all exercises unless you set a different range for an exercise in the plan. When you reach the top of the range, the tip suggests a heavier weight at the bottom of the range.",
   "Przypisz treningi do dni tygodnia, a tutaj zobaczysz, co masz zaplanowane na dziś.": "Assign workouts to weekdays and you will see what is planned for today here.",
   "Objętość kobiet jest mnożona przez współczynnik zależny od partii mięśni, żeby ranking był uczciwy.": "Women’s volume is multiplied by a factor depending on the muscle group, so the ranking is fair.",
+  "Ćwiczenia na tę partię, od najmocniejszego": "Exercises for this group, strongest first",
+  "nie liczy się (wolny ciężar ma pierwszeństwo)": "does not count (free weights take priority)",
 };

@@ -30,7 +30,7 @@ function levelOf(ratio, t) {
 // była porównana z wagą z przeszłości.
 export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity, to = Infinity) {
   const bwAt = typeof bodyWeight === 'function' ? bodyWeight : () => bodyWeight;
-  const out = Object.fromEntries(MUSCLES.map((g) => [g, { g, score: -1, ratio: 0, t: null, best: null, level: -1, next: 0 }]));
+  const out = Object.fromEntries(MUSCLES.map((g) => [g, { g, score: -1, ratio: 0, t: null, best: null, level: -1, next: 0, exs: {} }]));
   if (!bodyWeight) return out;
   // Priorytet wolnego ciężaru (decyzja właściciela): seria na wyciągu/maszynie liczy się tylko wtedy,
   // gdy w ciągu 2 tygodni (przed albo po) osoba nie zrobiła w tej partii żadnej serii na wolnym ciężarze.
@@ -59,11 +59,17 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
     }
   }
   for (const x of sets) {
-    if (x.machine && freeAt[x.g].some((tf) => Math.abs(tf - x.t) < TWO_WEEKS)) continue;
+    const skipped = x.machine && freeAt[x.g].some((tf) => Math.abs(tf - x.t) < TWO_WEEKS);
     const ratio = (x.raw * sexFactor(sex, x.ex?.name, x.g)) / x.bw;
     // ćwiczenia porównujemy wynikiem 0–100 względem ich własnych progów
     const { lvl, next } = levelOf(ratio, x.th);
     const score = groupScore(lvl, next);
+    // lista ćwiczeń partii (najlepszy wynik każdego), także tych, które nie liczą się do poziomu
+    const key = x.ex?.name;
+    const prev = out[x.g].exs[key];
+    if (!prev || score > prev.score) out[x.g].exs[key] = { name: key, name_en: x.ex?.name_en, e1rm: x.raw, ratio, score, level: lvl, counted: (prev?.counted || false) || !skipped };
+    else if (!skipped) prev.counted = true;
+    if (skipped) continue;
     if (score > out[x.g].score) out[x.g] = { ...out[x.g], score, ratio, t: x.th, level: lvl, next, best: { name: x.ex?.name, name_en: x.ex?.name_en, e1rm: x.raw, date: x.date } };
   }
   for (const g of MUSCLES) {

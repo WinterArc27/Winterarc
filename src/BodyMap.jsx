@@ -229,6 +229,30 @@ export default function BodyMap({ workouts, uid, person, weights, isMe, startCom
               <i style={{ width: `${Math.round(p.next * 100)}%`, background: LEVELS[p.level].color }} />
             </div>
           )}
+          {Object.keys(p.exs || {}).length > 0 && (
+            <div className="bm-exs">
+              <div className="mute small" style={{ margin: '10px 0 4px' }}>
+                {t('Ćwiczenia na tę partię, od najmocniejszego')}
+              </div>
+              {Object.values(p.exs)
+                .sort((a, b) => b.score - a.score)
+                .map((x) => (
+                  <div className="bm-ex" key={x.name}>
+                    <span style={{ minWidth: 0 }}>
+                      <b>{exLabel(x)}</b>
+                      <span className="mute small">
+                        {' '}
+                        · {t('szac. max {v} kg', { v: fmt(x.e1rm, 1) })} · {fmt(x.ratio, 2)}×
+                        {!x.counted && ` · ${t('nie liczy się (wolny ciężar ma pierwszeństwo)')}`}
+                      </span>
+                    </span>
+                    <span className="bm-ex-score" style={{ background: LEVELS[x.level].color, color: LEVELS[x.level].ink }}>
+                      {Math.min(100, Math.floor(x.score))}
+                    </span>
+                  </div>
+                ))}
+            </div>
+          )}
         </div>
       ) : (
         <p className="mute small center-text" style={{ margin: '6px 0 0' }}>

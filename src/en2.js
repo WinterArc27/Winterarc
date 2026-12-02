@@ -386,4 +386,9 @@ export const EN2 = {
   "Objętość kobiet jest mnożona przez współczynnik zależny od partii mięśni, żeby ranking był uczciwy.": "Women’s volume is multiplied by a factor depending on the muscle group, so the ranking is fair.",
   "Ćwiczenia na tę partię, od najmocniejszego": "Exercises for this group, strongest first",
   "nie liczy się (wolny ciężar ma pierwszeństwo)": "does not count (free weights take priority)",
+  "Najmniejszy skok ciężaru na sztandze": "Smallest barbell weight step",
+  "2,5 kg (1,25 na stronę)": "2.5 kg (1.25 per side)",
+  "2 kg (1 na stronę)": "2 kg (1 per side)",
+  "1 kg (0,5 na stronę)": "1 kg (0.5 per side)",
+  "Domyślnie 2,5 kg. Jeśli masz małe talerzyki, wybierz mniejszy skok, a podpowiedź będzie dobierać ciężar dokładniej. Dotyczy sztangi i dodatkowego ciężaru przy ćwiczeniach z masą ciała.": "Default 2.5 kg. If you have small plates, pick a smaller step and the tip will choose weights more precisely. Applies to the barbell and added weight in bodyweight exercises.",
 };

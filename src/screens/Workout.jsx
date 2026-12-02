@@ -76,13 +76,13 @@ const CheckIcon = () => (
 // Wszystkie serie na nim z RPE 8 lub mniej → „Spróbuj” ciężar + skok; inaczej (RPE powyżej 8, brak RPE = 10,
 // albo powtórzenia spadły o 2+ w kolejnych seriach) → „Zostań przy”.
 const LEGS = ['Czworogłowe', 'Dwugłowe uda', 'Pośladki', 'Łydki'];
-function weightStep(ex) {
+// skok ciężaru; plate = najmniejszy skok na sztandze z ustawień (profiles.plate_step: 2,5 / 2 / 1 kg łącznie)
+function weightStep(ex, plate = 2.5) {
   if (ex.equipment === 'hantle') return 2;
   if (ex.equipment === 'wyciąg') return 2.5;
   if (ex.equipment === 'maszyna') return 5;
-  if (ex.equipment === 'masa ciała') return 2.5;
-  // sztanga: nogi i martwy ciąg większy skok
-  return LEGS.includes(ex.muscle_group) || /martwy/i.test(ex.name || '') ? 5 : 2.5;
+  // sztanga i dodatek przy ćwiczeniach z masą ciała: talerzyki
+  return Number(plate) || 2.5;
 }
 // Jedna seria „ostatnio +1 powtórzenie” dopasowana do planowanego RIR (rt) i zakresu powtórzeń.
 // w = wpisany ciężar (przy masie ciała: dodatek), bwKg = masa ciała (tylko ćwiczenia z masą ciała, inaczej 0).
@@ -128,7 +128,7 @@ function weightTip(lastSets, ex, opt = {}) {
   const bw = ex.equipment === 'masa ciała';
   if (top <= 0 && !bw) return null;
   const atTop = work.filter((s) => (Number(s.weight_kg) || 0) === top);
-  const step = weightStep(ex);
+  const step = weightStep(ex, opt.plate);
   const weakest = atTop.reduce((m, s) => (Number(s.reps) < Number(m.reps) ? s : m), atTop[0]);
   const repsMin = Number(weakest.reps);
   const range = opt.range && Number(opt.range.max) > 0 ? { min: Number(opt.range.min) || Number(opt.range.max), max: Number(opt.range.max) } : null;
@@ -438,7 +438,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       reps: Number(l.hint?.reps) || 0,
       rpe: l.hint?.rpe === '' || l.hint?.rpe == null ? null : Number(l.hint.rpe),
     }));
-    return weightTip(sets, it.exercise, { range: rangeOf(it), rir: weekRir, inPlan, bodyWeight: me.bodyWeight });
+    return weightTip(sets, it.exercise, { range: rangeOf(it), rir: weekRir, inPlan, bodyWeight: me.bodyWeight, plate: me.plateStep });
   };
 
   // Tryb „cała seria” (domyślny, profiles.tip_mode = 'sets'): podpowiedź każdej serii = ostatni raz +1 powtórzenie
@@ -488,7 +488,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       r,
       rpe: h.rpe === '' || h.rpe == null ? null : Number(h.rpe),
       bwKg: isBodyweight(it.exercise) ? Number(me.bodyWeight) || 0 : 0,
-      step: weightStep(it.exercise),
+      step: weightStep(it.exercise, me.plateStep),
       range: rangeOf(it),
       rt,
       inPlan,

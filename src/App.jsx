@@ -202,6 +202,7 @@ export default function App() {
     suggest: profile?.suggest_weight !== false,
     tipMode: profile?.tip_mode || 'sets',
     bodyWeight: profile?.body_weight_kg || null,
+    plateStep: Number(profile?.plate_step) || 2.5,
     defaultRange: profile?.default_range || '6-12',
     rirPlanOn: profile?.rir_plan_on === true,
     rirPlan: profile?.rir_plan || null,

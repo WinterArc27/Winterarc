@@ -1102,7 +1102,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 ))}
               </div>
               <Info short={t('Domyślnie 1:1 (jedna linka).')}>
-                {t('Układ N:1 mówi, ile razy linka przechodzi przez bloczki. W polu kg zawsze wpisujesz ciężar ze stosu, a na uchwycie jest idealnie N razy mniej: przy 20 kg na stosie 1:1 = 20 kgf, 2:1 = 10 kgf, 3:1 = 6,67 kgf, 4:1 = 5 kgf (bez strat na tarciu). Aplikacja dzieli przez ten układ tylko ciężar tego ćwiczenia, do rekordów, wykresów, objętości i poziomu zaawansowania.')}
+                {t('Układ N:1 mówi, ile razy linka przechodzi przez bloczki. W polu kg zawsze wpisujesz ciężar ze stosu, a na uchwycie czujesz N razy mniej: przy 20 kg na stosie 1:1 = 20 kg, 2:1 = 10 kg, 3:1 ≈ 6,7 kg, 4:1 = 5 kg (bez uwzględnienia tarcia). Do rekordów, wykresów, objętości i poziomu aplikacja liczy ten mniejszy ciężar.')}
               </Info>
             </div>
           </div>

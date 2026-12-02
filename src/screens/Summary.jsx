@@ -158,7 +158,7 @@ export default function Summary({ me, workoutId, onClose }) {
 
       <div className="section-title">{t('Wynik')}</div>
       <Info short={t('Zmiana wyniku 0–100 w każdym ćwiczeniu')} style={{ marginBottom: 10 }}>
-        {t('Duża liczba = o ile wynik 0–100 tego ćwiczenia zmienił się względem najlepszego z poprzedniego tygodnia (albo ostatniego razu). Mała liczba = wynik dzisiaj. Wynik 0–100 to siła względem twojej wagi: 50 = średniozaawansowany, 70 = zaawansowany, 90 = pro. Zielone = progres, czerwone = regres.')}
+        {t('Duża liczba pokazuje, o ile zmienił się wynik 0–100 tego ćwiczenia względem najlepszego z poprzedniego tygodnia (albo ostatniego razu). Mała liczba to dzisiejszy wynik. Wynik 0–100 to siła względem masy ciała: 50 = średniozaawansowany, 70 = zaawansowany, 90 = pro. Zielony kafelek oznacza progres, czerwony regres.')}
       </Info>
       {view.rows.map((r) =>
         r.cardio ? (

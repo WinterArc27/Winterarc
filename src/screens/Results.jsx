@@ -240,7 +240,7 @@ function Ranking({ sess, workouts, profiles, me }) {
         </Info>
       ) : (
       <Info short={t('Trójbój ÷ masa ciała')} style={{ marginBottom: 10 }}>
-        {t('Suma szacowanych maksów z wyciskania leżąc, przysiadu i martwego ciągu, podzielona przez masę ciała. Max uwzględnia zapas powtórzeń (RIR, czyli 10 − RPE): liczy się jak zrobione powtórzenia, tak samo dla osób wpisujących RPE i RIR. Wyniki kobiet są mnożone (wyciskanie ×1,85, przysiad ×1,5, martwy ×1,48), bo przy tej samej masie ciała trudniej im zbudować siłę, zwłaszcza w górnych partiach. Strzałka porównuje z wynikiem sprzed 30 dni.')}
+        {t('Suma szacowanych maksów z wyciskania leżąc, przysiadu i martwego ciągu, podzielona przez masę ciała. Max uwzględnia zapas powtórzeń (RIR), więc wynik jest taki sam niezależnie od tego, czy wpisujesz RPE, czy RIR. Wyniki kobiet są mnożone (wyciskanie ×1,85, przysiad ×1,5, martwy ×1,48), bo przy tej samej masie ciała trudniej im zbudować siłę. Strzałka porównuje z wynikiem sprzed 30 dni.')}
       </Info>
       )}
 
@@ -738,7 +738,7 @@ function WeightLog({ me, weights, reload, onProfileSaved }) {
           {busy ? t('Zapisuję…') : t('Zapisz')}
         </button>
         <p className="mute small" style={{ margin: '8px 0 0' }}>
-          {t('Waga jest widoczna tylko dla Ciebie. Najnowszy wpis służy do rankingu siły.')}
+          {t('Waga jest widoczna tylko dla ciebie. Najnowszy wpis służy do wyliczania poziomu i rankingu.')}
         </p>
       </form>
 

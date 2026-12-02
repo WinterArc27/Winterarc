@@ -279,7 +279,7 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
         <div className="card plan-card empty">
           <b>{t('Twój plan')}</b>
           <p className="mute small" style={{ margin: '4px 0 10px' }}>
-            {t('Przypisz treningi do dni tygodnia, a tutaj zobaczysz, co masz dziś.')}
+            {t('Przypisz treningi do dni tygodnia, a tutaj zobaczysz, co masz zaplanowane na dziś.')}
           </p>
           <button className="btn primary" onClick={() => setEditing(true)}>
             {t('Ustaw plan')}
@@ -730,7 +730,7 @@ function RirPlan({ me, onSaved, t }) {
           </button>
         )}
       </div>
-      <span className="mute small">{t('Kliknij tydzień, żeby zmienić cel albo ustawić go jako bieżący. „3/2” = 3 we wszystkich seriach, 2 w ostatniej. Cykl (do 26 tygodni, ok. 6 mies.) się powtarza; „–” = bez celu.')}</span>
+      <span className="mute small">{t('Kliknij tydzień, żeby zmienić cel albo ustawić go jako bieżący. „3/2” oznacza 3 we wszystkich seriach i 2 w ostatniej, a „–” to tydzień bez celu. Cykl ma do 26 tygodni (ok. 6 miesięcy) i się powtarza.')}</span>
     </div>
   );
 }

@@ -81,8 +81,6 @@ export const EN = {
   'Trwa trening': 'Workout in progress',
   'w sesji': 'in this session',
   'Ostatnie treningi': 'Recent workouts',
-  'Jeszcze nic tu nie ma. Kliknij zielony plus na dole i zacznij pierwszy trening.':
-    'Nothing here yet. Tap the green plus at the bottom to start your first workout.',
   Powtórz: 'Repeat',
   objętość: 'volume',
 
@@ -90,16 +88,10 @@ export const EN = {
   'Gotowość do treningu': 'Training readiness',
   Prawie: 'Almost',
   Regeneruje: 'Recovering',
-  'Zapisz pierwszy trening, a pokażę, które partie są już wypoczęte.':
-    'Log your first workout and I will show which muscle groups are rested.',
   'Dziś najlepiej:': 'Best today:',
-  'Wszystkie partie jeszcze regenerują, dziś lżejszy dzień albo odpoczynek.':
-    'All muscle groups are still recovering, so go light today or rest.',
   'bez treningu od {n} dni': 'not trained for {n} days',
   ostatnio: 'last trained',
   'jeszcze ok.': 'still about',
-  'Szacunek z czasu i liczby serii, bez uwzględnienia snu i stresu. Traktuj jako podpowiedź.':
-    'An estimate from time and number of sets, ignoring sleep and stress. Treat it as a hint.',
   dziś: 'today',
   wczoraj: 'yesterday',
   '{n} dni temu': '{n} days ago',
@@ -263,6 +255,4 @@ export const EN = {
   'Imię lub ksywka': 'Name or nickname',
   'Masa ciała (kg), potrzebna do rankingu siły': 'Body weight (kg), needed for the strength ranking',
   'np. 82,5': 'e.g. 82.5',
-  'Twoja waga nie jest nigdzie wyświetlana innym, służy tylko do wyliczenia rankingu.':
-    'Your weight is never shown to others, it is only used to calculate the ranking.',
 };

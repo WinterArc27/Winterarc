@@ -138,7 +138,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onPro
       {list && list.length === 0 && (
         <div className="card">
           <p className="mute" style={{ margin: 0 }}>
-            {t('Jeszcze nic tu nie ma. Kliknij zielony plus na dole i zacznij pierwszy trening.')}
+            {t('Jeszcze nic tu nie ma. Kliknij + na dole ekranu, żeby zacząć pierwszy trening.')}
           </p>
         </div>
       )}

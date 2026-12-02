@@ -72,11 +72,11 @@ export default function CardioProgress({ workouts, uid, goal }) {
         </div>
       ) : null}
       {list.length > 0 && (
-        <Info short={t('Wydolność: metry na jedno uderzenie serca. Rośnie, gdy przy tym samym tętnie idziesz szybciej.')}>
-          {t('Liczone z serii z dystansem, czasem i średnim tętnem: dystans ÷ (minuty × tętno). Porównanie pierwszej i ostatniej sesji z 3 miesięcy. Ten sam trening przy niższym tętnie to lepsza forma.')}
+        <Info short={t('Wydolność: ile metrów pokonujesz na jedno uderzenie serca. Rośnie, gdy przy tym samym tętnie jesteś szybszy.')}>
+          {t('Wydolność = dystans ÷ (minuty × średnie tętno), czyli ile metrów pokonujesz na jedno uderzenie serca. Porównanie pierwszej i ostatniej sesji z 3 miesięcy (liczą się serie z dystansem, czasem i tętnem). Ten sam wysiłek przy niższym tętnie oznacza lepszą formę.')}
         </Info>
       )}
-      {list.length === 0 && goal && <p className="mute small">{t('Wpisuj w cardio dystans i średnie tętno, a pokażę progres wydolności.')}</p>}
+      {list.length === 0 && goal && <p className="mute small">{t('Wpisuj w cardio dystans i średnie tętno, a zobaczysz tu progres wydolności.')}</p>}
       {list.map((x) => {
         const dir = x.pct === null ? '' : x.pct > 0.5 ? 'up' : x.pct < -0.5 ? 'down' : '';
         const lastS = x.rows[x.rows.length - 1];

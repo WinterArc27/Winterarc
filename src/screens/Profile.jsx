@@ -267,7 +267,7 @@ export default function Profile({ me, profile, onSaved }) {
           <input inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder={tr('np. 82,5')} />
         </label>
         <p className="mute small" style={{ marginTop: 0 }}>
-          {tr('Twoja waga nie jest nigdzie wyświetlana innym, służy tylko do wyliczenia rankingu.')}
+          {tr('Waga nie jest pokazywana innym. Służy tylko do wyliczenia poziomu i rankingu.')}
         </p>
         <div className="row" style={{ gap: 10 }}>
           <label className="field" style={{ flex: 1 }}>
@@ -334,7 +334,7 @@ export default function Profile({ me, profile, onSaved }) {
           </div>
         </div>
         <p className="mute small" style={{ marginTop: 0 }}>
-          {tr('RPE: jak ciężka była seria (10 = do upadku). RIR: ile powtórzeń zostało w zapasie (0 = do upadku). Strona przelicza jedno na drugie (RPE = 10 − RIR), więc rankingi liczą się tak samo dla wszystkich.')}
+          {tr('RPE: jak ciężka była seria w skali do 10 (10 = do upadku). RIR: ile powtórzeń zostało w zapasie (0 = do upadku). Aplikacja przelicza jedno na drugie (RPE = 10 − RIR), więc wyniki liczą się tak samo dla wszystkich.')}
         </p>
         <div className="field" style={{ marginBottom: 0 }}>
           {tr('Odliczanie przerwy po odhaczeniu serii')}
@@ -396,7 +396,7 @@ export default function Profile({ me, profile, onSaved }) {
                     onChange={([a2, b2]) => setDefRange(`${a2}-${b2}`)}
                     label={tr('Zakres powtórzeń')}
                   />
-                  <span className="mute small">{tr('Domyślny dla wszystkich ćwiczeń. Ćwiczenie z zakresem wpisanym w planie używa zakresu z planu. Gdy ostatnio doszedłeś do górnej granicy, podpowiedź daje większy ciężar na dolną granicę.')}</span>
+                  <span className="mute small">{tr('Obowiązuje we wszystkich ćwiczeniach, chyba że w planie wpiszesz przy ćwiczeniu inny zakres. Gdy ostatnio dojdziesz do górnej granicy, podpowiedź da większy ciężar na dolną granicę.')}</span>
                 </div>
                 {[
                   ['Planowany RIR w tygodniach', rirPlanOn, setRirPlanOn, 'W oknie planu ustawiasz RIR na kolejne tygodnie cyklu (np. 3, 2, 1, lżejszy). Podpowiedź liczy ciężar pod RIR z bieżącego tygodnia.'],
@@ -541,10 +541,6 @@ export default function Profile({ me, profile, onSaved }) {
           })}
         </>
       )}
-
-      <p className="mute small">
-        {tr('Sen i kroki dojdą w kolejnym etapie. Wskaźnik regeneracji też.')}
-      </p>
 
       <button className="btn danger block" onClick={() => supabase.auth.signOut()}>
         {tr('Wyloguj')}

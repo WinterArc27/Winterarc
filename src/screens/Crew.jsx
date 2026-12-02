@@ -106,7 +106,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
     !(w.user_id === me.id && w.visibility === 'private' && !(w.workout_exercises || []).some((we) => we.shared_to_crew));
   const feed = [...data.workouts].reverse().filter(inFeed).slice(0, 30);
   const profilesById = Object.fromEntries(data.profiles.map((p) => [p.id, p]));
-  if (!feed.length) return <p className="mute">{t('Nikt jeszcze nic nie udostępnił. Pierwszy trening wpada tutaj.')}</p>;
+  if (!feed.length) return <p className="mute">{t('Nikt jeszcze niczego nie udostępnił. Pierwszy udostępniony trening pojawi się tutaj.')}</p>;
 
   return feed.map((w) => {
     const partial = !fullView(w, me.id);
@@ -254,7 +254,7 @@ function Week({ data, me, onPerson }) {
         />
       ))}
       {anyWomen && (
-        <p className="mute small">{t('Objętość kobiet jest liczona z mnożnikiem płci (zależnym od partii), żeby ranking był uczciwy.')}</p>
+        <p className="mute small">{t('Objętość kobiet jest mnożona przez współczynnik zależny od partii mięśni, żeby ranking był uczciwy.')}</p>
       )}
 
       <div className="section-title">{t('Serie tygodni')}</div>
@@ -276,7 +276,7 @@ function CrewCalendar({ data, me, names, onOpen }) {
   return (
     <>
       <Calendar workouts={data.workouts} profiles={data.profiles} me={me} onDay={(d, list) => setDay({ d, list })} />
-      <p className="mute small">{t('Literki to inicjały osób, które trenowały danego dnia. Kliknij dzień, żeby zobaczyć treningi.')}</p>
+      <p className="mute small">{t('Litery to inicjały osób, które trenowały danego dnia. Kliknij dzień, żeby zobaczyć treningi.')}</p>
       {day && <DayList day={day.d} list={day.list} names={names} me={me} onOpen={onOpen} onClose={() => setDay(null)} />}
     </>
   );

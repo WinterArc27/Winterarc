@@ -199,6 +199,7 @@ export default function App() {
     showRest: profile?.show_rest !== false,
     suggest: profile?.suggest_weight !== false,
     tipMode: profile?.tip_mode || 'sets',
+    bodyWeight: profile?.body_weight_kg || null,
     defaultRange: profile?.default_range || '6-12',
     rirPlanOn: profile?.rir_plan_on === true,
     rirPlan: profile?.rir_plan || null,

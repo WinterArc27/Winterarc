@@ -406,9 +406,27 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const [a, b] = String(me.defaultRange || '6-12').split('-').map(Number);
     return b ? { min: a, max: b } : null;
   };
+  // najsilniejsza seria z ostatniego razu (najwyższy szac. max) idzie na górę, reszta po kolei
+  const orderedHints = (it) => {
+    const hs = it.sets.filter((x) => !x.warm).map((x) => x.hint);
+    const bw = isBodyweight(it.exercise) ? Number(me.bodyWeight) || 80 : 0;
+    const e1 = (h) => {
+      const r = Number(h?.reps) || 0;
+      if (!r) return -1;
+      const rir = Math.max(0, 10 - (h.rpe === '' || h.rpe == null ? 10 : Number(h.rpe)));
+      return (parseNum(h.weight === 'null' ? 0 : h.weight) + bw) * (1 + (r + rir) / 30);
+    };
+    let best = 0;
+    hs.forEach((h, k) => {
+      if (e1(h) > e1(hs[best])) best = k;
+    });
+    return best > 0 ? [hs[best], ...hs.filter((_, k) => k !== best)] : hs;
+  };
   const shownHint = (it, j, s) => {
-    const h = s.hint;
-    if (!setsMode || !h || s.warm || !it.exercise || isCardio(it.exercise)) return h;
+    if (!setsMode || !s.hint || s.warm || !it.exercise || isCardio(it.exercise) || it.showLast) return s.hint;
+    const pos = it.sets.slice(0, j).filter((x) => !x.warm).length;
+    const h = orderedHints(it)[pos] || s.hint;
+    if (!h) return s.hint;
     const w = parseNum(h.weight === 'null' ? 0 : h.weight);
     const r = Number(h.reps) || 0;
     if (!r) return h;
@@ -813,8 +831,20 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
               const r = weekRir;
               const one = (x) => (me.effortMode === 'rir' ? x : 10 - x);
               return (
-                <div className="weight-tip">
-                  {t('Podpowiedź: ostatnio +1 powt.')}
+                <div className={`weight-tip with-clock ${it.showLast ? 'last' : ''}`}>
+                  <button
+                    className={`tip-clock ${it.showLast ? 'on' : ''}`}
+                    onClick={() => setItem(i, { showLast: !it.showLast })}
+                    aria-pressed={!!it.showLast}
+                    aria-label={it.showLast ? t('Pokaż podpowiedź') : t('Pokaż ostatni trening')}
+                    title={it.showLast ? t('Pokaż podpowiedź') : t('Pokaż ostatni trening')}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v5l3 2" />
+                    </svg>
+                  </button>
+                  {it.showLast ? t('Podpowiedź: ostatnio +1 powt.') : t('Podpowiedź: +1 powt.')}
                   {rangeOf(it) ? <span className="mute"> · {t('zakres {a}–{b}', { a: rangeOf(it).min, b: rangeOf(it).max })}</span> : null}
                   {r ? <span className="mute"> · {me.effortMode === 'rir' ? 'RIR' : 'RPE'} {r.last !== r.all ? `${one(r.all)}/${one(r.last)}` : one(r.all)} {t('w tym tygodniu')}</span> : null}
                 </div>

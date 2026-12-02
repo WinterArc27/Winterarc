@@ -3188,3 +3188,35 @@ body:has(.modal) .content {
   border: 3px solid var(--lime);
   cursor: pointer;
 }
+
+.weight-tip.with-clock {
+  position: relative;
+  padding-right: 34px;
+}
+.weight-tip.last,
+.weight-tip.last .mute {
+  color: var(--accent-text);
+}
+.tip-clock {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: 0;
+  padding: 4px;
+  display: inline-flex;
+  cursor: pointer;
+}
+.tip-clock svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--mute);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tip-clock.on svg {
+  stroke: var(--accent-text);
+}

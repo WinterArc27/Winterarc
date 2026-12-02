@@ -52,7 +52,6 @@ export default function Profile({ me, profile, onSaved }) {
   const [effortInput, setEffortInput] = useState('select');
   const [showRest, setShowRest] = useState(true); // czy pokazywać odliczanie przerwy w treningu
   const [suggest, setSuggest] = useState(true); // podpowiedź ciężaru na dziś
-  const [suggestRange, setSuggestRange] = useState(false); // zakres powtórzeń z planu
   const [defRange, setDefRange] = useState('6-12'); // domyślny zakres powtórzeń (trening bez planu / bez zakresu)
   const [tipMode, setTipMode] = useState('sets'); // 'sets' = cała seria +1 powt., 'tip' = sam ciężar
   const [rirPlanOn, setRirPlanOn] = useState(false); // planowany RIR na tygodnie
@@ -131,7 +130,6 @@ export default function Profile({ me, profile, onSaved }) {
     setEffortInput(profile.effort_input || 'select');
     setShowRest(profile.show_rest !== false);
     setSuggest(profile.suggest_weight !== false);
-    setSuggestRange(profile.suggest_range === true);
     setTipMode(profile.tip_mode || 'sets');
     setDefRange(profile.default_range || '6-12');
     setRirPlanOn(profile.rir_plan_on === true);
@@ -150,7 +148,6 @@ export default function Profile({ me, profile, onSaved }) {
       effort_input: effortInput,
       show_rest: showRest,
       suggest_weight: suggest,
-      suggest_range: suggestRange,
       tip_mode: tipMode,
       default_range: defRange,
       rir_plan_on: rirPlanOn,
@@ -178,7 +175,7 @@ export default function Profile({ me, profile, onSaved }) {
     const t = setTimeout(() => save(patch), 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, weight, height, born, cardioGoal, mode, sex, effortInput, showRest, suggest, suggestRange, tipMode, defRange, rirPlanOn, plateau, theme, accent]);
+  }, [name, weight, height, born, cardioGoal, mode, sex, effortInput, showRest, suggest, tipMode, defRange, rirPlanOn, plateau, theme, accent]);
 
   async function save(patch) {
     setMsg('');
@@ -382,21 +379,21 @@ export default function Profile({ me, profile, onSaved }) {
                     {tr(tipMode === 'sets' ? 'W każdej serii podpowiedź ciężaru i powtórzeń: ostatnio +1 powtórzenie, z uwzględnieniem planowanego RIR i zakresu powtórzeń.' : 'Jedna linijka nad seriami: „Spróbuj X kg” albo „Zostań przy X kg”.')}
                   </span>
                 </div>
-                {tipMode === 'sets' && (
-                  <div style={{ marginTop: 10 }}>
-                    {tr('Domyślny zakres powtórzeń')}
-                    <div className="tabs" style={{ marginTop: 6, flexWrap: 'wrap' }}>
-                      {['3-5', '6-8', '6-12', '8-12', '12-15'].map((k) => (
-                        <button type="button" key={k} className={`chip ${defRange === k ? 'on' : ''}`} onClick={() => setDefRange(k)}>
-                          {k.replace('-', '–')}
-                        </button>
-                      ))}
-                    </div>
-                    <span className="mute small">{tr('Dla treningów bez planu i ćwiczeń bez wpisanego zakresu w planie. Zakres wpisany w planie ma pierwszeństwo.')}</span>
+                <div style={{ marginTop: 10 }}>
+                  <div className="row between">
+                    <span>{tr('Zakres powtórzeń')}</span>
+                    <b>{defRange.replace('-', '–')}</b>
                   </div>
-                )}
+                  <RangeSlider
+                    min={1}
+                    max={30}
+                    value={defRange.split('-').map(Number)}
+                    onChange={([a2, b2]) => setDefRange(`${a2}-${b2}`)}
+                    label={tr('Zakres powtórzeń')}
+                  />
+                  <span className="mute small">{tr('Domyślny dla wszystkich ćwiczeń. Ćwiczenie z zakresem wpisanym w planie używa zakresu z planu. Gdy ostatnio doszedłeś do górnej granicy, podpowiedź daje większy ciężar na dolną granicę.')}</span>
+                </div>
                 {[
-                  ['Zakres powtórzeń z planu', suggestRange, setSuggestRange, 'W planie wpisujesz zakres (np. 8–12). Gdy ostatnio na najcięższym ciężarze doszedłeś do górnej granicy albo wyżej, podpowiedź liczy większy ciężar na dolną granicę.'],
                   ['Planowany RIR w tygodniach', rirPlanOn, setRirPlanOn, 'W oknie planu ustawiasz RIR na kolejne tygodnie cyklu (np. 3, 2, 1, lżejszy). Podpowiedź liczy ciężar pod RIR z bieżącego tygodnia.'],
                 ].map(([l2, v2, set2, h2]) => (
                   <div key={l2} style={{ marginTop: 10 }}>
@@ -542,5 +539,17 @@ export default function Profile({ me, profile, onSaved }) {
         {tr('Wyloguj')}
       </button>
     </>
+  );
+}
+
+// suwak z dwiema gałkami (dolna i górna granica)
+function RangeSlider({ min, max, value, onChange, label }) {
+  const [a, b] = value;
+  const pct = (v) => ((v - min) / (max - min)) * 100;
+  return (
+    <div className="dual-range" style={{ '--a': `${pct(a)}%`, '--b': `${pct(b)}%` }}>
+      <input type="range" min={min} max={max} value={a} aria-label={`${label}: od`} onChange={(e) => onChange([Math.min(Number(e.target.value), b - 1), b])} />
+      <input type="range" min={min} max={max} value={b} aria-label={`${label}: do`} onChange={(e) => onChange([a, Math.max(Number(e.target.value), a + 1)])} />
+    </div>
   );
 }

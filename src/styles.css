@@ -3129,3 +3129,62 @@ body:has(.modal) .content {
   padding-left: 12px;
   border-left: 2px solid var(--line);
 }
+
+.dual-range {
+  position: relative;
+  height: 36px;
+  margin: 4px 0;
+}
+.dual-range::before,
+.dual-range::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  height: 4px;
+  border-radius: 2px;
+}
+.dual-range::before {
+  left: 0;
+  right: 0;
+  background: var(--fill-2);
+}
+.dual-range::after {
+  left: var(--a);
+  right: calc(100% - var(--b));
+  background: var(--lime);
+}
+.dual-range input[type='range'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  background: none;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+  z-index: 1;
+}
+.dual-range input[type='range']::-webkit-slider-runnable-track {
+  background: none;
+  border: 0;
+}
+.dual-range input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  pointer-events: auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 3px solid var(--lime);
+  margin-top: 5px;
+  cursor: pointer;
+}
+.dual-range input[type='range']::-moz-range-thumb {
+  pointer-events: auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 3px solid var(--lime);
+  cursor: pointer;
+}

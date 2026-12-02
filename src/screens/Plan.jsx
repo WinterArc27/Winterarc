@@ -520,7 +520,7 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
                   </button>
                 </span>
               </div>
-              {me.suggest && me.suggestRange && (
+              {me.suggest && (
                 <div className="pe-range">
                   <span className="mute small">{t('Zakres powtórzeń')}</span>
                   <input

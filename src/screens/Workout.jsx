@@ -392,7 +392,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       reps: Number(l.hint?.reps) || 0,
       rpe: l.hint?.rpe === '' || l.hint?.rpe == null ? null : Number(l.hint.rpe),
     }));
-    return weightTip(sets, it.exercise, { range: me.suggestRange ? it.range : null, rir: weekRir });
+    return weightTip(sets, it.exercise, { range: rangeOf(it), rir: weekRir });
   };
 
   // Tryb „cała seria” (domyślny, profiles.tip_mode = 'sets'): podpowiedź każdej serii = ostatni raz +1 powtórzenie
@@ -400,9 +400,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   // drugi RIR). Zakres z planu: powyżej górnej granicy → większy ciężar na dolną granicę (Epley), poniżej dolnej →
   // mniejszy ciężar na dolną granicę. Rozgrzewka i cardio bez zmian.
   const setsMode = me.suggest && me.tipMode !== 'tip';
-  // zakres: z planu (gdy wpisany i włączony), inaczej domyślny z ustawień (profiles.default_range, np. '6-12')
+  // zakres: z planu (gdy wpisany przy ćwiczeniu), inaczej domyślny z ustawień (profiles.default_range, np. '6-12')
   const rangeOf = (it) => {
-    if (me.suggestRange && it.range?.max) return it.range;
+    if (it.range?.max) return it.range;
     const [a, b] = String(me.defaultRange || '6-12').split('-').map(Number);
     return b ? { min: a, max: b } : null;
   };

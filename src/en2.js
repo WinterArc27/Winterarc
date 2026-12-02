@@ -338,4 +338,5 @@ export const EN2 = {
   "Podpowiada na podstawie ostatniego razu. Podpowiedź jest przygaszona w pustych polach; ptaszek ją przepisuje, wpisanie zastępuje.": "Based on last time. The tip is greyed out in empty fields; the tick copies it, typing replaces it.",
   "Domyślny zakres powtórzeń": "Default rep range",
   "Dla treningów bez planu i ćwiczeń bez wpisanego zakresu w planie. Zakres wpisany w planie ma pierwszeństwo.": "For workouts without a plan and exercises without a range in the plan. A range set in the plan takes priority.",
+  "Domyślny dla wszystkich ćwiczeń. Ćwiczenie z zakresem wpisanym w planie używa zakresu z planu. Gdy ostatnio doszedłeś do górnej granicy, podpowiedź daje większy ciężar na dolną granicę.": "Default for all exercises. An exercise with a range set in the plan uses the plan range. When you hit the top last time, the tip gives a heavier weight at the bottom of the range.",
 };

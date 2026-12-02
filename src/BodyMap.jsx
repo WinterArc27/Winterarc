@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LEVELS, BANDS, groupLevels, overallLevel, progressScore, levelOfScore } from './levels';
 import { exThresholds } from './standards';
-import { fmt, fmtDate, fmtDateLong, e1rm, setLoad } from './lib';
+import { fmt, fmtDate, fmtDateLong, e1rm, setLoad, effortText, effortName } from './lib';
 import Figure, { GROUPS } from './Figure';
 import WorkoutView from './screens/WorkoutView';
 import Info from './Info';
@@ -264,7 +264,7 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, onClose }) 
 
   return createPortal(
     <div className="modal sv" role="dialog" aria-modal="true">
-      <div className="sv-glow" aria-hidden="true" />
+      <div className="sv-glow" aria-hidden="true" style={lv >= 0 ? { '--glow': LEVELS[lv].color } : undefined} />
       <div className="modal-body sv-body">
         <div className="sv-head">
           <button className="sv-back" onClick={onClose} aria-label={t('Wstecz')}>
@@ -531,6 +531,7 @@ function ExerciseView({ me, x, workouts, uid, bwFn, onClose }) {
   const { t } = useI18n();
   const [months, setMonths] = useState(3);
   const [openW, setOpenW] = useState(null); // trening z historii otwarty jak na Start
+  const mode = me?.effortMode || 'rpe'; // RIR albo RPE w skali oglądającego
   const sessions = useMemo(() => {
     const out = [];
     for (const w of workouts) {
@@ -542,7 +543,7 @@ function ExerciseView({ me, x, workouts, uid, bwFn, onClose }) {
         if (!sets.length) continue;
         const bw = bwFn(tm);
         const best = Math.max(0, ...sets.map((st) => e1rm(setLoad(st, { ...we.exercises, pulley_ratio: we.pulley_ratio }, bw), st.reps, st.rpe) || 0));
-        out.push({ id: `${w.id}${we.id || we.position}`, wid: w.id, name: w.name, date: w.started_at, tm, sets, best, we });
+        out.push({ id: `${w.id}${we.id || we.position}`, wid: w.id, name: w.name, wnote: w.note, date: w.started_at, tm, sets, best, we });
       }
     }
     return out.sort((a, b) => b.tm - a.tm);
@@ -583,16 +584,20 @@ function ExerciseView({ me, x, workouts, uid, bwFn, onClose }) {
               <span className="mute">›</span>
             </span>
             <div className="mute small">{fmtDateLong(s2.date)}</div>
+            {s2.wnote && <p className="wo-desc small" style={{ margin: '6px 0 0' }}>{s2.wnote}</p>}
+            {s2.we.note && <p className="note-view small" style={{ margin: '6px 0 0' }}>{s2.we.note}</p>}
             <div className="ex-hist-head">
               <span>{t('Seria')}</span>
               <span>{t('Powt.')}</span>
               <span>{t('kg')}</span>
+              <span>{effortName(mode)}</span>
             </div>
             {s2.sets.map((st, k) => (
               <div className="ex-hist-row" key={k}>
                 <span className="ex-hist-n">{k + 1}</span>
                 <span>{st.reps}</span>
                 <span>{fmt(kgOf(st, s2.we), 2)}</span>
+                <span className="mute">{st.rpe !== null && st.rpe !== undefined && st.rpe !== '' ? effortText(st.rpe, mode) : '–'}</span>
               </div>
             ))}
           </button>

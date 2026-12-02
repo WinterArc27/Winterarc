@@ -3320,8 +3320,9 @@ body:has(.modal) .content {
   position: absolute;
   inset: 0 0 auto 0;
   height: 60%;
-  background: radial-gradient(60% 50% at 15% 30%, color-mix(in srgb, var(--lime) 22%, transparent), transparent 70%),
-    radial-gradient(55% 45% at 90% 35%, color-mix(in srgb, var(--gold, #d6b66f) 26%, transparent), transparent 70%);
+  /* światła w kolorze poziomu sylwetki (--glow ustawiane w StrengthView) */
+  background: radial-gradient(60% 50% at 15% 30%, color-mix(in srgb, var(--glow, var(--lime)) 26%, transparent), transparent 70%),
+    radial-gradient(55% 45% at 90% 35%, color-mix(in srgb, var(--glow, var(--lime)) 22%, transparent), transparent 70%);
   pointer-events: none;
 }
 .sv-body {
@@ -3492,7 +3493,7 @@ body:has(.modal) .content {
 .ex-hist-head,
 .ex-hist-row {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
   align-items: center;
   padding: 8px 0;
 }

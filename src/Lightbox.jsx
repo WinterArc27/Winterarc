@@ -22,6 +22,22 @@ export default function Lightbox({ src, round = false, onClose }) {
     };
   }, [onClose]);
 
+  // pobranie: na iPhonie arkusz udostępniania („Zapisz obraz”), gdzie indziej zwykłe pobranie pliku.
+  // Przytrzymanie zdjęcia też działa (systemowe menu Safari).
+  async function download() {
+    try {
+      const blob = await (await fetch(src)).blob();
+      const file = new File([blob], `beyond-${Date.now()}.${(blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')}`, { type: blob.type });
+      if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file] });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (e) {
+      if (e?.name !== 'AbortError') window.open(src, '_blank');
+    }
+  }
   const dist = (ts) => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
   const start = (e) => {
     if (round) return;
@@ -70,6 +86,11 @@ export default function Lightbox({ src, round = false, onClose }) {
       <button className="lb-x" onClick={onClose} aria-label={t('Zamknij')}>
         ×
       </button>
+      {!round && (
+        <button className="btn small lb-dl" onClick={download}>
+          {t('Pobierz')}
+        </button>
+      )}
       <img
         src={src}
         alt=""

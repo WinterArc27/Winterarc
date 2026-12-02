@@ -311,4 +311,9 @@ export const EN2 = {
   "W planie wpisujesz zakres (np. 8–12). Gdy ostatnio na najcięższym ciężarze doszedłeś do górnej granicy albo wyżej, podpowiedź liczy większy ciężar na dolną granicę.": "Set a range in the plan (e.g. 8–12). When you hit the top (or more) on your heaviest weight last time, the tip calculates a heavier weight for the bottom of the range.",
   "Planowany RIR w tygodniach": "Planned RIR by week",
   "W oknie planu ustawiasz RIR na kolejne tygodnie cyklu (np. 3, 2, 1, lżejszy). Podpowiedź liczy ciężar pod RIR z bieżącego tygodnia.": "In the plan window set RIR for each week of the cycle (e.g. 3, 2, 1, deload). The tip calculates the weight for this week’s RIR.",
+  "teraz: tydzień {n} · {v}": "now: week {n} · {v}",
+  "teraz": "now",
+  "Ustaw jako bieżący tydzień": "Set as current week",
+  "Pobierz": "Download",
+  "Kliknij tydzień, żeby zmienić cel albo ustawić go jako bieżący. „3/2” = 3 we wszystkich seriach, 2 w ostatniej. Cykl (do 26 tygodni, ok. 6 mies.) się powtarza; „–” = bez celu.": "Tap a week to change its target or make it current. “3/2” = 3 on all sets, 2 on the last. The cycle (up to 26 weeks, ~6 months) repeats; “–” = no target.",
 };

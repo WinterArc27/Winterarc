@@ -5,7 +5,7 @@ import { useI18n } from '../i18n';
 import { confirmDialog } from '../Confirm';
 import Exercises from './Exercises';
 import { lastByExercise, hintOf, hintedSets } from '../prefill';
-import { weekRirOf, weekIdxOf } from './Workout';
+import { weekIdxOf, rirVal } from './Workout';
 
 // Własny plan (Start, u góry): kalendarz bieżącego tygodnia z kropkami w kolorach treningów z planu,
 // karta wybranego dnia („Zacznij”) i lista tygodnia. Plan: tabela workout_plans (v18),
@@ -619,7 +619,7 @@ function RirPlan({ me, onSaved, t }) {
   };
   const [plan, setPlan] = useState(() => me.rirPlan?.weeks?.length ? me.rirPlan : { start: thisMon(), weeks: [3, 2, 1, null] });
   const [err, setErr] = useState('');
-  const cur = weekRirOf(plan);
+  const [open, setOpen] = useState(null);
   const curIdx = weekIdxOf(plan);
   async function put(next) {
     setPlan(next);
@@ -630,28 +630,53 @@ function RirPlan({ me, onSaved, t }) {
   useEffect(() => {
     if (!me.rirPlan?.weeks?.length) put(plan); // domyślny cykl zapisany od razu
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const show = (v) => (v === null ? '–' : me.effortMode === 'rir' ? v : 10 - v);
+  const show = (v) => {
+    const r = rirVal(v);
+    if (!r) return '–';
+    const one = (x) => (me.effortMode === 'rir' ? x : 10 - x);
+    return r.last !== r.all ? `${one(r.all)}/${one(r.last)}` : String(one(r.all));
+  };
+  // ustawia, który tydzień cyklu jest teraz (przesuwa początek cyklu)
+  const setCurrent = (k) => {
+    const x = new Date();
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7) - 7 * k);
+    put({ ...plan, start: `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` });
+  };
+  const OPTS = [null, 4, 3, 2, 1, 0, '4/3', '3/2', '2/1', '1/0'];
   return (
     <div className="card">
       <div className="row between" style={{ marginBottom: 6 }}>
         <b>{me.effortMode === 'rir' ? t('Planowany RIR') : t('Planowane RPE')}</b>
-        <span className="mute small">{cur === null ? t('ten tydzień: bez celu') : t('ten tydzień: {v}', { v: show(cur) })}</span>
+        <span className="mute small">{curIdx < 0 ? t('ten tydzień: bez celu') : t('teraz: tydzień {n} · {v}', { n: curIdx + 1, v: show(plan.weeks[curIdx]) })}</span>
       </div>
       {err && <p className="err">{err}</p>}
       {plan.weeks.map((v, k) => (
         <div className={`rir-week ${k === curIdx ? 'now' : ''}`} key={k}>
-          <span className="small">{t('Tydzień {n}', { n: k + 1 })}</span>
-          <div className="rir-chips">
-            {[null, 4, 3, 2, 1, 0].map((r) => (
-              <button key={String(r)} className={`chip ${v === r ? 'on' : ''}`} onClick={() => put({ ...plan, weeks: plan.weeks.map((x, j) => (j === k ? r : x)) })}>
-                {show(r)}
-              </button>
-            ))}
-          </div>
+          <button className="rir-label" onClick={() => setOpen(open === k ? null : k)} aria-expanded={open === k}>
+            <span className="small">{t('Tydzień {n}', { n: k + 1 })}</span>
+            <b>{show(v)}</b>
+            {k === curIdx && <span className="mute small">{t('teraz')}</span>}
+          </button>
+          {open === k && (
+            <>
+              <div className="rir-chips">
+                {OPTS.map((r) => (
+                  <button key={String(r)} className={`chip ${String(v ?? '') === String(r ?? '') ? 'on' : ''}`} onClick={() => put({ ...plan, weeks: plan.weeks.map((x, j) => (j === k ? r : x)) })}>
+                    {show(r)}
+                  </button>
+                ))}
+              </div>
+              {k !== curIdx && (
+                <button className="btn small" style={{ marginTop: 6 }} onClick={() => setCurrent(k)}>
+                  {t('Ustaw jako bieżący tydzień')}
+                </button>
+              )}
+            </>
+          )}
         </div>
       ))}
       <div className="pl-actions" style={{ paddingBottom: 0 }}>
-        {plan.weeks.length < 12 && (
+        {plan.weeks.length < 26 && (
           <button className="btn small" onClick={() => put({ ...plan, weeks: [...plan.weeks, null] })}>
             + {t('Tydzień')}
           </button>
@@ -661,11 +686,8 @@ function RirPlan({ me, onSaved, t }) {
             − {t('Tydzień')}
           </button>
         )}
-        <button className="btn small" onClick={() => put({ ...plan, start: thisMon() })}>
-          {t('Tydzień 1 = ten tydzień')}
-        </button>
       </div>
-      <span className="mute small">{t('Cykl się powtarza. „–” = bez celu, wtedy podpowiedź jak zwykle.')}</span>
+      <span className="mute small">{t('Kliknij tydzień, żeby zmienić cel albo ustawić go jako bieżący. „3/2” = 3 we wszystkich seriach, 2 w ostatniej. Cykl (do 26 tygodni, ok. 6 mies.) się powtarza; „–” = bez celu.')}</span>
     </div>
   );
 }

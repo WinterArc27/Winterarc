@@ -99,10 +99,10 @@ function weightTip(lastSets, ex, opt = {}) {
   const repsMin = Math.min(...atTop.map((s) => Number(s.reps)));
   const lastRir = Math.max(0, Math.min(...atTop.map((s) => 10 - rpeOf(s))));
   const range = opt.range && Number(opt.range.max) > 0 ? { min: Number(opt.range.min) || Number(opt.range.max), max: Number(opt.range.max) } : null;
-  const rir = opt.rir ?? null;
+  const rir = opt.rir ? opt.rir.all : null; // ciężar pod RIR serii przed ostatnią (ostatnia ma mniejszy zapas)
   const e1 = Math.max(...atTop.map((s) => top * (1 + (Number(s.reps) + 10 - rpeOf(s)) / 30)));
   const kgFor = (reps, r) => Math.max(step, Math.round(e1 / (1 + (reps + r) / 30) / step) * step);
-  const out = (kg, extra) => ({ kg, up: kg > top, down: kg < top, rir, ...extra });
+  const out = (kg, extra) => ({ kg, up: kg > top, down: kg < top, rir: opt.rir || null, ...extra });
   if (range) {
     if (repsMin >= range.max) {
       // górna granica zakresu albo więcej: większy ciężar na dolną granicę
@@ -125,8 +125,14 @@ function weightTip(lastSets, ex, opt = {}) {
 export function weekRirOf(plan, date = new Date()) {
   const n = weekIdxOf(plan, date);
   if (n < 0) return null;
-  const v = plan.weeks[n];
-  return v === null || v === undefined || v === '' ? null : Number(v);
+  return rirVal(plan.weeks[n]);
+}
+// wartość tygodnia: liczba (RIR we wszystkich seriach) albo „3/2” (wszystkie serie / ostatnia seria)
+export function rirVal(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const [a, b] = String(v).split('/').map(Number);
+  if (!Number.isFinite(a)) return null;
+  return { all: a, last: Number.isFinite(b) ? b : a };
 }
 // numer bieżącego tygodnia w cyklu (0 = tydzień 1), -1 = cykl jeszcze się nie zaczął
 export function weekIdxOf(plan, date = new Date()) {
@@ -757,7 +763,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           {(() => {
             const tip = tipOf(it);
             if (!tip) return null;
-            const eff = tip.rir !== null && tip.rir !== undefined ? (me.effortMode === 'rir' ? `RIR ${tip.rir}` : `RPE ${10 - tip.rir}`) : '';
+            const r = tip.rir || (weekRir && tip.why !== 'easy' && tip.why !== 'hard' ? weekRir : null);
+            const one = (x) => (me.effortMode === 'rir' ? x : 10 - x);
+            const eff = r ? `${me.effortMode === 'rir' ? 'RIR' : 'RPE'} ${r.last !== r.all ? `${one(r.all)}/${one(r.last)}` : one(r.all)}` : '';
             const why =
               tip.why === 'range'
                 ? tip.up

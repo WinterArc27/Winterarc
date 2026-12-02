@@ -84,6 +84,34 @@ function weightStep(ex) {
   // sztanga: nogi i martwy ciąg większy skok
   return LEGS.includes(ex.muscle_group) || /martwy/i.test(ex.name || '') ? 5 : 2.5;
 }
+// Jedna seria „ostatnio +1 powtórzenie” dopasowana do planowanego RIR (rt) i zakresu powtórzeń.
+// w = wpisany ciężar (przy masie ciała: dodatek), bwKg = masa ciała (tylko ćwiczenia z masą ciała, inaczej 0).
+// Brak wpisanego RIR: w treningu z planu = zgodnie z planem (rt), poza planem = RIR 0.
+// Zmiana ciężaru liczona z siły „ostatnio +1 powtórzenie” (Epley), zaokrąglona do skoku sprzętu.
+export function progressSet({ w, r, rpe, bwKg = 0, step, range, rt = null, inPlan = false }) {
+  const lastRir = rpe === null || rpe === undefined || rpe === '' ? (inPlan && rt !== null ? rt : 0) : Math.max(0, 10 - Number(rpe));
+  const rir = rt ?? lastRir;
+  let reps = Math.round(r + 1 + (rt !== null ? lastRir - rt : 0)); // RIR co 0,5 → całe powtórzenia
+  let kg = w;
+  const canLoad = bwKg > 0 || w > 0;
+  const e1p = (w + bwKg) * (1 + (r + 1 + lastRir) / 30);
+  const kgFor = (n) => {
+    const v = Math.round((e1p / (1 + (n + rir) / 30) - bwKg) / step) * step;
+    return bwKg > 0 ? Math.max(0, v) : Math.max(step, v);
+  };
+  if (range && reps > range.max) {
+    if (canLoad) kg = Math.max(w + step, kgFor(range.min));
+    reps = range.min;
+  } else if (range && reps < range.min) {
+    if (canLoad) kg = Math.min(w, kgFor(range.min));
+    reps = range.min;
+  } else if (reps < 1) {
+    if (canLoad) kg = Math.min(w, kgFor(1));
+    reps = 1;
+  }
+  return { kg: Math.round(kg * 100) / 100, reps, lastRir };
+}
+
 const rpeOf = (s) => (s.rpe === null || s.rpe === undefined || s.rpe === '' ? 10 : Number(s.rpe));
 // opt.range = { min, max } z planu (gdy włączony zakres powtórzeń), opt.rir = planowany RIR w tym tygodniu (albo null).
 // Ciężar liczony z szacowanego maksa (Epley) najlepszej serii na najcięższym ciężarze:
@@ -96,29 +124,35 @@ function weightTip(lastSets, ex, opt = {}) {
   if (top <= 0 && !bw) return null;
   const atTop = work.filter((s) => (Number(s.weight_kg) || 0) === top);
   const step = weightStep(ex);
-  const repsMin = Math.min(...atTop.map((s) => Number(s.reps)));
-  const lastRir = Math.max(0, Math.min(...atTop.map((s) => 10 - rpeOf(s))));
+  const weakest = atTop.reduce((m, s) => (Number(s.reps) < Number(m.reps) ? s : m), atTop[0]);
+  const repsMin = Number(weakest.reps);
   const range = opt.range && Number(opt.range.max) > 0 ? { min: Number(opt.range.min) || Number(opt.range.max), max: Number(opt.range.max) } : null;
-  const rir = opt.rir ? opt.rir.all : null; // ciężar pod RIR serii przed ostatnią (ostatnia ma mniejszy zapas)
-  const e1 = Math.max(...atTop.map((s) => top * (1 + (Number(s.reps) + 10 - rpeOf(s)) / 30)));
-  const kgFor = (reps, r) => Math.max(step, Math.round(e1 / (1 + (reps + r) / 30) / step) * step);
+  const rt = opt.rir ? opt.rir.all : null;
+  const bwKg = bw ? Number(opt.bodyWeight) || 0 : 0;
+  const base = { w: top, r: repsMin, rpe: weakest.rpe, bwKg, step, rt, inPlan: opt.inPlan };
   const out = (kg, extra) => ({ kg, up: kg > top, down: kg < top, rir: opt.rir || null, ...extra });
   if (range) {
-    if (repsMin >= range.max) {
-      // górna granica zakresu albo więcej: większy ciężar na dolną granicę
-      let kg = bw || top <= 0 ? top + step : kgFor(range.min, rir ?? lastRir);
-      if (kg <= top) kg = top + step;
-      return out(kg, { why: 'range', reps: range.min });
+    const p = progressSet({ ...base, range: null });
+    if (repsMin + p.lastRir < range.min) {
+      // za mało powtórzeń (z zapasem) na dolną granicę → mniejszy ciężar
+      const d = progressSet({ ...base, range });
+      return out(Math.min(top, d.kg), { why: 'range', reps: range.min });
     }
-    const reps = Math.min(range.max, Math.max(range.min, repsMin + 1));
-    if (rir !== null && !bw && top > 0) return out(kgFor(reps, rir), { why: 'range', reps });
-    return out(top, { why: 'range', reps });
+    if (repsMin >= range.max) {
+      // górna granica albo więcej (bez liczenia zapasu) → większy ciężar na dolną granicę
+      const u = progressSet({ ...base, r: Math.max(repsMin, range.max), range: { min: range.min, max: range.min - 1 } });
+      return out(Math.max(top + step, u.kg), { why: 'range', reps: range.min });
+    }
+    return out(top, { why: 'range', reps: Math.min(range.max, repsMin + 1) });
   }
-  if (rir !== null && !bw && top > 0) return out(kgFor(repsMin, rir), { why: 'rir', reps: repsMin });
+  if (rt !== null && (top > 0 || bwKg > 0)) {
+    const p = progressSet({ ...base, range: null });
+    return out(p.reps === repsMin + 1 ? top : top, { why: 'rir', reps: p.reps });
+  }
   const repsDropped = atTop.length > 1 && Number(atTop[0].reps) - repsMin >= 2;
   const easy = atTop.every((s) => rpeOf(s) <= 8) && !repsDropped;
   if (!easy && top <= 0) return null; // „zostań przy 0 kg” przy masie ciała nic nie mówi
-  return easy ? { up: true, kg: top + weightStep(ex), why: 'easy' } : { up: false, kg: top, why: 'hard' };
+  return easy ? { up: true, kg: top + step, why: 'easy' } : { up: false, kg: top, why: 'hard' };
 }
 
 // planowany RIR w bieżącym tygodniu cyklu (profiles.rir_plan: { start: poniedziałek 1. tygodnia, weeks: [...] })
@@ -258,10 +292,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       .eq('workout_exercises.exercise_id', ex.id)
       .order('started_at', { ascending: false })
       .limit(30);
-    const monthAgo = Date.now() - 31 * 864e5;
-    const past = (data || [])
-      .filter((w, k) => k === 0 || new Date(w.started_at).getTime() >= monthAgo)
-      .map((w) => [...(w.workout_exercises?.[0]?.sets || [])].sort((a, b) => a.set_number - b.set_number));
+    // podpowiedzi tylko z ostatniego treningu z tym ćwiczeniem
+    const past = (data || []).slice(0, 1).map((w) => [...(w.workout_exercises?.[0]?.sets || [])].sort((a, b) => a.set_number - b.set_number));
     const longest = Math.max(0, ...past.map((p) => p.length));
     // podpowiedź: pola są puste, w środku przygaszony ciężar/powtórzenia/RPE.
     // Wpisanie czegoś zastępuje podpowiedź, a ptaszek przy pustym polu przepisuje ją do serii.
@@ -315,9 +347,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     update(
       items.map((it, a) => {
         if (a !== i) return it;
-        // seria nr N: podpowiedź z serii nr N (ostatni raz, a jak tam jej nie było, ostatni miesiąc);
+        // seria nr N: podpowiedź z serii nr N z ostatniego razu, a jak jej nie było, z ostatniej serii;
         // bez historii seria zostaje pusta
-        const fromLast = it.lastSets?.[it.sets.length];
+        const fromLast = it.lastSets?.[it.sets.length] || (it.lastSets?.length ? { ...it.lastSets[it.lastSets.length - 1], warm: false } : null);
         return {
           ...it,
           sets: [...it.sets, { weight: '', reps: '', rpe: '', warm: fromLast?.warm || false, done: false, hint: fromLast?.hint }],
@@ -390,7 +422,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const setItem = (i, patch) => update(items.map((it, a) => (a !== i ? it : { ...it, ...patch })));
 
   // podpowiedź ciężaru liczona z podpowiedzi serii (działa też dla treningu z planu i „Powtórz”)
-  const weekRir = me.rirPlanOn ? weekRirOf(me.rirPlan) : null;
+  const inPlan = Boolean(draft.planId);
+  // planowany RIR tylko w treningach uruchomionych z planu
+  const weekRir = me.rirPlanOn && inPlan ? weekRirOf(me.rirPlan) : null;
   const tipOf = (it) => {
     if (!me.suggest || !it.exercise || isCardio(it.exercise) || !it.lastSets?.length) return null;
     const sets = it.lastSets.map((l) => ({
@@ -399,7 +433,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       reps: Number(l.hint?.reps) || 0,
       rpe: l.hint?.rpe === '' || l.hint?.rpe == null ? null : Number(l.hint.rpe),
     }));
-    return weightTip(sets, it.exercise, { range: rangeOf(it), rir: weekRir });
+    return weightTip(sets, it.exercise, { range: rangeOf(it), rir: weekRir, inPlan, bodyWeight: me.bodyWeight });
   };
 
   // Tryb „cała seria” (domyślny, profiles.tip_mode = 'sets'): podpowiedź każdej serii = ostatni raz +1 powtórzenie
@@ -441,29 +475,19 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const w = parseNum(h.weight === 'null' ? 0 : h.weight);
     const r = Number(h.reps) || 0;
     if (!r) return h;
-    const lastRpe = h.rpe === '' || h.rpe == null ? 10 : Number(h.rpe);
-    const lastRir = Math.max(0, 10 - lastRpe);
     const work = it.sets.map((x, k) => (x.warm ? -1 : k)).filter((k) => k >= 0);
     const isLast = work.length > 1 && j === work[work.length - 1];
     const rt = weekRir ? (isLast ? weekRir.last : weekRir.all) : null;
-    const range = rangeOf(it);
-    const bw = isBodyweight(it.exercise);
-    const step = weightStep(it.exercise);
-    const rir = rt ?? lastRir;
-    let kg = w;
-    let reps = Math.round(r + 1 + (rt !== null ? lastRir - rt : 0)); // RIR co 0,5 → całe powtórzenia
-    const e1 = w * (1 + (r + lastRir) / 30);
-    const kgFor = (n) => Math.max(step, Math.round(e1 / (1 + (n + rir) / 30) / step) * step);
-    if (range && reps > range.max) {
-      kg = bw || w <= 0 ? w + step : Math.max(w + step, kgFor(range.min));
-      reps = range.min;
-    } else if (range && reps < range.min) {
-      if (!bw && w > 0) kg = Math.min(w, kgFor(range.min));
-      reps = range.min;
-    } else if (reps < 1) {
-      if (!bw && w > 0) kg = kgFor(1);
-      reps = 1;
-    }
+    const { kg, reps } = progressSet({
+      w,
+      r,
+      rpe: h.rpe === '' || h.rpe == null ? null : Number(h.rpe),
+      bwKg: isBodyweight(it.exercise) ? Number(me.bodyWeight) || 0 : 0,
+      step: weightStep(it.exercise),
+      range: rangeOf(it),
+      rt,
+      inPlan,
+    });
     return {
       weight: String(Math.round(kg * 100) / 100).replace('.', ','),
       reps: String(reps),

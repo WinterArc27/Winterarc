@@ -3036,12 +3036,89 @@ body:has(.modal) .content {
 .lightbox img {
   -webkit-touch-callout: default;
 }
-.lb-dl {
+.lb-bar {
   position: absolute;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
   z-index: 1;
+}
+.lb-cap {
+  color: var(--text);
+  font-size: 14px;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.pp-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.pp-add input[type='date'] {
+  width: auto;
+}
+.pp-add input:not([type='date']) {
+  flex: 1;
+  min-width: 140px;
+}
+.pp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+.pp-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+}
+.pp-item img,
+.pp-ph,
+.pp-cmp img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--fill-2);
+  display: block;
+}
+.pp-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 14px;
+}
+.pp-stats .lvl-tag {
+  font-size: 11px;
+  padding: 1px 6px;
+}
+.pp-note {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pp-cmp {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+.pp-cmp img {
+  cursor: zoom-in;
 }
 .rir-chips .chip {
   min-width: 34px;

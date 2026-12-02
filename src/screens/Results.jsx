@@ -11,6 +11,7 @@ import Chart from '../Chart';
 import { Calendar, YearsGrid } from '../SocialUI';
 import Spark from '../Spark';
 import CardioProgress from '../CardioProgress';
+import ProgressPhotos from '../ProgressPhotos';
 import { useI18n } from '../i18n';
 import { LEVELS, groupLevels, progressScore, levelOfScore } from '../levels';
 
@@ -543,6 +544,7 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
         onDay={(d, l) => setDay(day && day.d.getTime() === d.getTime() ? null : { d, l })}
       />
       {years && <YearsGrid workouts={workouts} onlyUser={uid} onClose={() => setYears(false)} />}
+      {isMe && <ProgressPhotos me={me} person={person} workouts={workouts} weights={weights} />}
       {day && (
         <div className="card">
           <b style={{ textTransform: 'capitalize' }}>{day.d.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</b>

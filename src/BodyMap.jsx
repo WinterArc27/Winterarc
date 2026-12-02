@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LEVELS, BANDS, groupLevels, overallLevel, progressScore, levelOfScore } from './levels';
 import { exThresholds } from './standards';
@@ -527,6 +527,9 @@ function MuscleView({ me, g, workouts, uid, person, bwFn, bwNow, now, then, cut,
 
 // ekran ćwiczenia: wykres najlepszego szac. maksa z każdego treningu (suwak 0–12 mies., 0 = cała historia)
 // i historia serii od najnowszego treningu
+// krótkie nazwy poziomów do wąskiej tabeli progów
+const SHORT_LVL = ['Nowicjusz', 'Średniozaaw.', 'Zaawansowany', 'Pro', 'Bóg'];
+
 function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose }) {
   const { t } = useI18n();
   const [months, setMonths] = useState(3);
@@ -567,6 +570,18 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose }) {
     if (!bodyW) return `${fmt(w, 1)} kg`;
     return w > bwNow ? `+${fmt(w - bwNow, 1)} kg` : t('masa ciała');
   };
+  // wiersz „Ty” wstawiony między zdobyty a następny próg
+  const youLvl = Math.min(4, Math.max(0, x.level));
+  const youRow = (
+    <div className="lvl-th you" style={{ '--lc': LEVELS[youLvl].color }}>
+      <span className="lvl-th-name">
+        {t('Ty')} · <span style={{ color: LEVELS[youLvl].color }}>{t(SHORT_LVL[youLvl])}</span>
+      </span>
+      <span>{fmt(x.ratio / sf, 2)}×</span>
+      <span>{fmt(nowMax, 1)} kg</span>
+      <span>{on8(nowMax)}</span>
+    </div>
+  );
 
   return (
     <div className="modal sv mv" role="dialog" aria-modal="true">
@@ -606,14 +621,18 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose }) {
                 const kg = (r * bwNow) / sf;
                 const done = x.ratio >= r;
                 return (
-                  <div className={`lvl-th ${done ? 'done' : ''}`} key={i} style={{ '--lc': LEVELS[i + 1].color }}>
-                    <span style={{ color: LEVELS[i + 1].color, fontWeight: 700 }}>{t(LEVELS[i + 1].name)}</span>
-                    <span>{fmt(r / sf, 2)}×</span>
-                    <span>{fmt(kg, 1)} kg</span>
-                    <span>{on8(kg)}</span>
-                  </div>
+                  <Fragment key={i}>
+                    {i === (nextI < 0 ? th.length : nextI) && youRow}
+                    <div className={`lvl-th ${done ? 'done' : ''}`} style={{ '--lc': LEVELS[i + 1].color }}>
+                      <span className="lvl-th-name" style={{ color: LEVELS[i + 1].color }}>{t(SHORT_LVL[i + 1])}</span>
+                      <span>{fmt(r / sf, 2)}×</span>
+                      <span>{fmt(kg, 1)} kg</span>
+                      <span>{on8(kg)}</span>
+                    </div>
+                  </Fragment>
                 );
               })}
+              {nextI < 0 && youRow}
               <p className="mute small" style={{ margin: '8px 0 0' }}>
                 {nextI >= 0
                   ? t('Do poziomu {lvl} brakuje {n} kg szacowanego maksa.', { lvl: t(LEVELS[nextI + 1].name), n: fmt(Math.max(0.1, (th[nextI] * bwNow) / sf - nowMax), 1) })

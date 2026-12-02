@@ -3741,3 +3741,27 @@ button.link {
   border-radius: 8px;
   border-bottom-color: transparent;
 }
+
+/* tabela progów: bez kresek między wierszami (wystawały przy zaokrągleniach), wąska kolumna nazw */
+.lvl-th {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr);
+  border-bottom: 0;
+  margin-bottom: 3px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.lvl-th-head {
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  margin-bottom: 6px;
+  font-size: 11px;
+}
+.lvl-th-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.lvl-th.you {
+  outline: 2px solid var(--lc);
+  outline-offset: -2px;
+  background: var(--fill);
+}

@@ -457,4 +457,6 @@ export const EN2 = {
   "na 8 powt.": "for 8 reps",
   "Do poziomu {lvl} brakuje {n} kg szacowanego maksa.": "{n} kg of estimated max to {lvl}.",
   "„Na 8 powt.” = ciężar na 8 powtórzeń do upadku (RIR 0).": "\"For 8 reps\" = weight for 8 reps to failure (RIR 0).",
+  "Średniozaaw.": "Intermediate",
+  "Ty": "You",
 };

@@ -7,7 +7,7 @@ import Info from '../Info';
 import { confirmDialog } from '../Confirm';
 import { saveSharing, uploadPhoto } from '../socialData';
 import { fitJpeg } from '../Avatar';
-import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight } from '../lib';
+import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight, defaultRatio } from '../lib';
 import { useI18n, exLabel } from '../i18n';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -334,7 +334,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const first = lastSets[0];
     const sets = [{ weight: '', reps: '', rpe: '', warm: first?.warm || false, done: false, hint: first?.hint }];
     // układ bloczków zawsze zaczyna się od 1:1 (jedna linka)
-    update([...items, { exercise: ex, sets, lastSets, ratio: 1, group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
+    update([...items, { exercise: ex, sets, lastSets, ratio: defaultRatio(ex), group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
   }
 
   const setSetFields = (i, j, patch) =>

@@ -204,3 +204,7 @@ export function tagRatio(workouts) {
 
 export const setLoad = (s, ex, bodyWeight) =>
   effKg(Number(s.weight_kg) || 0, s._r) + (isBodyweight(ex) ? Number(bodyWeight) || 0 : 0);
+
+// domyślny układ bloczków dla ćwiczenia (decyzja właściciela: na jego siłowni ten wyciąg ma 2:1)
+const DEFAULT_RATIO = { 'Uginanie ramion na wyciągu': 2 };
+export const defaultRatio = (ex) => DEFAULT_RATIO[ex?.name] || 1;

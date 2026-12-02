@@ -11,7 +11,7 @@ import Chart from '../Chart';
 import { Calendar, YearsGrid } from '../SocialUI';
 import Spark from '../Spark';
 import CardioProgress from '../CardioProgress';
-import ProgressPhotos from '../ProgressPhotos';
+import ProgressPhotos, { addProgressPhoto } from '../ProgressPhotos';
 import { useI18n } from '../i18n';
 import { LEVELS, groupLevels, progressScore, levelOfScore } from '../levels';
 
@@ -344,7 +344,7 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
       )}
 
       {tab === 'waga' && isMe ? (
-        <WeightLog me={me} weights={weights} reload={loadWeights} onProfileSaved={onProfileSaved} />
+        <WeightLog me={me} person={person} workouts={workouts} weights={weights} reload={loadWeights} onProfileSaved={onProfileSaved} />
       ) : (
         <>
           <ExerciseProgress key={uid} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} />
@@ -544,7 +544,6 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
         onDay={(d, l) => setDay(day && day.d.getTime() === d.getTime() ? null : { d, l })}
       />
       {years && <YearsGrid workouts={workouts} onlyUser={uid} onClose={() => setYears(false)} />}
-      {uid === me.id && <ProgressPhotos me={me} person={person} workouts={workouts} weights={weights} />}
       {day && (
         <div className="card">
           <b style={{ textTransform: 'capitalize' }}>{day.d.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</b>
@@ -650,7 +649,7 @@ const todayStr = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-function WeightLog({ me, weights, reload, onProfileSaved }) {
+function WeightLog({ me, person, workouts, weights, reload, onProfileSaved }) {
   const { t } = useI18n();
   const [day, setDay] = useState(todayStr());
   const [kg, setKg] = useState('');
@@ -658,6 +657,9 @@ function WeightLog({ me, weights, reload, onProfileSaved }) {
   const [range, setRange] = useState(3);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState(null); // zdjęcie sylwetki zapisywane razem z wpisem
+  const [refresh, setRefresh] = useState(0);
+  const photoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
 
   // po wyborze dnia, który już ma wpis, wczytaj go do edycji
   useEffect(() => {
@@ -669,16 +671,28 @@ function WeightLog({ me, weights, reload, onProfileSaved }) {
   async function save(e) {
     e.preventDefault();
     const v = parseNum(kg);
-    if (!v && !note.trim()) return setMsg(t('Wpisz wagę albo notatkę.'));
+    if (!v && !note.trim() && !photo) return setMsg(t('Wpisz wagę albo notatkę.'));
     if (v && (v <= 20 || v >= 400)) return setMsg(t('Podaj wagę w kilogramach, np. 82,5.'));
     setBusy(true);
     setMsg('');
-    const { error } = await supabase
-      .from('body_weights')
-      .upsert({ user_id: me.id, day, weight_kg: v || null, note: note.trim() || null }, { onConflict: 'user_id,day' });
-    if (error) {
-      setBusy(false);
-      return setMsg(t('Błąd:') + ' ' + error.message);
+    if (v || note.trim()) {
+      const { error } = await supabase
+        .from('body_weights')
+        .upsert({ user_id: me.id, day, weight_kg: v || null, note: note.trim() || null }, { onConflict: 'user_id,day' });
+      if (error) {
+        setBusy(false);
+        return setMsg(t('Błąd:') + ' ' + error.message);
+      }
+    }
+    if (photo) {
+      try {
+        await addProgressPhoto(me.id, day, note.trim(), photo);
+        setPhoto(null);
+        setRefresh((r) => r + 1);
+      } catch (er) {
+        setBusy(false);
+        return setMsg(t('Błąd:') + ' ' + (er.message || er));
+      }
     }
     // najnowsza waga trafia do profilu (ranking siły)
     const latest = [...weights.filter((w) => w.day !== day && w.weight_kg), ...(v ? [{ day, weight_kg: v }] : [])].sort((a, b) =>
@@ -731,8 +745,37 @@ function WeightLog({ me, weights, reload, onProfileSaved }) {
         </div>
         <label className="field">
           {t('Notatka z dnia')}
-          <textarea className="note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('np. po wolnym, słabo spałem')} maxLength={500} />
+          <span className="note-cam-wrap">
+            <textarea className="note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('np. po wolnym, słabo spałem')} maxLength={500} />
+            <label className={`note-cam ${photo ? 'on' : ''}`} aria-label={t('Dodaj zdjęcie sylwetki')}>
+              {photo ? (
+                <img src={photoUrl} alt="" />
+              ) : (
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+                  <circle cx="12" cy="13" r="3.5" />
+                </svg>
+              )}
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  setPhoto(e.target.files?.[0] || null);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          </span>
         </label>
+        {photo && (
+          <p className="mute small" style={{ margin: '-4px 0 8px' }}>
+            {t('Zdjęcie zapisze się razem z wpisem.')}{' '}
+            <button type="button" className="link" onClick={() => setPhoto(null)}>
+              {t('Usuń')}
+            </button>
+          </p>
+        )}
         {msg && <p className={msg.startsWith(t('Błąd:')) || msg === t('Wpisz wagę albo notatkę.') || msg === t('Podaj wagę w kilogramach, np. 82,5.') ? 'err' : 'mute'}>{msg}</p>}
         <button className="btn primary block" disabled={busy}>
           {busy ? t('Zapisuję…') : t('Zapisz')}
@@ -805,6 +848,7 @@ function WeightLog({ me, weights, reload, onProfileSaved }) {
           {x.note && <p className="note-view">{x.note}</p>}
         </div>
       ))}
+      <ProgressPhotos me={me} person={person} workouts={workouts} weights={weights} refresh={refresh} />
     </>
   );
 }

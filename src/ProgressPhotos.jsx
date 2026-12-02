@@ -9,17 +9,23 @@ import { groupLevels, progressScore, levelOfScore, LEVELS } from './levels';
 import { confirmDialog } from './Confirm';
 import Lightbox from './Lightbox';
 
-// Zdjęcia sylwetki (Wyniki → Progres, tylko własne): zdjęcie z dniem i notatką; przy każdym waga z dziennika
-// i wynik 0–100 z tamtego dnia, więc po czasie widać wygląd, wagę i siłę naraz. Tabela progress_photos (v30),
-// pliki w prywatnym koszyku photos pod p/<user_id>/.
-export default function ProgressPhotos({ me, person, workouts, weights }) {
+// zapis zdjęcia sylwetki z dniem i notatką (z dziennika masy ciała)
+export async function addProgressPhoto(uid, day, note, file) {
+  const blob = await fitJpeg(file, 1600);
+  const path = `p/${uid}/${crypto.randomUUID()}.jpg`;
+  const e1 = await uploadPhoto(path, blob);
+  if (e1) throw e1;
+  const { error } = await supabase.from('progress_photos').insert({ user_id: uid, day, photo_path: path, note: note || null });
+  if (error) throw error;
+}
+
+// Galeria zdjęć sylwetki (Wyniki → Masa ciała, pod dziennikiem, tylko własne): przy każdym waga z dziennika
+// i poziom / wynik 0–100 z tamtego dnia. Tabela progress_photos (v30), pliki w koszyku photos pod p/<user_id>/.
+export default function ProgressPhotos({ me, person, workouts, weights, refresh = 0 }) {
   const { t } = useI18n();
   const [list, setList] = useState(null);
   const [urls, setUrls] = useState({});
-  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const [day, setDay] = useState(() => new Date().toLocaleDateString('sv'));
-  const [note, setNote] = useState('');
   const [open, setOpen] = useState(null);
   const [cmp, setCmp] = useState(false);
 
@@ -31,7 +37,7 @@ export default function ProgressPhotos({ me, person, workouts, weights }) {
   };
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [refresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // waga i wynik 0–100 z dnia zdjęcia
   const stats = useMemo(() => {
@@ -45,25 +51,6 @@ export default function ProgressPhotos({ me, person, workouts, weights }) {
     }
     return out;
   }, [list, weights, workouts, person, me.id]);
-
-  async function add(file) {
-    if (!file) return;
-    setBusy(true);
-    setErr('');
-    try {
-      const blob = await fitJpeg(file, 1600);
-      const path = `p/${me.id}/${crypto.randomUUID()}.jpg`;
-      const e1 = await uploadPhoto(path, blob);
-      if (e1) throw e1;
-      const { error } = await supabase.from('progress_photos').insert({ user_id: me.id, day, photo_path: path, note: note.trim() || null });
-      if (error) throw error;
-      setNote('');
-      await load();
-    } catch (e) {
-      setErr(t('Nie udało się zapisać:') + ' ' + (e.message || e));
-    }
-    setBusy(false);
-  }
 
   async function remove(x) {
     if (!(await confirmDialog(t('Usunąć to zdjęcie sylwetki?'), { ok: t('Usuń'), danger: true }))) return;
@@ -100,26 +87,7 @@ export default function ProgressPhotos({ me, person, workouts, weights }) {
     <>
       <div className="section-title">{t('Zdjęcia sylwetki')}</div>
       <div className="card">
-        <p className="mute small" style={{ marginTop: 0 }}>
-          {t('Widoczne tylko dla ciebie. Przy każdym zdjęciu zapisuje się waga i wynik z tamtego dnia.')}
-        </p>
-        <div className="pp-add">
-          <input type="date" value={day} max={new Date().toLocaleDateString('sv')} onChange={(e) => setDay(e.target.value)} aria-label={t('Dzień')} />
-          <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder={t('Notatka (opcjonalnie)')} aria-label={t('Notatka')} />
-          <label className="btn primary" style={busy ? { opacity: 0.6 } : undefined}>
-            {busy ? t('Zapisuję…') : t('Dodaj zdjęcie')}
-            <input
-              type="file"
-              accept="image/*"
-              hidden
-              disabled={busy}
-              onChange={(e) => {
-                add(e.target.files?.[0]);
-                e.target.value = '';
-              }}
-            />
-          </label>
-        </div>
+        <p className="mute small" style={{ marginTop: 0 }}>{t('Widoczne tylko dla ciebie. Zdjęcie dodasz aparatem w notatce z dnia.')}</p>
         {err && <p className="err">{err}</p>}
         {oldest && (
           <button className="btn small" style={{ marginTop: 10 }} onClick={() => setCmp(!cmp)}>
@@ -153,7 +121,7 @@ export default function ProgressPhotos({ me, person, workouts, weights }) {
         <Lightbox
           src={urls[open.photo_path]}
           onClose={() => setOpen(null)}
-          caption={`${fmtDay(open.day)}${stats[open.id]?.kg ? ` · ${fmt(stats[open.id].kg)} kg` : ''}${stats[open.id]?.score != null ? ` · ${stats[open.id].score}/100` : ''}${open.note ? ` · ${open.note}` : ''}`}
+          caption={`${fmtDay(open.day)}${stats[open.id]?.level >= 0 ? ` · ${t(LEVELS[stats[open.id].level].name)}` : ''}${stats[open.id]?.kg ? ` · ${fmt(stats[open.id].kg)} kg` : ''}${stats[open.id]?.score != null ? ` · ${stats[open.id].score}/100` : ''}${open.note ? ` · ${open.note}` : ''}`}
           onDelete={() => remove(open)}
           download
         />

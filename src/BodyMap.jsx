@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { LEVELS, BANDS, groupLevels, overallLevel, progressScore, levelOfScore } from './levels';
 import { exThresholds } from './standards';
 import { fmt, fmtDate, fmtDateLong, e1rm, setLoad } from './lib';
-import Figure from './Figure';
+import Figure, { GROUPS } from './Figure';
 import WorkoutView from './screens/WorkoutView';
 import Info from './Info';
 import { useI18n, tt, exLabel } from './i18n';
@@ -224,22 +224,32 @@ function useScoreHistory(workouts, uid, bwFn, sex, start, pick) {
 
 function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, onClose }) {
   const { t, group } = useI18n();
-  // suwak 1–12: stan sprzed N miesięcy (partie bez danych z tamtego czasu są szare), porównany z „teraz”
-  const [ago, setAgo] = useState(1);
+  // sylwetka i wynik = teraz; suwak 1–12 = okres porównania (historia, progres, zmiany partii)
+  const [ago, setAgo] = useState(3);
   const [muscle, setMuscle] = useState(null);
   const first = useFirst(workouts, uid);
-  const cut = ago ? periodStart(ago, first) : Date.now();
-  const then = useMemo(() => (ago ? groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, cut) : now), [workouts, uid, bwFn, person?.sex, cut, ago, now]);
-  const shown = then;
-  const score = progressScore(shown);
-  const lv = overallLevel(shown);
-  const scoreNow = progressScore(now);
-  const diff = ago && score !== null && scoreNow !== null ? scoreNow - score : null;
+  const cut = periodStart(ago, first);
+  const then = useMemo(() => groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, cut), [workouts, uid, bwFn, person?.sex, cut]);
+  const score = progressScore(now);
+  const lv = overallLevel(now);
+  const scoreThen = progressScore(then);
+  const lvThen = overallLevel(then);
+  const diff = score !== null && scoreThen !== null ? score - scoreThen : null;
   const toNext = lv >= 0 && lv < 4 ? Math.max(1, Math.ceil(BANDS[lv + 1] - score)) : null;
-  // wykres: od wybranego momentu do dziś; przy „teraz” cała historia
-  const chartStart = ago ? cut : first < Infinity ? first : sinceMonths(12);
-  const hist = useScoreHistory(workouts, uid, bwFn, person?.sex, chartStart, (lv2) => progressScore(lv2));
-  const periodLabel = ago ? t('{m} mies.', { m: ago }) : t('Całość');
+  const hist = useScoreHistory(workouts, uid, bwFn, person?.sex, cut, (lv2) => progressScore(lv2));
+  const periodLabel = t('{m} mies.', { m: ago });
+  const sc = (x) => Math.min(100, Math.floor(x.score));
+  const scored = GROUPS.filter((g) => now[g]?.best).sort((x, y) => now[y].score - now[x].score);
+  const unscored = GROUPS.filter((g) => !now[g]?.best);
+  // partie, których poziom zmienił się w okresie (bez wyniku na początku = od pierwszego wyniku)
+  const moved = scored
+    .map((g) => ({ g, from: then[g]?.best ? then[g].level : -1, to: now[g].level }))
+    .filter((m) => m.from !== m.to)
+    .sort((x, y) => y.to - y.from - (x.to - x.from));
+  const ups = moved.filter((m) => m.to > m.from).length;
+  const lvName = (l) => (l >= 0 ? t(LEVELS[l].name) : t('Brak danych'));
+  const lvColor = (l) => (l >= 0 ? LEVELS[l].color : 'var(--mute)');
+  const pick = (g) => now[g]?.best && setMuscle(g);
 
   return createPortal(
     <div className="modal sv" role="dialog" aria-modal="true">
@@ -251,16 +261,16 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, onClose }) 
           </button>
           <div className="center-text">
             <b>{t('Wynik siły')}</b>
-            <div className="mute small">{ago ? t('Stan sprzed {m} mies.', { m: ago }) : t('Dotknij partii mięśni')}</div>
+            <div className="mute small">{t('Dotknij partii mięśni')}</div>
           </div>
           <span style={{ width: 40 }} />
         </div>
         <div className="fig-pair">
           <div>
-            <Figure sex={person?.sex} level={Math.max(0, lv)} side="front" levels={shown} onPick={(g) => now[g]?.best && setMuscle(g)} />
+            <Figure sex={person?.sex} level={Math.max(0, lv)} side="front" levels={now} onPick={pick} />
           </div>
           <div>
-            <Figure sex={person?.sex} level={Math.max(0, lv)} side="back" levels={shown} onPick={(g) => now[g]?.best && setMuscle(g)} />
+            <Figure sex={person?.sex} level={Math.max(0, lv)} side="back" levels={now} onPick={pick} />
           </div>
         </div>
         <div className="sv-score">
@@ -270,31 +280,109 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, onClose }) 
             <span className="mute small">{t('na 100')}</span>
           </div>
         </div>
-        <h2 className="sv-level" style={{ color: lv >= 0 ? LEVELS[lv].color : 'var(--mute)' }}>
-          {lv >= 0 ? t(LEVELS[lv].name) : t('Brak danych')}
-        </h2>
+        <h2 className="sv-level" style={{ color: lvColor(lv) }}>{lvName(lv)}</h2>
         <p className="center-text mute small" style={{ margin: '2px 0 0' }}>
-          {ago
-            ? diff !== null && (
-                <span className={diff > 0 ? 'up' : diff < 0 ? 'down' : ''}>
-                  {t('Teraz {n}', { n: scoreNow })} ({diff > 0 ? `+${diff}` : diff} {t('pkt')})
-                </span>
-              )
-            : toNext !== null
-              ? t('{n} pkt do poziomu {lvl}', { n: toNext, lvl: t(LEVELS[lv + 1].name) })
-              : lv === 4
-                ? t('Najwyższy poziom')
-                : ''}
+          {toNext !== null ? t('{n} pkt do poziomu {lvl}', { n: toNext, lvl: t(LEVELS[lv + 1].name) }) : lv === 4 ? t('Najwyższy poziom') : ''}
         </p>
         <Legend />
-        <MonthSlider value={ago} onChange={setAgo} label={t('Pokaż stan sprzed')} />
-        <div className="row between section-title" style={{ marginTop: 6 }}>
-          <span>{t('Wynik w czasie')}</span>
-          <span className="mute small">{periodLabel}</span>
-        </div>
+
+        <MonthSlider value={ago} onChange={setAgo} label={t('Okres')} />
+
+        <div className="section-title">{t('Historia wyniku')}</div>
         <div className="card">
-          <LineChart pts={hist} label={t('Wynik w czasie')} />
+          {diff !== null && (
+            <div className="row" style={{ justifyContent: 'flex-end' }}>
+              <span className={`mv-badge ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}`}>
+                {diff > 0 ? `+${diff}` : diff} {t('pkt')}
+              </span>
+            </div>
+          )}
+          <LineChart pts={hist} label={t('Historia wyniku')} />
+          <div className="row between mute small">
+            <span>{fmtDateLong(cut)}</span>
+            <span>{t('Dziś')}</span>
+          </div>
+          {diff !== null && (
+            <p style={{ margin: '8px 0 0' }}>
+              {diff > 0
+                ? t('Wzrost o {n} pkt w {m} mies.', { n: diff, m: ago })
+                : diff < 0
+                  ? t('Spadek o {n} pkt w {m} mies.', { n: -diff, m: ago })
+                  : t('Bez zmian w {m} mies.', { m: ago })}
+            </p>
+          )}
         </div>
+
+        <div className="section-title">{t('Twój progres')}</div>
+        <div className="card">
+          <div className="sv-cmp">
+            <div>
+              <b>{t('Start')}</b>
+              <div className="mute small">{fmtDateLong(cut)}</div>
+              <div className="fig-pair">
+                <Figure sex={person?.sex} level={Math.max(0, lvThen)} side="front" levels={then} />
+                <Figure sex={person?.sex} level={Math.max(0, lvThen)} side="back" levels={then} />
+              </div>
+            </div>
+            <span className="sv-cmp-arrow" aria-hidden="true">»</span>
+            <div>
+              <b>{t('Teraz')}</b>
+              <div className="mute small">{t('Dziś')}</div>
+              <div className="fig-pair">
+                <Figure sex={person?.sex} level={Math.max(0, lv)} side="front" levels={now} />
+                <Figure sex={person?.sex} level={Math.max(0, lv)} side="back" levels={now} />
+              </div>
+            </div>
+          </div>
+          <Legend />
+          <p style={{ margin: '10px 0 6px' }}>
+            <b>{ups ? t('Partie z wyższym poziomem w {m} mies.: {n}', { n: ups, m: ago }) : t('Żadna partia nie zmieniła poziomu w {m} mies.', { m: ago })}</b>
+          </p>
+          {moved.map((m) => (
+            <div className="row between sv-move" key={m.g}>
+              <span>{group(m.g)}</span>
+              <span className="small">
+                <span style={{ color: lvColor(m.from) }}>{lvName(m.from)}</span> → <span style={{ color: lvColor(m.to) }}>{lvName(m.to)}</span>
+              </span>
+            </div>
+          ))}
+          {moved.some((m) => m.from < 0) && <p className="mute small" style={{ margin: '6px 0 0' }}>{t('Partie bez wyniku na początku okresu liczone są od pierwszego wyniku.')}</p>}
+        </div>
+
+        <div className="section-title">{t('Partie')}</div>
+        {scored.map((g) => {
+          const p = now[g];
+          const d = then[g]?.best ? sc(p) - sc(then[g]) : null;
+          const nx = p.level < 4 ? Math.max(1, Math.ceil(BANDS[p.level + 1] - p.score)) : null;
+          return (
+            <button className="card mv-ex" key={g} onClick={() => setMuscle(g)}>
+              <Ring score={sc(p)} level={p.level} />
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <b>{group(g)}</b>
+                <div className="mute small">
+                  {t(LEVELS[p.level].name)}
+                  {nx !== null && ` · ${t('{n} pkt do poziomu {lvl}', { n: nx, lvl: t(LEVELS[p.level + 1].name) })}`}
+                </div>
+              </div>
+              {d !== null && d !== 0 && <span className={`mv-badge ${d > 0 ? 'up' : 'down'}`}>{d > 0 ? `+${d}` : d}</span>}
+              <span className="mute">›</span>
+            </button>
+          );
+        })}
+        {unscored.length > 0 && (
+          <>
+            <div className="mute small sv-sub">{t('Jeszcze bez wyniku')}</div>
+            {unscored.map((g) => (
+              <div className="card mv-ex" key={g}>
+                <span className="ring ring-empty">–</span>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <b>{group(g)}</b>
+                  <div className="mute small">{t('Brak ćwiczeń z ciężarem dla tej partii')}</div>
+                </div>
+              </div>
+            ))}
+          </>
+        )}
         <Info short={t('Jak liczony jest wynik?')} style={{ marginTop: 12 }}>
           {t('Kolor partii pokazuje jej poziom: najlepszy szacowany max w tej partii względem masy ciała (z uwzględnieniem RIR i płci). Sylwetka i wynik 0–100 to średnia ze wszystkich partii. Progi są orientacyjne.')}
         </Info>
@@ -309,8 +397,8 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, onClose }) 
           bwFn={bwFn}
           bwNow={bwNow}
           now={now}
-          then={ago ? then : groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, chartStart)}
-          cut={chartStart}
+          then={then}
+          cut={cut}
           periodLabel={periodLabel}
           onClose={() => setMuscle(null)}
           groupName={group(muscle)}

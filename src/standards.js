@@ -77,6 +77,7 @@ const S = {
   'Szrugsy na suwnicy Smitha': [85, 126, 175, 230], // ~
   'Szrugsy z hantlami': [28, 44, 63, 84],
   'Szrugsy Kelso': [24, 37, 54, 71], // ~
+  'Szrugsy Kelso na T-bar': [48, 74, 108, 142], // ~ (dwie hantle z „Szrugsy Kelso” na jednym gryfie)
   'Wiosłowanie hantlą': [30, 43, 59, 76],
   'Wiosłowanie hantlą z podparciem klatki': [24, 37, 53, 71],
   'Wiosłowanie hantlami na ławce skośnej': [24, 37, 53, 71], // ~

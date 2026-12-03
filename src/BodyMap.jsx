@@ -4,7 +4,7 @@ import { LEVELS, BANDS, groupLevels, overallLevel, progressScore } from './level
 import { exThresholds } from './standards';
 import { fmt, fmtDateLong, e1rm, setLoad, effortText, effortName, sexFactor, isBodyweight } from './lib';
 import Figure, { GROUPS } from './Figure';
-import WorkoutView from './screens/WorkoutView';
+import { OwnWorkoutView } from './workoutActions';
 import Info from './Info';
 import { useI18n, tt, exLabel } from './i18n';
 
@@ -663,7 +663,7 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose }) {
       {openW && (
         <div className="modal sv" role="dialog" aria-modal="true">
           <div className="modal-body sv-body">
-            <WorkoutView me={me} workoutId={openW} onBack={() => setOpenW(null)} />
+            <OwnWorkoutView me={me} workoutId={openW} onBack={() => setOpenW(null)} />
           </div>
         </div>
       )}

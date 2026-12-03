@@ -3,6 +3,7 @@ import { supabase } from './supabase';
 import Onboarding, { onboardKey } from './Onboarding';
 import Auth from './screens/Auth';
 import Home from './screens/Home';
+import { WorkoutActionsContext } from './workoutActions';
 import Workout from './screens/Workout';
 import Exercises from './screens/Exercises';
 import Results from './screens/Results';
@@ -232,6 +233,7 @@ export default function App() {
         </div>
       </header>
 
+      <WorkoutActionsContext.Provider value={{ onRepeat: (items, name, planId) => startWorkout(items, name, planId), onEdit: editWorkout }}>
       <main className="content">
         {tab === 'start' && (
           <Home
@@ -283,6 +285,7 @@ export default function App() {
         {tab === 'ekipa' && <Crew me={me} />}
         {tab === 'profil' && <Profile me={me} profile={profile} onSaved={() => loadProfile(me.id)} />}
       </main>
+      </WorkoutActionsContext.Provider>
 
       <ConfirmHost />
       <nav className="nav">

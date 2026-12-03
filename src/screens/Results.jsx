@@ -16,7 +16,7 @@ import { useI18n } from '../i18n';
 import { LEVELS, groupLevels, progressScore, levelOfScore } from '../levels';
 import ExThumb from '../ExThumb.jsx';
 
-export default function Results({ me, onProfileSaved }) {
+export default function Results({ me, onProfileSaved, reopen = null, onReopened }) {
   const { t } = useI18n();
   const [data, setData] = useState(null);
   const [view, setView] = useState('progres');
@@ -360,7 +360,7 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
         />
       </div>
 
-      <BodyMap me={me} workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} />
+      <BodyMap me={me} workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} reopen={isMe ? reopen : null} onReopened={onReopened} />
 
       {isMe && (
         <div className="tabs" style={{ marginTop: 4 }}>

@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LEVELS, BANDS, groupLevels, overallLevel, progressScore } from './levels';
 import { exThresholds } from './standards';
@@ -64,9 +64,9 @@ function Scale({ score }) {
 // Ludzik: kształt sylwetki = średni poziom partii, kolory partii = ich poziomy.
 // Widok główny (karta): stan aktualny. Klik = pełny ekran „Wynik siły” (wskaźnik 0–100, poziom, legenda,
 // okres do porównania). Klik w partię = od razu ekran partii: poziom, najlepsze ćwiczenia, historia wyniku.
-export default function BodyMap({ me, workouts, uid, person, weights, isMe, startCompare = false }) {
+export default function BodyMap({ me, workouts, uid, person, weights, isMe, startCompare = false, reopen = null, onReopened }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(startCompare);
+  const [open, setOpen] = useState(startCompare || Boolean(reopen));
   const bwNow = weightAt(weights, Date.now(), person?.body_weight_kg);
   const bwFn = useMemo(() => (tm) => weightAt(weights, tm, person?.body_weight_kg), [weights, person?.body_weight_kg]);
   const now = useMemo(() => groupLevels(workouts, uid, bwFn, person?.sex), [workouts, uid, bwFn, person?.sex]);
@@ -105,7 +105,7 @@ export default function BodyMap({ me, workouts, uid, person, weights, isMe, star
           {t('Dotknij sylwetki, żeby zobaczyć szczegóły.')}
         </p>
       </div>
-      {open && <StrengthView me={me} workouts={workouts} uid={uid} person={person} bwFn={bwFn} bwNow={bwNow} now={now} onClose={() => setOpen(false)} />}
+      {open && <StrengthView me={me} workouts={workouts} uid={uid} person={person} bwFn={bwFn} bwNow={bwNow} now={now} reopen={reopen} onReopened={onReopened} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -216,12 +216,19 @@ function useScoreHistory(workouts, uid, bwFn, sex, start, pick) {
   }, [workouts, uid, bwFn, sex, start]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, onClose }) {
+function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, reopen = null, onReopened, onClose }) {
   const { t, group } = useI18n();
   // sylwetka i wynik = teraz; suwak 1–12 = okres porównania (historia, progres, zmiany partii)
   const [ago, setAgo] = useState(3);
   const [muscle, setMuscle] = useState(null);
-  const [exSel, setExSel] = useState(null); // ćwiczenie otwarte z „Najsilniejsze ćwiczenia”
+  // ćwiczenie otwarte z „Najsilniejsze ćwiczenia” albo po powrocie z edycji treningu (reopen)
+  const [exSel, setExSel] = useState(() => {
+    const x = reopen && now[reopen.g]?.exs?.[reopen.name];
+    return x ? { x, g: reopen.g } : null;
+  });
+  useEffect(() => {
+    if (reopen) onReopened?.();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const first = useFirst(workouts, uid);
   const cut = periodStart(ago, first);
   const then = useMemo(() => groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, cut), [workouts, uid, bwFn, person?.sex, cut]);
@@ -689,7 +696,7 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose }) {
       {openW && (
         <div className="modal sv" role="dialog" aria-modal="true">
           <div className="modal-body sv-body">
-            <OwnWorkoutView me={me} workoutId={openW} onBack={() => setOpenW(null)} />
+            <OwnWorkoutView me={me} workoutId={openW} onBack={() => setOpenW(null)} back={{ g, name: x.name }} />
           </div>
         </div>
       )}

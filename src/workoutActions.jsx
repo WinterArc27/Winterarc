@@ -53,7 +53,8 @@ export const toItems = (w, edit = false) =>
 
 
 // szczegóły treningu; dla własnego treningu z menu ⋯ (Powtórz trening / Edytuj / Usuń)
-export function OwnWorkoutView({ me, workoutId, onBack, onDeleted }) {
+// back: {g, name} = po zapisie albo porzuceniu edycji wróć do ekranu tego ćwiczenia w Wynikach
+export function OwnWorkoutView({ me, workoutId, onBack, onDeleted, back = null }) {
   const { t } = useI18n();
   const ctx = useContext(WorkoutActionsContext);
   const [w, setW] = useState(null);
@@ -110,7 +111,7 @@ export function OwnWorkoutView({ me, workoutId, onBack, onDeleted }) {
         visibility: w.visibility === 'selected' ? 'selected' : 'crew',
         users: (w.workout_shares || []).map((x) => x.user_id),
       },
-    });
+    }, back);
 
   const own = ctx && w && w.user_id === me.id;
   return (

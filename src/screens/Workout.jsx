@@ -4,7 +4,7 @@ import Exercises from './Exercises';
 import { ShareBox } from '../SocialUI';
 import Select from '../Select';
 import Info from '../Info';
-import { confirmDialog } from '../Confirm';
+import { confirmDialog, askSwap } from '../Confirm';
 import { saveSharing, uploadPhoto } from '../socialData';
 import { fitJpeg } from '../Avatar';
 import { hintOf } from '../prefill';
@@ -210,6 +210,7 @@ const filledSet = (it, s) => (isCardio(it.exercise) ? parseNum(s.dur) > 0 : pars
 
 export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [picking, setPicking] = useState(false);
+  const [swapFor, setSwapFor] = useState(null); // indeks ćwiczenia do zamiany (picker w trybie zamiany)
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
   const [now, setNow] = useState(Date.now());
@@ -309,6 +310,32 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   // w treningach z ostatniego miesiąca (od najnowszego); jak nigdzie jej nie było, seria jest pusta.
   async function addExercise(ex) {
     setPicking(false);
+    const { lastSets, recent } = await historyFor(ex);
+    const first = lastSets[0];
+    const sets = [{ weight: '', reps: '', rpe: '', warm: first?.warm || false, done: false, hint: first?.hint }];
+    // układ bloczków zawsze zaczyna się od 1:1 (jedna linka)
+    update([...items, { exercise: ex, sets, lastSets, recent, ratio: defaultRatio(ex), group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
+  }
+
+  // zamiana ćwiczenia (menu ⋯): z ciężarem = wpisane serie zostają, puste pola = tyle samo pustych serii;
+  // podpowiedzi zawsze z historii nowego ćwiczenia
+  async function swapExercise(i, ex) {
+    setPicking(false);
+    setSwapFor(null);
+    const it = items[i];
+    if (!it) return;
+    const how = await askSwap(exName(it.exercise), exName(ex));
+    if (!how) return;
+    const { lastSets, recent } = await historyFor(ex);
+    const sets = it.sets.map((s, k) =>
+      how === 'alt'
+        ? { weight: '', reps: '', rpe: '', warm: s.warm, done: false, hint: lastSets[k]?.hint || lastSets[lastSets.length - 1]?.hint }
+        : { ...s, hint: lastSets[k]?.hint || lastSets[lastSets.length - 1]?.hint }
+    );
+    update(items.map((x, a) => (a === i ? { ...x, exercise: ex, sets, lastSets, recent, ratio: defaultRatio(ex), unilateral: Boolean(ex.unilateral), showLast: false } : x)));
+  }
+
+  async function historyFor(ex) {
     const { data } = await supabase
       .from('workouts')
       .select('started_at,workout_exercises!inner(exercise_id,pulley_ratio,sets(set_number,weight_kg,reps,rpe,is_warmup,duration_sec,distance_km,kcal,avg_hr))')
@@ -338,10 +365,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       .filter((w) => new Date(w.started_at).getTime() >= cut14)
       .map((w) => [...(w.workout_exercises?.[0]?.sets || [])].sort((a, b) => a.set_number - b.set_number).filter((x) => !x.is_warmup && Number(x.reps) > 0).map(hintOf))
       .filter((hs) => hs.length);
-    const first = lastSets[0];
-    const sets = [{ weight: '', reps: '', rpe: '', warm: first?.warm || false, done: false, hint: first?.hint }];
-    // układ bloczków zawsze zaczyna się od 1:1 (jedna linka)
-    update([...items, { exercise: ex, sets, lastSets, recent, ratio: defaultRatio(ex), group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
+    return { lastSets, recent };
   }
 
   const setSetFields = (i, j, patch) =>
@@ -715,7 +739,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         <div className="card first-tip">
           <b>{t('Jak działa podpowiedź')}</b>
           <p className="small" style={{ margin: '6px 0 10px' }}>
-            {t('Szare liczby w polach to cel na dziś: ostatnio +1 powtórzenie, najsilniejsza seria na górze. Ptaszek przepisuje cel do serii, wpisanie liczby go zastępuje. Zegar przy ćwiczeniu pokazuje wartości z poprzedniego treningu.')}
+            {t('Szare liczby w polach to cel na dziś: ostatnio +1 powtórzenie, najsilniejsza seria na górze. Dodatkowa seria bierze cel z niedawnego treningu, w którym serii było więcej, a jak takiego nie ma, tyle co ostatnio najsłabsza. Ptaszek przepisuje cel do serii, wpisanie liczby go zastępuje. Zegar przy ćwiczeniu pokazuje wartości z poprzedniego treningu.')}
           </p>
           <button
             className="btn small primary"
@@ -876,6 +900,16 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                       </button>
                     </>
                   )}
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      setMenu(null);
+                      setSwapFor(i);
+                      setPicking(true);
+                    }}
+                  >
+                    {t('Zamień ćwiczenie')}
+                  </button>
                   <button
                     role="menuitem"
                     className="danger-text"
@@ -1212,13 +1246,19 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       {picking && (
         <div className="modal">
           <div className="modal-head">
-            <span>{t('Wybierz ćwiczenie')}</span>
-            <button className="btn small" onClick={() => setPicking(false)}>
+            <span>{swapFor != null ? t('Zamień na') : t('Wybierz ćwiczenie')}</span>
+            <button
+              className="btn small"
+              onClick={() => {
+                setPicking(false);
+                setSwapFor(null);
+              }}
+            >
               {t('Zamknij')}
             </button>
           </div>
           <div className="modal-body">
-            <Exercises me={me} pick onPick={addExercise} />
+            <Exercises me={me} pick onPick={(ex) => (swapFor != null ? swapExercise(swapFor, ex) : addExercise(ex))} />
           </div>
         </div>
       )}

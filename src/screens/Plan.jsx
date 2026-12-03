@@ -75,7 +75,7 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
     const ids = (p.exercises || []).map((e) => e.id);
     // podpowiedzi z ostatniego razu w tym treningu z planu (po nazwie), inaczej z ostatniego razu gdziekolwiek
     const last = await lastByExercise(me.id, ids, { planId: p.id, name: p.name });
-    const recent = await recentByExercise(me.id, ids);
+    const recent = await recentByExercise(me.id, ids, { planId: p.id });
     const items = (p.exercises || [])
       .filter((e) => exMap[e.id])
       .map((e, k) => {

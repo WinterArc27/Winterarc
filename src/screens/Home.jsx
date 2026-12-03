@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
-import { fmt, fmtDateLong, volKg } from '../lib';
+import { fmt, fmtDateLong, volKg, defaultRatio } from '../lib';
 import Recovery from './Recovery';
 import { confirmDialog } from '../Confirm';
 import WorkoutView from './WorkoutView';
@@ -80,11 +80,29 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onPro
     onRepeat(items, w.name || '');
   }
 
-  const edit = (w) =>
+  // zamiana ćwiczenia z historii: otwiera edycję z nowym ćwiczeniem (z ciężarem = serie zostają,
+  // 'alt' = puste pola z podpowiedziami z historii nowego ćwiczenia); zapis jak zwykła edycja
+  async function swapIn(w, i, ex, how) {
+    const items = toItems(w, true);
+    const it = items[i];
+    if (!it) return;
+    const ps = (await lastByExercise(me.id, [ex.id]))[ex.id]?.sets || [];
+    it.exercise = ex;
+    it.ratio = defaultRatio(ex);
+    it.unilateral = Boolean(ex.unilateral);
+    it.lastSets = ps.map((s) => ({ warm: s.is_warmup, hint: hintOf(s) }));
+    it.sets = it.sets.map((s, k) => {
+      const hint = hintOf(ps[k] || ps[ps.length - 1]);
+      return how === 'alt' ? { weight: '', reps: '', rpe: '', warm: s.warm, done: false, hint } : { ...s, hint };
+    });
+    edit(w, items);
+  }
+
+  const edit = (w, items) =>
     onEdit({
       editingId: w.id,
       startedAt: new Date(w.started_at).getTime(),
-      items: toItems(w, true),
+      items: items || toItems(w, true),
       photo_path: w.photo_path || null,
       name: w.name || '',
       note: w.note || '',
@@ -110,7 +128,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onPro
 
   if (viewing) {
     const w = list?.find((x) => x.id === viewing);
-    const actions = w && { onRepeat: () => repeat(w), onEdit: () => edit(w), onDelete: () => remove(w) };
+    const actions = w && { onRepeat: () => repeat(w), onEdit: () => edit(w), onDelete: () => remove(w), onSwap: (i, ex, how) => swapIn(w, i, ex, how) };
     return <WorkoutView me={me} workoutId={viewing} onBack={() => setViewing(null)} actions={actions} />;
   }
 

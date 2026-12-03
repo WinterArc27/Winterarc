@@ -44,10 +44,11 @@ export const hintedSets = (n, ps) =>
 // Serie robocze z treningów z ostatnich 14 dni (od najnowszego), dla każdego ćwiczenia osobno:
 // { [exercise_id]: [[hint, hint, …], …] }. Podpowiedź dodatkowej serii (ponad liczbę z ostatniego razu)
 // bierze ją z niedawnego treningu, w którym tych serii było więcej.
-export async function recentByExercise(userId, ids, days = 14) {
+// planId: przy treningu z planu tylko treningi z tego samego treningu planu (np. push 2 nie bierze z push 1).
+export async function recentByExercise(userId, ids, { days = 14, planId = null } = {}) {
   const out = {};
   if (!ids.length) return out;
-  const { data } = await supabase
+  let q = supabase
     .from('workouts')
     .select('started_at,workout_exercises!inner(exercise_id,sets(set_number,weight_kg,reps,rpe,is_warmup))')
     .eq('user_id', userId)
@@ -55,6 +56,8 @@ export async function recentByExercise(userId, ids, days = 14) {
     .gte('started_at', new Date(Date.now() - days * 864e5).toISOString())
     .order('started_at', { ascending: false })
     .limit(60);
+  if (planId) q = q.eq('plan_id', planId);
+  const { data } = await q;
   for (const w of data || [])
     for (const we of w.workout_exercises || []) {
       const hs = [...(we.sets || [])]

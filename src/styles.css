@@ -3814,9 +3814,3 @@ html,
 body {
   height: calc(100% + env(safe-area-inset-top));
 }
-
-/* ⋯ przy ćwiczeniu w szczegółach treningu */
-.ex-dots {
-  float: right;
-  margin: -6px -6px 0 6px;
-}

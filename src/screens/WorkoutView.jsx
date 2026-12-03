@@ -5,8 +5,6 @@ import { useI18n, exLabel } from '../i18n';
 import { LEVELS, groupLevels, overallLevel } from '../levels';
 import { weightAt } from '../BodyMap';
 import Figure from '../Figure';
-import Exercises from './Exercises';
-import { askSwap } from '../Confirm';
 
 const fmtDay = (iso) => new Date(iso).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -25,8 +23,6 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
   const [reload, setReload] = useState(0);
   const [editDate, setEditDate] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [exMenu, setExMenu] = useState(null); // ⋯ przy ćwiczeniu (tylko własny trening z historii)
-  const [swapI, setSwapI] = useState(null); // zamiana ćwiczenia: wybór nowego
 
   useEffect(() => {
     let alive = true;
@@ -244,26 +240,6 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
                     {view.items.slice(0, i + 1).filter((x) => x.superset_group === we.superset_group).length}
                   </span>
                 )}
-                {actions?.onSwap && (
-                  <div className="menu-wrap ex-dots">
-                    <button className="dots" onClick={() => setExMenu(exMenu === i ? null : i)} aria-label={t('Więcej opcji ćwiczenia')} aria-expanded={exMenu === i}>
-                      ⋯
-                    </button>
-                    {exMenu === i && (
-                      <div className="menu" role="menu">
-                        <button
-                          role="menuitem"
-                          onClick={() => {
-                            setExMenu(null);
-                            setSwapI(i);
-                          }}
-                        >
-                          {t('Zamień ćwiczenie')}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
                 <b>{exName(we.exercises)}</b>
                 {(we.unilateral ?? we.exercises?.unilateral) && <span className="uni-tag">{t('unilateralnie')}</span>}
                 {(we.pulley_ratio || 1) > 1 && <span className="ratio-badge">{we.pulley_ratio}:1</span>}
@@ -298,28 +274,6 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
             );
           })}
         </>
-      )}
-      {swapI != null && view && (
-        <div className="modal">
-          <div className="modal-head">
-            <span>{t('Zamień na')}</span>
-            <button className="btn small" onClick={() => setSwapI(null)}>
-              {t('Zamknij')}
-            </button>
-          </div>
-          <div className="modal-body">
-            <Exercises
-              me={me}
-              pick
-              onPick={async (ex) => {
-                const i = swapI;
-                setSwapI(null);
-                const how = await askSwap(exName(view.items[i].exercises), exName(ex));
-                if (how) actions.onSwap(i, ex, how);
-              }}
-            />
-          </div>
-        </div>
       )}
     </>
   );

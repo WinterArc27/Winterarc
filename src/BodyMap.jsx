@@ -64,8 +64,19 @@ function Scale({ score }) {
 // Ludzik: kształt sylwetki = średni poziom partii, kolory partii = ich poziomy.
 // Widok główny (karta): stan aktualny. Klik = pełny ekran „Wynik siły” (wskaźnik 0–100, poziom, legenda,
 // okres do porównania). Klik w partię = od razu ekran partii: poziom, najlepsze ćwiczenia, historia wyniku.
+// ekran ćwiczenia po nazwie (z listy progresu ćwiczeń); gdy ćwiczenie nie ma wyniku 0–100, pokazuje `fallback`
+export function ExerciseByName({ me, workouts, uid, person, weights, name, onClose, backTo = null, fallback = null }) {
+  const bwNow = weightAt(weights, Date.now(), person?.body_weight_kg);
+  const bwFn = useMemo(() => (tm) => weightAt(weights, tm, person?.body_weight_kg), [weights, person?.body_weight_kg]);
+  const now = useMemo(() => groupLevels(workouts, uid, bwFn, person?.sex), [workouts, uid, bwFn, person?.sex]);
+  const g = GROUPS.find((k) => now[k]?.exs?.[name]);
+  if (!bwNow || !g) return fallback;
+  return <ExerciseView me={me} x={now[g].exs[name]} g={g} sex={person?.sex} bwNow={bwNow} workouts={workouts} uid={uid} bwFn={bwFn} onClose={onClose} backTo={backTo} />;
+}
+
 export default function BodyMap({ me, workouts, uid, person, weights, isMe, startCompare = false, reopen = null, onReopened }) {
   const { t } = useI18n();
+  if (reopen?.src === 'list') reopen = null; // powrót do listy progresu ćwiczeń, nie do „Wynik siły”
   const [open, setOpen] = useState(startCompare || Boolean(reopen));
   const bwNow = weightAt(weights, Date.now(), person?.body_weight_kg);
   const bwFn = useMemo(() => (tm) => weightAt(weights, tm, person?.body_weight_kg), [weights, person?.body_weight_kg]);
@@ -551,7 +562,7 @@ function ExRow({ x, g, sex, bwNow, onClick, showGroup = false }) {
 
 // ekran ćwiczenia: wykres najlepszego szac. maksa z każdego treningu (suwak 0–12 mies., 0 = cała historia)
 // i historia serii od najnowszego treningu
-function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose }) {
+function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, backTo = null }) {
   const { t } = useI18n();
   const [months, setMonths] = useState(3);
   const [openW, setOpenW] = useState(null); // trening z historii otwarty jak na Start
@@ -696,7 +707,7 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose }) {
       {openW && (
         <div className="modal sv" role="dialog" aria-modal="true">
           <div className="modal-body sv-body">
-            <OwnWorkoutView me={me} workoutId={openW} onBack={() => setOpenW(null)} back={{ g, name: x.name }} />
+            <OwnWorkoutView me={me} workoutId={openW} onBack={() => setOpenW(null)} back={backTo || { g, name: x.name }} />
           </div>
         </div>
       )}

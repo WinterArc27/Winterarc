@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
 import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel, sexFactor, e1rm, parseNum , setLoad, getLocale } from '../lib';
 import { supabase } from '../supabase';
-import BodyMap, { RANGES, sinceMonths, weightAt } from '../BodyMap';
+import BodyMap, { RANGES, sinceMonths, weightAt, ExerciseByName } from '../BodyMap';
 import Avatar from '../Avatar';
 import Select from '../Select';
 import { confirmDialog } from '../Confirm';
@@ -379,7 +379,7 @@ function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReo
         <WeightLog me={me} person={person} workouts={workouts} weights={weights} reload={loadWeights} onProfileSaved={onProfileSaved} />
       ) : (
         <>
-          <ExerciseProgress key={uid} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} />
+          <ExerciseProgress key={uid} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} reopen={isMe && reopen?.src === 'list' ? reopen : null} onReopened={onReopened} />
         </>
       )}
     </>
@@ -420,9 +420,12 @@ function plateauOf(rs) {
 }
 
 // Lista ćwiczeń z ostatnich 3 miesięcy, od największego progresu do regresu.
-function ExerciseProgress({ workouts, uid, me, person, weights }) {
+function ExerciseProgress({ workouts, uid, me, person, weights, reopen = null, onReopened }) {
   const { t, lang, exName, ago } = useI18n();
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(() => reopen?.name || null); // reopen = powrót z edycji treningu
+  useEffect(() => {
+    if (reopen) onReopened?.();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [more, setMore] = useState(false); // pokazane wszystkie ćwiczenia, a nie tylko 3 pierwsze
   const [sort, setSort] = useState('progres');
   const [day, setDay] = useState(null); // dzień kliknięty w kalendarzu
@@ -470,7 +473,20 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
   }, [list, sort, lang]);
 
   if (open) {
-    return <ExerciseDetail name={open} rowsAll={rowsAll} me={me} person={person} weights={weights} onBack={() => setOpen(null)} />;
+    // ten sam ekran ćwiczenia co z partii (progi, historia, edycja treningu); bez wyniku 0–100 dawny wykres
+    return (
+      <ExerciseByName
+        me={me}
+        workouts={workouts}
+        uid={uid}
+        person={person}
+        weights={weights}
+        name={open}
+        onClose={() => setOpen(null)}
+        backTo={{ src: 'list', name: open }}
+        fallback={<ExerciseDetail name={open} rowsAll={rowsAll} me={me} person={person} weights={weights} onBack={() => setOpen(null)} />}
+      />
+    );
   }
 
   return (

@@ -1,3 +1,4 @@
+import { exSearchText } from '../exNames';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
 import { MUSCLES as BODY } from '../lib';
@@ -36,7 +37,7 @@ export default function Exercises({ me, pick = false, onPick }) {
     (e) =>
       (!group || e.muscle_group === group) &&
       (!equip || equipOf(e.equipment) === equip) &&
-      `${e.name} ${e.name_en || ''}`.toLowerCase().includes(q.trim().toLowerCase())
+      exSearchText(e).includes(q.trim().toLowerCase())
   );
 
   async function addCustom(e) {

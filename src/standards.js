@@ -1,3 +1,4 @@
+import { canonEx } from './exNames.js';
 // Normy siły dla ludzika i wyniku 0–100 (wybór właściciela: wszystko wprost ze Strength Level).
 // Źródło: strengthlevel.com, mężczyzna 80 kg, szacowany max (1RM) w kg:
 // [Novice, Intermediate, Advanced, Elite] → nasze progi Średniozaawansowany, Zaawansowany, Pro, Bóg
@@ -33,12 +34,12 @@ const S = {
   'Pompki na poręczach': [107, 133, 161, 191], // jak dipy
   // Barki
   'Wyciskanie żołnierskie': [46, 62, 81, 101],
-  'Wyciskanie hantli siedząc': [25, 34, 44, 54],
+  'Wyciskanie hantli nad głowę siedząc': [25, 34, 44, 54],
   'Wyciskanie hantli nad głowę jednorącz': [22, 31, 42, 54], // ~ stojąc
   'Wyciskanie Arnolda': [16, 24, 34, 44],
   'Unoszenie hantli bokiem': [10, 16, 25, 34],
   'Unoszenie hantli przodem': [10, 17, 27, 38],
-  'Unoszenie hantli w opadzie': [9, 17, 29, 42],
+  'Odwrotne rozpiętki z hantlami': [9, 17, 29, 42],
   'Przyciąganie sztangi wzdłuż tułowia': [39, 59, 84, 111],
   'Wyciskanie nad głowę na maszynie': [50, 76, 109, 145],
   'Wyciskanie izolateralne nad głowę na maszynie': [50, 76, 109, 145], // ~
@@ -153,7 +154,7 @@ const S = {
   'Przysiad na suwnicy Smitha': [84, 118, 158, 202],
   'Przysiad pendulum': [92, 137, 192, 252], // ~
   'Przywodzenie nóg na maszynie (adduktor)': [67, 102, 145, 192],
-  'Wypychanie na suwnicy': [162, 230, 309, 395],
+  'Wypychanie na suwnicy skośnej': [162, 230, 309, 395],
   'Wypychanie jednonóż na suwnicy': [78, 126, 187, 255],
   // Dwugłowe uda
   'Martwy ciąg rumuński': [92, 125, 163, 203],
@@ -205,6 +206,7 @@ export const isMachine = (equipment) => equipment === 'wyciąg' || equipment ===
 
 // progi ćwiczenia jako mnożniki masy ciała; null = nie liczy się do ludzika
 export function exThresholds(name, group) {
+  name = canonEx(name);
   const kg = name in S ? S[name] : S[GROUP_REF[group]];
   return kg ? kg.map((v) => v / BW) : null;
 }

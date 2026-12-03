@@ -1,7 +1,7 @@
 import { EX_IMG } from './exImages.js';
 
 // Mini grafika ćwiczenia (biały zaokrąglony kwadrat). Brak grafiki (cardio, własne ćwiczenia) = nic.
-export default function ExThumb({ ex, size = 40 }) {
+export default function ExThumb({ ex, size = 40, inline = false }) {
   const f = ex && !ex.owner_id ? EX_IMG[ex.name] : null;
   if (!f) return null;
   return (
@@ -13,7 +13,7 @@ export default function ExThumb({ ex, size = 40 }) {
       decoding="async"
       width={size}
       height={size}
-      style={{ width: size, height: size }}
+      style={inline ? { width: size, height: size, display: 'inline-block', verticalAlign: 'middle', marginRight: 10 } : { width: size, height: size }}
     />
   );
 }

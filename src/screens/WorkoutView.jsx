@@ -241,8 +241,8 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
                     {view.items.slice(0, i + 1).filter((x) => x.superset_group === we.superset_group).length}
                   </span>
                 )}
-                <ExThumb ex={we.exercises} size={36} />
-                <b>{exName(we.exercises)}</b>
+                <ExThumb ex={we.exercises} size={36} inline />
+                <b style={{ verticalAlign: 'middle' }}>{exName(we.exercises)}</b>
                 {(we.unilateral ?? we.exercises?.unilateral) && <span className="uni-tag">{t('unilateralnie')}</span>}
                 {(we.pulley_ratio || 1) > 1 && <span className="ratio-badge">{we.pulley_ratio}:1</span>}
                 {we.note && <div className="mute small">{we.note}</div>}

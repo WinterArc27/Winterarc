@@ -497,14 +497,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const pos = it.sets.slice(0, j).filter((x) => !x.warm).length;
     const list = orderedHints(it);
     if (!list.length) return s.hint;
-    // seria ponad liczbę serii z ostatniego razu: najsłabsza z ostatniego razu, ten sam ciężar, 1 powtórzenie mniej
-    if (pos >= list.length) {
-      const h = list[list.length - 1];
-      const r = Number(h?.reps) || 0;
-      if (!r) return h || s.hint;
-      return { weight: h.weight, reps: String(Math.max(1, r - 1)), rpe: h.rpe };
-    }
-    const h = list[pos];
+    // seria ponad liczbę serii z ostatniego razu: podpowiedź najsłabszej serii (już z progresem) minus 1 powtórzenie
+    const extra = pos >= list.length;
+    const h = list[extra ? list.length - 1 : pos];
     if (!h) return s.hint;
     const w = parseNum(h.weight === 'null' ? 0 : h.weight);
     const r = Number(h.reps) || 0;
@@ -525,7 +520,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     });
     return {
       weight: String(Math.round(kg * 100) / 100).replace('.', ','),
-      reps: String(reps),
+      reps: String(extra ? Math.max(1, reps - 1) : reps),
       rpe: rt !== null ? String(10 - rt) : h.rpe,
     };
   };

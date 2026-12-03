@@ -86,8 +86,8 @@ function weightStep(ex) {
 }
 // małe talerzyki (profiles.plate_step = 1): na siłowni jest para 0,5 kg i para 1 kg, więc do siatki co 2,5 kg
 // dochodzi +1 albo +2 kg (0,5 albo 1 na stronę, bez łączenia); tylko sztanga i dodatek przy ćwiczeniach z masą ciała
-// małe ciężary (0,5 i 1 kg) działają przy wolnym ciężarze (sztanga, hantle, dodatek), nie przy wyciągach i maszynach
-const usesPlates = (ex) => !['wyciąg', 'maszyna'].includes(ex.equipment);
+// małe ciężary (0,5 i 1 kg) działają tylko przy sztandze i hantlach (nie wyciągi, maszyny, masa ciała)
+const usesPlates = (ex) => !['wyciąg', 'maszyna', 'masa ciała'].includes(ex.equipment);
 function weightGrid(step, micro) {
   const cands = (x) => {
     const b = Math.floor(x / 2.5) * 2.5;

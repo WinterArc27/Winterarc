@@ -478,8 +478,10 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     return b ? { min: a, max: b } : null;
   };
   // serie z ostatniego razu od najsilniejszej (najwyższy szac. max) do najsłabszej
+  // (wszystkie serie robocze z ostatniego treningu, nie tylko te, które już są na ekranie)
   const orderedHints = (it) => {
-    const hs = it.sets.filter((x) => !x.warm).map((x) => x.hint);
+    const fromLast = (it.lastSets || []).filter((x) => !x.warm && x.hint).map((x) => x.hint);
+    const hs = fromLast.length ? fromLast : it.sets.filter((x) => !x.warm).map((x) => x.hint);
     const bw = isBodyweight(it.exercise) ? Number(me.bodyWeight) || 80 : 0;
     const e1 = (h) => {
       const r = Number(h?.reps) || 0;
@@ -491,9 +493,18 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     return hs.map((h, k) => ({ h, k, v: e1(h) })).sort((a, b) => b.v - a.v || a.k - b.k).map((x) => x.h);
   };
   const shownHint = (it, j, s) => {
-    if (!setsMode || !s.hint || s.warm || !it.exercise || isCardio(it.exercise) || it.showLast) return s.hint;
+    if (!setsMode || s.warm || !it.exercise || isCardio(it.exercise) || it.showLast) return s.hint;
     const pos = it.sets.slice(0, j).filter((x) => !x.warm).length;
-    const h = orderedHints(it)[pos] || s.hint;
+    const list = orderedHints(it);
+    if (!list.length) return s.hint;
+    // seria ponad liczbę serii z ostatniego razu: najsłabsza z ostatniego razu, ten sam ciężar, 1 powtórzenie mniej
+    if (pos >= list.length) {
+      const h = list[list.length - 1];
+      const r = Number(h?.reps) || 0;
+      if (!r) return h || s.hint;
+      return { weight: h.weight, reps: String(Math.max(1, r - 1)), rpe: h.rpe };
+    }
+    const h = list[pos];
     if (!h) return s.hint;
     const w = parseNum(h.weight === 'null' ? 0 : h.weight);
     const r = Number(h.reps) || 0;

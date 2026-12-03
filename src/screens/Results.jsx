@@ -48,7 +48,7 @@ export default function Results({ me, onProfileSaved, reopen = null, onReopened 
 
       {view === 'rekordy' && <Records sess={sess} names={names} me={me} />}
       {view === 'ranking' && <Ranking sess={sess} workouts={data.workouts} profiles={data.profiles} me={me} />}
-      {view === 'progres' && <Progress workouts={data.workouts} profiles={data.profiles} me={me} onProfileSaved={onProfileSaved} />}
+      {view === 'progres' && <Progress workouts={data.workouts} profiles={data.profiles} me={me} onProfileSaved={onProfileSaved} reopen={reopen} onReopened={onReopened} />}
     </>
   );
 }
@@ -326,7 +326,7 @@ function Ranking({ sess, workouts, profiles, me }) {
 }
 
 // ---------- Progres: ludzik z poziomami, ćwiczenia i masa ciała ----------
-function Progress({ workouts, profiles, me, onProfileSaved }) {
+function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReopened }) {
   const { t } = useI18n();
   const [uid, setUid] = useState(me.id);
   const [tab, setTab] = useState('cwiczenia');

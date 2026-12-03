@@ -40,3 +40,28 @@ export const hintedSets = (n, ps) =>
     const s = ps[j] || ps[ps.length - 1];
     return { weight: '', reps: '', rpe: '', warm: ps[j]?.is_warmup || false, done: false, hint: hintOf(s) };
   });
+
+// Serie robocze z treningów z ostatnich 14 dni (od najnowszego), dla każdego ćwiczenia osobno:
+// { [exercise_id]: [[hint, hint, …], …] }. Podpowiedź dodatkowej serii (ponad liczbę z ostatniego razu)
+// bierze ją z niedawnego treningu, w którym tych serii było więcej.
+export async function recentByExercise(userId, ids, days = 14) {
+  const out = {};
+  if (!ids.length) return out;
+  const { data } = await supabase
+    .from('workouts')
+    .select('started_at,workout_exercises!inner(exercise_id,sets(set_number,weight_kg,reps,rpe,is_warmup))')
+    .eq('user_id', userId)
+    .in('workout_exercises.exercise_id', ids)
+    .gte('started_at', new Date(Date.now() - days * 864e5).toISOString())
+    .order('started_at', { ascending: false })
+    .limit(60);
+  for (const w of data || [])
+    for (const we of w.workout_exercises || []) {
+      const hs = [...(we.sets || [])]
+        .sort((a, b) => a.set_number - b.set_number)
+        .filter((x) => !x.is_warmup && Number(x.reps) > 0)
+        .map(hintOf);
+      if (hs.length) (out[we.exercise_id] ||= []).push(hs);
+    }
+  return out;
+}

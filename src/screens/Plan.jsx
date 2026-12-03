@@ -4,7 +4,7 @@ import { getLocale, defaultRatio } from '../lib';
 import { useI18n } from '../i18n';
 import { confirmDialog } from '../Confirm';
 import Exercises from './Exercises';
-import { lastByExercise, hintOf, hintedSets } from '../prefill';
+import { lastByExercise, recentByExercise, hintOf, hintedSets } from '../prefill';
 import { weekIdxOf, rirVal } from './Workout';
 
 // Własny plan (Start, u góry): kalendarz bieżącego tygodnia z kropkami w kolorach treningów z planu,
@@ -75,6 +75,7 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
     const ids = (p.exercises || []).map((e) => e.id);
     // podpowiedzi z ostatniego razu w tym treningu z planu (po nazwie), inaczej z ostatniego razu gdziekolwiek
     const last = await lastByExercise(me.id, ids, { planId: p.id, name: p.name });
+    const recent = await recentByExercise(me.id, ids);
     const items = (p.exercises || [])
       .filter((e) => exMap[e.id])
       .map((e, k) => {
@@ -85,6 +86,7 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
           exercise: exMap[e.id],
           sets: hintedSets(n, ps),
           lastSets: ps.map((s) => ({ warm: s.is_warmup, hint: hintOf(s) })),
+          recent: recent[e.id] || [],
           note: '',
           unilateral: Boolean(exMap[e.id].unilateral),
           ratio: prev?.pulley_ratio || defaultRatio(exMap[e.id]),

@@ -7,6 +7,7 @@ import Info from '../Info';
 import { confirmDialog } from '../Confirm';
 import { saveSharing, uploadPhoto } from '../socialData';
 import { fitJpeg } from '../Avatar';
+import { hintOf } from '../prefill';
 import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight, defaultRatio } from '../lib';
 import { useI18n, exLabel } from '../i18n';
 
@@ -331,10 +332,16 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         },
       };
     });
+    // serie robocze z treningów z ostatnich 14 dni (dla dodatkowych serii)
+    const cut14 = Date.now() - 14 * 864e5;
+    const recent = (data || [])
+      .filter((w) => new Date(w.started_at).getTime() >= cut14)
+      .map((w) => [...(w.workout_exercises?.[0]?.sets || [])].sort((a, b) => a.set_number - b.set_number).filter((x) => !x.is_warmup && Number(x.reps) > 0).map(hintOf))
+      .filter((hs) => hs.length);
     const first = lastSets[0];
     const sets = [{ weight: '', reps: '', rpe: '', warm: first?.warm || false, done: false, hint: first?.hint }];
     // układ bloczków zawsze zaczyna się od 1:1 (jedna linka)
-    update([...items, { exercise: ex, sets, lastSets, ratio: defaultRatio(ex), group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
+    update([...items, { exercise: ex, sets, lastSets, recent, ratio: defaultRatio(ex), group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
   }
 
   const setSetFields = (i, j, patch) =>
@@ -479,9 +486,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   };
   // serie z ostatniego razu od najsilniejszej (najwyższy szac. max) do najsłabszej
   // (wszystkie serie robocze z ostatniego treningu, nie tylko te, które już są na ekranie)
-  const orderedHints = (it) => {
+  const orderedHints = (it, list) => {
     const fromLast = (it.lastSets || []).filter((x) => !x.warm && x.hint).map((x) => x.hint);
-    const hs = fromLast.length ? fromLast : it.sets.filter((x) => !x.warm).map((x) => x.hint);
+    const hs = list || (fromLast.length ? fromLast : it.sets.filter((x) => !x.warm).map((x) => x.hint));
     const bw = isBodyweight(it.exercise) ? Number(me.bodyWeight) || 80 : 0;
     const e1 = (h) => {
       const r = Number(h?.reps) || 0;
@@ -497,9 +504,17 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const pos = it.sets.slice(0, j).filter((x) => !x.warm).length;
     const list = orderedHints(it);
     if (!list.length) return s.hint;
-    // seria ponad liczbę serii z ostatniego razu: podpowiedź najsłabszej serii (już z progresem) minus 1 powtórzenie
-    const extra = pos >= list.length;
-    const h = list[extra ? list.length - 1 : pos];
+    // seria ponad liczbę serii z ostatniego razu: najpierw niedawny trening (14 dni), w którym tych serii
+    // było więcej (ta seria z niego + progres), inaczej podpowiedź najsłabszej serii (z progresem) minus 1 powtórzenie
+    let extra = pos >= list.length;
+    let h = list[extra ? list.length - 1 : pos];
+    if (extra) {
+      const older = (it.recent || []).find((hs) => hs.length > pos);
+      if (older) {
+        h = orderedHints(it, older)[pos];
+        extra = false;
+      }
+    }
     if (!h) return s.hint;
     const w = parseNum(h.weight === 'null' ? 0 : h.weight);
     const r = Number(h.reps) || 0;

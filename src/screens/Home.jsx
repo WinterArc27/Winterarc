@@ -5,7 +5,7 @@ import Recovery from './Recovery';
 import { confirmDialog } from '../Confirm';
 import WorkoutView from './WorkoutView';
 import MiniFigure from '../MiniFigure';
-import { lastByExercise, hintOf, hintedSets } from '../prefill';
+import { lastByExercise, recentByExercise, hintOf, hintedSets } from '../prefill';
 import PlanWeek from './Plan';
 import { useI18n } from '../i18n';
 
@@ -67,12 +67,15 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onPro
   // Powtórz (bez planu): podpowiedzi z ostatniego razu z tym ćwiczeniem, w dowolnym treningu
   async function repeat(w) {
     const items = toItems(w);
-    const last = await lastByExercise(me.id, items.map((it) => it.exercise?.id).filter(Boolean));
+    const ids = items.map((it) => it.exercise?.id).filter(Boolean);
+    const last = await lastByExercise(me.id, ids);
+    const recent = await recentByExercise(me.id, ids);
     for (const it of items) {
       const ps = last[it.exercise?.id]?.sets;
       if (!ps?.length) continue;
       it.sets = hintedSets(it.sets.length, ps);
       it.lastSets = ps.map((s) => ({ warm: s.is_warmup, hint: hintOf(s) }));
+      it.recent = recent[it.exercise?.id] || [];
     }
     onRepeat(items, w.name || '');
   }

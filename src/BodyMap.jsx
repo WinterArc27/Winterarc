@@ -2,7 +2,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LEVELS, BANDS, groupLevels, overallLevel, progressScore } from './levels';
 import { exThresholds } from './standards';
-import { fmt, fmtDateLong, e1rm, setLoad, effortText, effortName, sexFactor, isBodyweight } from './lib';
+import { fmt, fmtDateLong, e1rm, setLoad, effortText, effortName, sexFactor, isBodyweight, hasPulley } from './lib';
 import Figure, { GROUPS } from './Figure';
 import { OwnWorkoutView } from './workoutActions';
 import Info from './Info';
@@ -664,6 +664,11 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose }) {
             <div className="mute small">{fmtDateLong(s2.date)}</div>
             {s2.wnote && <p className="wo-desc small" style={{ margin: '6px 0 0' }}>{s2.wnote}</p>}
             {s2.we.note && <p className="note-view small" style={{ margin: '6px 0 0' }}>{s2.we.note}</p>}
+            {hasPulley(s2.we.exercises) && Number(s2.we.pulley_ratio) > 1 && (
+              <p className="mute small" style={{ margin: '6px 0 0' }}>
+                {t('Układ bloczków {r}:1 · w kg ciężar ze stosu', { r: s2.we.pulley_ratio })}
+              </p>
+            )}
             <div className="ex-hist-head">
               <span>{t('Seria')}</span>
               <span>{t('Powt.')}</span>

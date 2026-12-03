@@ -532,7 +532,7 @@ function ExRow({ x, g, sex, bwNow, onClick, showGroup = false }) {
           {t(LEVELS[lvl].name)} · {t('szac. max {v} kg', { v: fmt(cur, 1) })}
         </div>
         {need && <div className="small accent">{t('{kg} kg na poziom {lvl}', { kg: fmt(Math.ceil(need * 2) / 2, 1), lvl: t(LEVELS[lvl + 1].name) })}</div>}
-        {!x.counted && <div className="mute small">{t('nie liczy się (wolny ciężar ma pierwszeństwo)')}</div>}
+        {!x.counted && <div className="mute small">{t('Wynik partii liczony z wolnego ciężaru')}</div>}
       </div>
       <span className="row" style={{ gap: 6 }}>
         <Ring score={Math.min(100, Math.floor(x.score))} level={lvl} />

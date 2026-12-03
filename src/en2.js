@@ -385,7 +385,6 @@ export const EN2 = {
   "Przypisz treningi do dni tygodnia, a tutaj zobaczysz, co masz zaplanowane na dziś.": "Assign workouts to weekdays and you will see what is planned for today here.",
   "Objętość kobiet jest mnożona przez współczynnik zależny od partii mięśni, żeby ranking był uczciwy.": "Women’s volume is multiplied by a factor depending on the muscle group, so the ranking is fair.",
   "Ćwiczenia na tę partię, od najmocniejszego": "Exercises for this group, strongest first",
-  "nie liczy się (wolny ciężar ma pierwszeństwo)": "does not count (free weights take priority)",
   "Najmniejszy skok ciężaru na sztandze": "Smallest barbell weight step",
   "2,5 kg (1,25 na stronę)": "2.5 kg (1.25 per side)",
   "2 kg (1 na stronę)": "2 kg (1 per side)",
@@ -469,4 +468,5 @@ export const EN2 = {
   "Zamienić {a} na {b}? Możesz przenieść wpisane serie albo zacząć od pustych pól.": "Swap {a} for {b}? You can keep the entered sets or start with empty fields.",
   "Szare liczby w polach to cel na dziś: ostatnio +1 powtórzenie, najsilniejsza seria na górze. Dodatkowa seria bierze cel z niedawnego treningu, w którym serii było więcej, a jak takiego nie ma, tyle co ostatnio najsłabsza. Ptaszek przepisuje cel do serii, wpisanie liczby go zastępuje. Zegar przy ćwiczeniu pokazuje wartości z poprzedniego treningu.": "Grey numbers in the fields are today's target: last time +1 rep, strongest set on top. An extra set takes its target from a recent workout with more sets, or matches last time's weakest set if there wasn't one. The check mark copies the target into the set; typing a number replaces it. The clock next to the exercise shows last workout's values.",
   "Najsilniejsze ćwiczenia": "Strongest exercises",
+  "Wynik partii liczony z wolnego ciężaru": "Muscle score uses free weights",
 };

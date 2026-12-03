@@ -104,6 +104,7 @@ export default function App() {
   const [summary, setSummary] = useState(null); // id zapisanego treningu do podsumowania
   // powrót po edycji treningu otwartej z progresu ćwiczenia: {g, name} = ekran tego ćwiczenia w Wynikach
   const [reopen, setReopen] = useState(null);
+  const [summaryBack, setSummaryBack] = useState(null); // po podsumowaniu wróć do ekranu ćwiczenia
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -255,7 +256,11 @@ export default function App() {
             workoutId={summary}
             onClose={() => {
               setSummary(null);
-              setTab('start');
+              if (summaryBack) {
+                setReopen(summaryBack);
+                setSummaryBack(null);
+                setTab('wyniki');
+              } else setTab('start');
             }}
           />
         )}
@@ -275,13 +280,10 @@ export default function App() {
                 } else setTab('start');
               }}
               onSaved={(id) => {
-                // edycja otwarta z progresu ćwiczenia: po zapisie wracamy do ekranu tego ćwiczenia
-                const back = draft.editingId && draft.back;
+                // edycja otwarta z progresu ćwiczenia: podsumowanie, a po „Zakończ” powrót do ekranu ćwiczenia
+                setSummaryBack((draft.editingId && draft.back) || null);
                 setDraft(null);
-                if (back) {
-                  setReopen(back);
-                  setTab('wyniki');
-                } else setSummary(id);
+                setSummary(id);
               }}
             />
           ) : (

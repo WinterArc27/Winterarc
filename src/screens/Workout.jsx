@@ -10,6 +10,7 @@ import { fitJpeg } from '../Avatar';
 import { hintOf } from '../prefill';
 import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight, defaultRatio } from '../lib';
 import { useI18n, exLabel } from '../i18n';
+import ExThumb from '../ExThumb.jsx';
 
 const pad = (n) => String(n).padStart(2, '0');
 const mmss = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
@@ -789,6 +790,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
               onClick={allDone(it) ? () => setItem(i, { open: isCollapsed(it) }) : undefined}
             >
               {ssTag(i) && <span className="ss-tag">{ssTag(i)}</span>}
+              <ExThumb ex={it.exercise} size={32} />
               {exName(it.exercise)}
               {isUni(it) && <span className="uni-tag">{t('unilateralnie')}</span>}
               {ratioOf(it) > 1 && <span className="ratio-badge">{ratioOf(it)}:1</span>}
@@ -1232,6 +1234,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                   onClick={() => setPickSuper(pickSuper.includes(k) ? pickSuper.filter((n) => n !== k) : [...pickSuper, k])}
                 >
                   <span className="pick-num">{pickSuper.includes(k) ? pickSuper.indexOf(k) + 1 : ''}</span>
+                  <ExThumb ex={x.exercise} size={32} />
                   {exName(x.exercise)}
                 </button>
               )

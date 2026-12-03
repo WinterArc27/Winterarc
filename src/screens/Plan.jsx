@@ -6,6 +6,7 @@ import { confirmDialog } from '../Confirm';
 import Exercises from './Exercises';
 import { lastByExercise, recentByExercise, hintOf, hintedSets } from '../prefill';
 import { weekIdxOf, rirVal } from './Workout';
+import ExThumb from '../ExThumb.jsx';
 
 // Własny plan (Start, u góry): kalendarz bieżącego tygodnia z kropkami w kolorach treningów z planu,
 // karta wybranego dnia („Zacznij”) i lista tygodnia. Plan: tabela workout_plans (v18),
@@ -523,7 +524,7 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
             {(p.exercises || []).map((e, k) => (
               <div key={`${e.id}${k}`}>
               <div className="pe-ex">
-                <span>{exMap[e.id] ? exName(exMap[e.id]) : '…'}</span>
+                <span className="ex-row-t"><ExThumb ex={exMap[e.id]} size={32} />{exMap[e.id] ? exName(exMap[e.id]) : '…'}</span>
                 <span className="pe-sets">
                   <button className="btn small" aria-label={t('Mniej serii')} onClick={() => save(p.id, { exercises: p.exercises.map((x, j) => (j === k ? { ...x, sets: Math.max(1, (x.sets || 1) - 1) } : x)) })}>
                     −

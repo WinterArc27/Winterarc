@@ -7,6 +7,7 @@ import Figure, { GROUPS } from './Figure';
 import { OwnWorkoutView } from './workoutActions';
 import Info from './Info';
 import { useI18n, tt, exLabel } from './i18n';
+import ExThumb from './ExThumb.jsx';
 
 export const RANGES = [
   [1, '1 mies.'],
@@ -488,6 +489,7 @@ function MuscleView({ me, g, workouts, uid, person, bwFn, bwNow, now, then, cut,
           const lvl = Math.min(4, x.level);
           return (
             <button className="card mv-ex" key={x.name} onClick={() => setEx(x)}>
+              <ExThumb ex={x} size={40} />
               <div style={{ minWidth: 0 }}>
                 <b>{exLabel(x)}</b>
                 <div className="mute small">

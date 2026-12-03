@@ -3815,3 +3815,9 @@ html,
 body {
   height: calc(100% + env(safe-area-inset-top));
 }
+
+.ex-thumb { flex: none; border-radius: 10px; background: #fff; object-fit: contain; display: block; }
+.ex-row-t { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ex-head h3 .ex-thumb, .pick-row .ex-thumb { display: inline-block; vertical-align: middle; margin-right: 8px; }
+.prog-row .ex-thumb, .mv-ex .ex-thumb, .sum-row .ex-thumb { margin-right: 2px; }
+.sum-row > .ex-thumb { order: -1; }

@@ -7,6 +7,7 @@ import { weightAt } from '../BodyMap';
 import { volumeOfW } from '../socialData';
 import { useI18n, exLabel } from '../i18n';
 import Info from '../Info';
+import ExThumb from '../ExThumb.jsx';
 
 const WEEK = 7 * 864e5;
 
@@ -163,6 +164,7 @@ export default function Summary({ me, workoutId, onClose }) {
       {view.rows.map((r) =>
         r.cardio ? (
           <div className={`card sum-row ${r.d > 0 ? 'sum-up' : r.d < 0 ? 'sum-down' : ''}`} key={r.we.id}>
+            <ExThumb ex={r.we.exercises} size={36} />
             <div style={{ minWidth: 0 }}>
               <b>{exLabel(r.we.exercises) || r.name}</b>
               <div className="mute small">
@@ -182,6 +184,7 @@ export default function Summary({ me, workoutId, onClose }) {
           </div>
         ) : (
         <div className={`card sum-row ${r.d > 0 ? 'sum-up' : r.d < 0 ? 'sum-down' : ''}`} key={r.we.id}>
+            <ExThumb ex={r.we.exercises} size={36} />
           <div style={{ minWidth: 0 }}>
             <b>{exLabel(r.we.exercises) || r.name}</b>
             <div className="mute small">

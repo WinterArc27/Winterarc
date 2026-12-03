@@ -8,6 +8,7 @@ import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleRea
 import { fitJpeg } from './Avatar';
 import { confirmDialog } from './Confirm';
 import { useI18n } from './i18n';
+import ExThumb from './ExThumb.jsx';
 
 // ---------- reakcje (ogień, mięsień) ----------
 export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
@@ -313,7 +314,7 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
         {exercises.map((we) => (
           <div className="card" key={we.id}>
             <div className="row between">
-              <b>{exName(we.exercises) || t('Ćwiczenie')}</b>
+              <span className="ex-row-t"><ExThumb ex={we.exercises} size={32} /><b>{exName(we.exercises) || t('Ćwiczenie')}</b></span>
               <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} weId={we.id} me={me} compact />
             </div>
             <ExerciseSets we={we} me={me} />

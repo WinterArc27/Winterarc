@@ -14,6 +14,7 @@ import CardioProgress from '../CardioProgress';
 import ProgressPhotos, { addProgressPhoto } from '../ProgressPhotos';
 import { useI18n } from '../i18n';
 import { LEVELS, groupLevels, progressScore, levelOfScore } from '../levels';
+import ExThumb from '../ExThumb.jsx';
 
 export default function Results({ me, onProfileSaved }) {
   const { t } = useI18n();
@@ -73,7 +74,7 @@ function Records({ sess, names, me }) {
         <div className="section-title">{group(g)}</div>
         {rows.map((o) => (
           <div className="card" key={o.name}>
-            <b>{exName(o)}</b>
+            <div className="ex-row-t"><ExThumb ex={o} size={36} /><b>{exName(o)}</b></div>
             <div className="small" style={{ marginTop: 4 }}>
               {t('Rekord ekipy:')}{' '}
               <span style={{ color: 'var(--accent-text)' }}>
@@ -495,6 +496,7 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
         const dir = x.pct === null ? '' : x.pct > 0.05 ? 'up' : x.pct < -0.05 ? 'down' : '';
         return (
           <button className="list-item prog-row" key={x.name} onClick={() => setOpen(x.name)}>
+            <ExThumb ex={x} size={40} />
             <span className="prog-main">
               <b>
                 {exName(x)}

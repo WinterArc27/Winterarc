@@ -546,7 +546,15 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     if (!r) return h;
     const work = it.sets.map((x, k) => (x.warm ? -1 : k)).filter((k) => k >= 0);
     const isLast = work.length > 1 && j === work[work.length - 1];
-    const rt = weekRir ? (isLast ? weekRir.last : weekRir.all) : null;
+    // cel RIR: planowany RIR tygodnia (trening z planu), a bez niego RIR wpisany dziś w ostatniej
+    // wcześniejszej serii roboczej tego ćwiczenia (np. wpisałeś RIR 3 w serii 1 → kolejne serie celują w RIR 3)
+    const todayRpe = it.sets
+      .slice(0, j)
+      .filter((x) => !x.warm && x.rpe !== '' && x.rpe != null)
+      .map((x) => Number(String(x.rpe).replace(',', '.')))
+      .filter((v) => v >= 6 && v <= 10)
+      .pop();
+    const rt = weekRir ? (isLast ? weekRir.last : weekRir.all) : todayRpe != null ? 10 - todayRpe : null;
     const { kg, reps } = progressSet({
       w,
       r,

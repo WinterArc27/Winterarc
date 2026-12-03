@@ -50,18 +50,44 @@ export default function MiniFigure({ side = 'front', sex, groups = [], color, la
       const mp = d.map.data;
       const c = color ? [parseInt(color.slice(1, 3), 16), parseInt(color.slice(3, 5), 16), parseInt(color.slice(5, 7), 16)] : accentRgb();
       const on = new Set(groups.filter((g) => GROUPS.includes(g)));
+      const mask = new Uint8ClampedArray(o.length); // trenowane partie (do poświaty)
       for (let i = 0; i < o.length; i += 4) {
-        if (mp[i + 3] < 128) continue;
-        const g = groupAt(mp[i]);
-        if (!g || !on.has(g)) continue;
-        // kolor z zachowaniem ciemnych linii między mięśniami
+        const g = mp[i + 3] < 128 ? null : groupAt(mp[i]);
+        if (!g || !on.has(g)) {
+          // nietrenowane: przyciemnione, żeby podświetlone partie lepiej odcinały się od tła
+          o[i] *= 0.75;
+          o[i + 1] *= 0.75;
+          o[i + 2] *= 0.75;
+          continue;
+        }
+        // kolor z zachowaniem ciemnych linii między mięśniami, ale jaśniejszy niż wcześniej
         const tt = Math.max(0, Math.min(1, (o[i] - 18) / 40));
-        const k = 0.08 + 0.92 * tt * tt * (3 - 2 * tt);
-        o[i] = c[0] * k;
-        o[i + 1] = c[1] * k;
-        o[i + 2] = c[2] * k;
+        const k = 0.22 + 0.78 * tt * tt * (3 - 2 * tt);
+        o[i] = Math.min(255, c[0] * k * 1.1);
+        o[i + 1] = Math.min(255, c[1] * k * 1.1);
+        o[i + 2] = Math.min(255, c[2] * k * 1.1);
+        mask[i] = c[0];
+        mask[i + 1] = c[1];
+        mask[i + 2] = c[2];
+        mask[i + 3] = 255;
       }
-      ref.current.getContext('2d').putImageData(out, 0, 0);
+      // poświata wokół trenowanych partii (bez wsparcia ctx.filter na starszym Safari wychodzi bez rozmycia i jest niewidoczna pod sylwetką)
+      const glow = document.createElement('canvas');
+      glow.width = W;
+      glow.height = H;
+      glow.getContext('2d').putImageData(new ImageData(mask, W, H), 0, 0);
+      const fig = document.createElement('canvas');
+      fig.width = W;
+      fig.height = H;
+      fig.getContext('2d').putImageData(out, 0, 0);
+      const ctx = ref.current.getContext('2d');
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      ctx.filter = 'blur(9px)';
+      ctx.globalAlpha = 0.85;
+      ctx.drawImage(glow, 0, 0);
+      ctx.restore();
+      ctx.drawImage(fig, 0, 0);
     });
     return () => {
       alive = false;

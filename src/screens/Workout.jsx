@@ -325,7 +325,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     setSwapFor(null);
     const it = items[i];
     if (!it) return;
-    const how = await askSwap(exName(it.exercise), exName(ex));
+    // nic nie wpisane: nie ma czego przenosić, więc bez pytania (puste pola)
+    const filled = it.sets.some((s) => [s.weight, s.reps, s.rpe, s.dur, s.km, s.kcal, s.hr].some((v) => String(v ?? '').trim() !== ''));
+    const how = filled ? await askSwap(exName(it.exercise), exName(ex)) : 'alt';
     if (!how) return;
     const { lastSets, recent } = await historyFor(ex);
     const sets = it.sets.map((s, k) =>

@@ -6,3 +6,13 @@ update exercises set name = 'Odwrotne rozpiętki z hantlami', name_en = 'Dumbbel
   where owner_id is null and name = 'Unoszenie hantli w opadzie';
 update exercises set name = 'Wyciskanie hantli nad głowę siedząc'
   where owner_id is null and name = 'Wyciskanie hantli siedząc';
+update exercises set name = 'Wyciskanie sztangi na skosie dodatnim'
+  where owner_id is null and name = 'Wyciskanie sztangi na skosie';
+update exercises set name = 'Wyciskanie hantli na skosie dodatnim'
+  where owner_id is null and name = 'Wyciskanie hantli na skosie';
+update exercises set name = 'Rozpiętki na skosie dodatnim z hantlami'
+  where owner_id is null and name = 'Rozpiętki na skosie z hantlami';
+update exercises set name = 'Wyciskanie na skosie dodatnim na maszynie'
+  where owner_id is null and name = 'Wyciskanie na skosie na maszynie';
+update exercises set name = 'Wyciskanie na skosie dodatnim na suwnicy Smitha'
+  where owner_id is null and name = 'Wyciskanie na skosie na suwnicy Smitha';

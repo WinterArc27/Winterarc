@@ -3,6 +3,11 @@ export const RENAMED = {
   'Wypychanie na suwnicy': 'Wypychanie na suwnicy skośnej',
   'Unoszenie hantli w opadzie': 'Odwrotne rozpiętki z hantlami',
   'Wyciskanie hantli siedząc': 'Wyciskanie hantli nad głowę siedząc',
+  'Wyciskanie sztangi na skosie': 'Wyciskanie sztangi na skosie dodatnim',
+  'Wyciskanie hantli na skosie': 'Wyciskanie hantli na skosie dodatnim',
+  'Rozpiętki na skosie z hantlami': 'Rozpiętki na skosie dodatnim z hantlami',
+  'Wyciskanie na skosie na maszynie': 'Wyciskanie na skosie dodatnim na maszynie',
+  'Wyciskanie na skosie na suwnicy Smitha': 'Wyciskanie na skosie dodatnim na suwnicy Smitha',
 };
 export const canonEx = (name) => RENAMED[name] || name;
 
@@ -15,4 +20,8 @@ const ALIASES = {
   'Odwrotne rozpiętki z hantlami': 'Unoszenie hantli w opadzie dumbbell reverse fly',
   'Wyciskanie hantli nad głowę siedząc': 'Wyciskanie hantli siedząc',
 };
-export const exSearchText = (e) => `${e.name} ${e.name_en || ''} ${e.owner_id ? '' : ALIASES[canonEx(e.name)] || ''}`.toLowerCase();
+const OLD = Object.fromEntries(Object.entries(RENAMED).map(([a, b]) => [b, a])); // nowa → dawna nazwa (też do wyszukiwania)
+export const exSearchText = (e) => {
+  const n = canonEx(e.name);
+  return `${e.name} ${e.name_en || ''} ${e.owner_id ? '' : `${ALIASES[n] || ''} ${OLD[n] || ''}`}`.toLowerCase();
+};

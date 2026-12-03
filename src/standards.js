@@ -11,20 +11,20 @@ import { canonEx } from './exNames.js';
 const S = {
   // Klatka
   'Wyciskanie sztangi leżąc': [75, 98, 124, 151],
-  'Wyciskanie sztangi na skosie': [66, 87, 109, 134],
+  'Wyciskanie sztangi na skosie dodatnim': [66, 87, 109, 134],
   'Wyciskanie sztangi głową w dół': [79, 104, 133, 164],
   'Wyciskanie hantli leżąc': [28, 40, 53, 68],
-  'Wyciskanie hantli na skosie': [29, 39, 50, 62],
+  'Wyciskanie hantli na skosie dodatnim': [29, 39, 50, 62],
   'Wyciskanie hantli głową w dół': [28, 40, 53, 68], // ~ leżąc
   'Wyciskanie hantli neutralnym chwytem': [27, 38, 51, 65], // ~
   'Rozpiętki z hantlami': [15, 24, 35, 47],
-  'Rozpiętki na skosie z hantlami': [17, 26, 37, 49],
+  'Rozpiętki na skosie dodatnim z hantlami': [17, 26, 37, 49],
   'Pullover z hantlą': [24, 35, 49, 65],
   'Wyciskanie na maszynie': [61, 89, 123, 160],
   'Wyciskanie izolateralne na maszynie': [61, 89, 123, 160], // ~
-  'Wyciskanie na skosie na maszynie': [54, 78, 108, 141], // ~
+  'Wyciskanie na skosie dodatnim na maszynie': [54, 78, 108, 141], // ~
   'Wyciskanie na suwnicy Smitha': [72, 95, 120, 148],
-  'Wyciskanie na skosie na suwnicy Smitha': [63, 84, 106, 130], // ~
+  'Wyciskanie na skosie dodatnim na suwnicy Smitha': [63, 84, 106, 130], // ~
   'Rozpiętki na maszynie (pec deck)': [63, 89, 119, 152],
   'Rozpiętki na wyciągach': [19, 36, 58, 84],
   'Krzyżowanie linek wyciągu dolnego': [19, 36, 58, 84], // ~

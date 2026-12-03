@@ -459,4 +459,6 @@ export const EN2 = {
   "„Na 8 powt.” = ciężar na 8 powtórzeń do upadku (RIR 0).": "\"For 8 reps\" = weight for 8 reps to failure (RIR 0).",
   "Średniozaaw.": "Intermediate",
   "Ty": "You",
+  "Zwiń udostępnianie treningu": "Collapse workout sharing",
+  "Rozwiń udostępnianie treningu": "Expand workout sharing",
 };

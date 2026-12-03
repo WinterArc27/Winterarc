@@ -236,7 +236,7 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, onClose }) 
   const scored = GROUPS.filter((g) => now[g]?.best).sort((x, y) => now[y].score - now[x].score);
   const unscored = GROUPS.filter((g) => !now[g]?.best);
   // wszystkie ćwiczenia ze wszystkich partii, od najlepszego wyniku 0–100
-  const allEx = GROUPS.flatMap((g) => (now[g]?.exs || []).map((x) => ({ x, g }))).sort((a, b) => b.x.score - a.x.score);
+  const allEx = GROUPS.flatMap((g) => Object.values(now[g]?.exs || {}).map((x) => ({ x, g }))).sort((a, b) => b.x.score - a.x.score);
   // Start = pierwszy zarejestrowany wynik każdej partii (stan po dniu, w którym partia dostała pierwszy wynik)
   const start = useMemo(() => {
     const days = [...new Set(workouts.filter((w) => w.user_id === uid).map((w) => new Date(w.started_at).setHours(24, 0, 0, 0)))].sort((a, b) => a - b);
@@ -532,7 +532,7 @@ function ExRow({ x, g, sex, bwNow, onClick, showGroup = false }) {
           {t(LEVELS[lvl].name)} · {t('szac. max {v} kg', { v: fmt(cur, 1) })}
         </div>
         {need && <div className="small accent">{t('{kg} kg na poziom {lvl}', { kg: fmt(Math.ceil(need * 2) / 2, 1), lvl: t(LEVELS[lvl + 1].name) })}</div>}
-        {!x.counted && <div className="mute small">{t('Wynik partii liczony z wolnego ciężaru')}</div>}
+        {!x.counted && <div className="mute small">{t('Pierwszeństwo ma wolny ciężar')}</div>}
       </div>
       <span className="row" style={{ gap: 6 }}>
         <Ring score={Math.min(100, Math.floor(x.score))} level={lvl} />

@@ -221,6 +221,7 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, onClose }) 
   // sylwetka i wynik = teraz; suwak 1–12 = okres porównania (historia, progres, zmiany partii)
   const [ago, setAgo] = useState(3);
   const [muscle, setMuscle] = useState(null);
+  const [exSel, setExSel] = useState(null); // ćwiczenie otwarte z „Najsilniejsze ćwiczenia”
   const first = useFirst(workouts, uid);
   const cut = periodStart(ago, first);
   const then = useMemo(() => groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, cut), [workouts, uid, bwFn, person?.sex, cut]);
@@ -234,6 +235,8 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, onClose }) 
   const sc = (x) => Math.min(100, Math.floor(x.score));
   const scored = GROUPS.filter((g) => now[g]?.best).sort((x, y) => now[y].score - now[x].score);
   const unscored = GROUPS.filter((g) => !now[g]?.best);
+  // wszystkie ćwiczenia ze wszystkich partii, od najlepszego wyniku 0–100
+  const allEx = GROUPS.flatMap((g) => (now[g]?.exs || []).map((x) => ({ x, g }))).sort((a, b) => b.x.score - a.x.score);
   // Start = pierwszy zarejestrowany wynik każdej partii (stan po dniu, w którym partia dostała pierwszy wynik)
   const start = useMemo(() => {
     const days = [...new Set(workouts.filter((w) => w.user_id === uid).map((w) => new Date(w.started_at).setHours(24, 0, 0, 0)))].sort((a, b) => a - b);
@@ -388,10 +391,19 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, onClose }) 
             ))}
           </>
         )}
+        {allEx.length > 0 && (
+          <>
+            <div className="section-title">{t('Najsilniejsze ćwiczenia')}</div>
+            {allEx.map(({ x, g }) => (
+              <ExRow key={g + x.name} x={x} g={g} sex={person?.sex} bwNow={bwNow} showGroup onClick={() => setExSel({ x, g })} />
+            ))}
+          </>
+        )}
         <Info short={t('Jak liczony jest wynik?')} style={{ marginTop: 12 }}>
           {t('Kolor partii pokazuje jej poziom: najlepszy szacowany max w tej partii względem masy ciała (z uwzględnieniem RIR i płci). Sylwetka i wynik 0–100 to średnia ze wszystkich partii. Progi są orientacyjne.')}
         </Info>
       </div>
+      {exSel && <ExerciseView me={me} x={exSel.x} g={exSel.g} sex={person?.sex} bwNow={bwNow} workouts={workouts} uid={uid} bwFn={bwFn} onClose={() => setExSel(null)} />}
       {muscle && (
         <MuscleView
           me={me}
@@ -480,31 +492,9 @@ function MuscleView({ me, g, workouts, uid, person, bwFn, bwNow, now, then, cut,
         </div>
 
         <div className="section-title">{t('Najlepsze ćwiczenia')}</div>
-        {exs.map((x) => {
-          const th = exThresholds(x.name, g);
-          // obecny max i próg przeliczone na dzisiejszą masę ciała (tak samo jak na ekranie ćwiczenia)
-          const sf = sexFactor(person?.sex, x.name, g);
-          const cur = bwNow > 0 ? (x.ratio * bwNow) / sf : x.e1rm;
-          const need = th && x.level < th.length ? (bwNow > 0 ? (th[x.level] * bwNow) / sf : (x.e1rm * th[x.level]) / x.ratio) : null;
-          const lvl = Math.min(4, x.level);
-          return (
-            <button className="card mv-ex" key={x.name} onClick={() => setEx(x)}>
-              <ExThumb ex={x} size={40} />
-              <div style={{ minWidth: 0 }}>
-                <b>{exLabel(x)}</b>
-                <div className="mute small">
-                  {t(LEVELS[lvl].name)} · {t('szac. max {v} kg', { v: fmt(cur, 1) })}
-                </div>
-                {need && <div className="small accent">{t('{kg} kg na poziom {lvl}', { kg: fmt(Math.ceil(need * 2) / 2, 1), lvl: t(LEVELS[lvl + 1].name) })}</div>}
-                {!x.counted && <div className="mute small">{t('nie liczy się (wolny ciężar ma pierwszeństwo)')}</div>}
-              </div>
-              <span className="row" style={{ gap: 6 }}>
-                <Ring score={Math.min(100, Math.floor(x.score))} level={lvl} />
-                <span className="mute">›</span>
-              </span>
-            </button>
-          );
-        })}
+        {exs.map((x) => (
+          <ExRow key={x.name} x={x} g={g} sex={person?.sex} bwNow={bwNow} onClick={() => setEx(x)} />
+        ))}
 
         <div className="row between section-title">
           <span>{t('Historia wyniku')}</span>
@@ -520,6 +510,35 @@ function MuscleView({ me, g, workouts, uid, person, bwFn, bwNow, now, then, cut,
       </div>
       {ex && <ExerciseView me={me} x={ex} g={g} sex={person?.sex} bwNow={bwNow} workouts={workouts} uid={uid} bwFn={bwFn} onClose={() => setEx(null)} />}
     </div>
+  );
+}
+
+// wiersz ćwiczenia z wynikiem 0–100 (ekran partii i „Najsilniejsze ćwiczenia” w Wyniku siły)
+function ExRow({ x, g, sex, bwNow, onClick, showGroup = false }) {
+  const { t, group } = useI18n();
+  const th = exThresholds(x.name, g);
+  // obecny max i próg przeliczone na dzisiejszą masę ciała (tak samo jak na ekranie ćwiczenia)
+  const sf = sexFactor(sex, x.name, g);
+  const cur = bwNow > 0 ? (x.ratio * bwNow) / sf : x.e1rm;
+  const need = th && x.level < th.length ? (bwNow > 0 ? (th[x.level] * bwNow) / sf : (x.e1rm * th[x.level]) / x.ratio) : null;
+  const lvl = Math.min(4, x.level);
+  return (
+    <button className="card mv-ex" onClick={onClick}>
+      <ExThumb ex={x} size={40} />
+      <div style={{ minWidth: 0 }}>
+        <b>{exLabel(x)}</b>
+        <div className="mute small">
+          {showGroup && `${group(g)} · `}
+          {t(LEVELS[lvl].name)} · {t('szac. max {v} kg', { v: fmt(cur, 1) })}
+        </div>
+        {need && <div className="small accent">{t('{kg} kg na poziom {lvl}', { kg: fmt(Math.ceil(need * 2) / 2, 1), lvl: t(LEVELS[lvl + 1].name) })}</div>}
+        {!x.counted && <div className="mute small">{t('nie liczy się (wolny ciężar ma pierwszeństwo)')}</div>}
+      </div>
+      <span className="row" style={{ gap: 6 }}>
+        <Ring score={Math.min(100, Math.floor(x.score))} level={lvl} />
+        <span className="mute">›</span>
+      </span>
+    </button>
   );
 }
 

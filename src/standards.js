@@ -88,7 +88,6 @@ const S = {
   'Prostowanie grzbietu na ławce rzymskiej': [120, 157, 203, 248], // 15 / 29 / 46 / 63 powt.
   'Wiosłowanie na maszynie': [72, 104, 142, 184],
   'Wiosłowanie na maszynie neutralnym chwytem': [72, 104, 142, 184], // ~
-  'Przyciąganie na maszynie': [64, 85, 108, 133], // ~ ściąganie
   'Ściąganie izolateralne wąskim chwytem na maszynie': [64, 85, 108, 133], // ~
   'Pullover na maszynie': [34, 54, 77, 104], // ~
   'Ściąganie drążka do klatki': [64, 85, 108, 133],

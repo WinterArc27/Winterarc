@@ -3,6 +3,7 @@ export const RENAMED = {
   'Wypychanie na suwnicy': 'Wypychanie na suwnicy skośnej',
   'Unoszenie hantli w opadzie': 'Odwrotne rozpiętki z hantlami',
   'Wyciskanie hantli siedząc': 'Wyciskanie hantli nad głowę siedząc',
+  'Przyciąganie na maszynie': 'Ściąganie drążka do klatki', // scalone (v37)
   'Wyciskanie sztangi na skosie': 'Wyciskanie sztangi na skosie dodatnim',
   'Wyciskanie hantli na skosie': 'Wyciskanie hantli na skosie dodatnim',
   'Rozpiętki na skosie z hantlami': 'Rozpiętki na skosie dodatnim z hantlami',

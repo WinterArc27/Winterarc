@@ -76,7 +76,6 @@ export const EX_IMG = {
   "Podciąganie neutralnym chwytem": "e074.webp",
   "Podciąganie podchwytem": "e075.webp",
   "Prostowanie grzbietu na ławce rzymskiej": "e076.webp",
-  "Przyciąganie na maszynie": "e077.webp",
   "Pullover na maszynie": "e078.webp",
   "Pullover na wyciągu": "e079.webp",
   "Ściąganie drążka do klatki": "e080.webp",

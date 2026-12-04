@@ -28,7 +28,8 @@ function levelOf(ratio, t) {
 // from/to (ms): tylko treningi z tego okresu (np. ostatnie 3 miesiące albo wszystko przed nimi).
 // bodyWeight: liczba albo funkcja (czas) => waga z tamtego dnia, żeby siła z przeszłości
 // była porównana z wagą z przeszłości.
-export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity, to = Infinity) {
+// freeOnly: tylko wolne ciężary (bez wyciągów i maszyn), np. ranking surowej siły.
+export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity, to = Infinity, freeOnly = false) {
   const bwAt = typeof bodyWeight === 'function' ? bodyWeight : () => bodyWeight;
   const out = Object.fromEntries(MUSCLES.map((g) => [g, { g, score: -1, ratio: 0, t: null, best: null, level: -1, next: 0, exs: {} }]));
   if (!bodyWeight) return out;
@@ -48,6 +49,7 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
       const th = exThresholds(we.exercises?.name, g);
       if (!th) continue;
       const machine = isMachine(we.exercises?.equipment);
+      if (freeOnly && machine) continue;
       for (const s of we.sets || []) {
         if (s.is_warmup) continue;
         // wyciąg/maszyna: ciężar ze stosu ÷ układ bloczków; masa ciała: + masa ciała (setLoad)

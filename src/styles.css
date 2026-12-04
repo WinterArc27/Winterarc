@@ -1411,6 +1411,29 @@ textarea.note:focus {
   margin-top: 4px;
 }
 
+.share-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.share-head .check-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.share-fold {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  margin: -8px -8px -8px 0;
+  background: none;
+  border: 0;
+  color: var(--mute);
+  font-size: 18px;
+  cursor: pointer;
+}
+
 .check-row {
   display: flex;
   align-items: center;
@@ -2556,7 +2579,8 @@ body:has(.modal) .content {
 
 .wo-card-stats {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 6px 14px;
   margin-top: 10px;
 }
 
@@ -2585,7 +2609,7 @@ body:has(.modal) .content {
 }
 
 .mini-fig {
-  width: 40px;
+  width: 68px;
   height: auto;
 }
 
@@ -3790,4 +3814,17 @@ body {
 html,
 body {
   height: calc(100% + env(safe-area-inset-top));
+}
+
+.ex-thumb { flex: none; border-radius: 10px; background: #fff; object-fit: contain; display: block; }
+.ex-row-t { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ex-head h3 .ex-thumb, .pick-row .ex-thumb { display: inline-block; vertical-align: middle; margin-right: 8px; }
+.prog-row .ex-thumb, .mv-ex .ex-thumb, .sum-row .ex-thumb { margin-right: 2px; }
+.sum-row > .ex-thumb { order: -1; }
+
+/* historia ćwiczenia: cztery równe kolumny, wszystko wyśrodkowane (równe odstępy) */
+.ex-hist-head > span,
+.ex-hist-row > span {
+  text-align: center;
+  justify-self: center;
 }

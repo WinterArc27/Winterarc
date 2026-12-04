@@ -4,11 +4,13 @@ import Exercises from './Exercises';
 import { ShareBox } from '../SocialUI';
 import Select from '../Select';
 import Info from '../Info';
-import { confirmDialog } from '../Confirm';
+import { confirmDialog, askSwap } from '../Confirm';
 import { saveSharing, uploadPhoto } from '../socialData';
 import { fitJpeg } from '../Avatar';
+import { hintOf } from '../prefill';
 import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight, defaultRatio } from '../lib';
 import { useI18n, exLabel } from '../i18n';
+import ExThumb from '../ExThumb.jsx';
 
 const pad = (n) => String(n).padStart(2, '0');
 const mmss = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
@@ -76,16 +78,16 @@ const CheckIcon = () => (
 // Wszystkie serie na nim z RPE 8 lub mniej → „Spróbuj” ciężar + skok; inaczej (RPE powyżej 8, brak RPE = 10,
 // albo powtórzenia spadły o 2+ w kolejnych seriach) → „Zostań przy”.
 const LEGS = ['Czworogłowe', 'Dwugłowe uda', 'Pośladki', 'Łydki'];
-// skok ciężaru: hantle 2, wyciąg 2,5, maszyna 5, sztanga i dodatek przy masie ciała 2,5 (talerzyki 1,25 na stronę)
+// skok ciężaru: hantle, sztanga, wyciąg i dodatek przy masie ciała 2,5 (talerzyki 1,25 na stronę), maszyna 5
 function weightStep(ex) {
-  if (ex.equipment === 'hantle') return 2;
   if (ex.equipment === 'wyciąg') return 2.5;
   if (ex.equipment === 'maszyna') return 5;
   return 2.5;
 }
 // małe talerzyki (profiles.plate_step = 1): na siłowni jest para 0,5 kg i para 1 kg, więc do siatki co 2,5 kg
 // dochodzi +1 albo +2 kg (0,5 albo 1 na stronę, bez łączenia); tylko sztanga i dodatek przy ćwiczeniach z masą ciała
-const usesPlates = (ex) => !['hantle', 'wyciąg', 'maszyna'].includes(ex.equipment);
+// małe ciężary (0,5 i 1 kg) działają tylko przy sztandze i hantlach (nie wyciągi, maszyny, masa ciała)
+const usesPlates = (ex) => !['wyciąg', 'maszyna', 'masa ciała'].includes(ex.equipment);
 function weightGrid(step, micro) {
   const cands = (x) => {
     const b = Math.floor(x / 2.5) * 2.5;
@@ -209,6 +211,7 @@ const filledSet = (it, s) => (isCardio(it.exercise) ? parseNum(s.dur) > 0 : pars
 
 export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [picking, setPicking] = useState(false);
+  const [swapFor, setSwapFor] = useState(null); // indeks ćwiczenia do zamiany (picker w trybie zamiany)
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
   const [now, setNow] = useState(Date.now());
@@ -308,6 +311,34 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   // w treningach z ostatniego miesiąca (od najnowszego); jak nigdzie jej nie było, seria jest pusta.
   async function addExercise(ex) {
     setPicking(false);
+    const { lastSets, recent } = await historyFor(ex);
+    const first = lastSets[0];
+    const sets = [{ weight: '', reps: '', rpe: '', warm: first?.warm || false, done: false, hint: first?.hint }];
+    // układ bloczków zawsze zaczyna się od 1:1 (jedna linka)
+    update([...items, { exercise: ex, sets, lastSets, recent, ratio: defaultRatio(ex), group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
+  }
+
+  // zamiana ćwiczenia (menu ⋯): z ciężarem = wpisane serie zostają, puste pola = tyle samo pustych serii;
+  // podpowiedzi zawsze z historii nowego ćwiczenia
+  async function swapExercise(i, ex) {
+    setPicking(false);
+    setSwapFor(null);
+    const it = items[i];
+    if (!it) return;
+    // nic nie wpisane: nie ma czego przenosić, więc bez pytania (puste pola)
+    const filled = it.sets.some((s) => [s.weight, s.reps, s.rpe, s.dur, s.km, s.kcal, s.hr].some((v) => String(v ?? '').trim() !== ''));
+    const how = filled ? await askSwap(exName(it.exercise), exName(ex)) : 'alt';
+    if (!how) return;
+    const { lastSets, recent } = await historyFor(ex);
+    const sets = it.sets.map((s, k) =>
+      how === 'alt'
+        ? { weight: '', reps: '', rpe: '', warm: s.warm, done: false, hint: lastSets[k]?.hint || lastSets[lastSets.length - 1]?.hint }
+        : { ...s, hint: lastSets[k]?.hint || lastSets[lastSets.length - 1]?.hint }
+    );
+    update(items.map((x, a) => (a === i ? { ...x, exercise: ex, sets, lastSets, recent, ratio: defaultRatio(ex), unilateral: Boolean(ex.unilateral), showLast: false } : x)));
+  }
+
+  async function historyFor(ex) {
     const { data } = await supabase
       .from('workouts')
       .select('started_at,workout_exercises!inner(exercise_id,pulley_ratio,sets(set_number,weight_kg,reps,rpe,is_warmup,duration_sec,distance_km,kcal,avg_hr))')
@@ -331,10 +362,13 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         },
       };
     });
-    const first = lastSets[0];
-    const sets = [{ weight: '', reps: '', rpe: '', warm: first?.warm || false, done: false, hint: first?.hint }];
-    // układ bloczków zawsze zaczyna się od 1:1 (jedna linka)
-    update([...items, { exercise: ex, sets, lastSets, ratio: defaultRatio(ex), group: null, unilateral: Boolean(ex.unilateral), note: '', shared: false, key: `k${Date.now()}${Math.random().toString(36).slice(2, 6)}` }]);
+    // serie robocze z treningów z ostatnich 14 dni (dla dodatkowych serii)
+    const cut14 = Date.now() - 14 * 864e5;
+    const recent = (data || [])
+      .filter((w) => new Date(w.started_at).getTime() >= cut14)
+      .map((w) => [...(w.workout_exercises?.[0]?.sets || [])].sort((a, b) => a.set_number - b.set_number).filter((x) => !x.is_warmup && Number(x.reps) > 0).map(hintOf))
+      .filter((hs) => hs.length);
+    return { lastSets, recent };
   }
 
   const setSetFields = (i, j, patch) =>
@@ -478,8 +512,10 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     return b ? { min: a, max: b } : null;
   };
   // serie z ostatniego razu od najsilniejszej (najwyższy szac. max) do najsłabszej
-  const orderedHints = (it) => {
-    const hs = it.sets.filter((x) => !x.warm).map((x) => x.hint);
+  // (wszystkie serie robocze z ostatniego treningu, nie tylko te, które już są na ekranie)
+  const orderedHints = (it, list) => {
+    const fromLast = (it.lastSets || []).filter((x) => !x.warm && x.hint).map((x) => x.hint);
+    const hs = list || (fromLast.length ? fromLast : it.sets.filter((x) => !x.warm).map((x) => x.hint));
     const bw = isBodyweight(it.exercise) ? Number(me.bodyWeight) || 80 : 0;
     const e1 = (h) => {
       const r = Number(h?.reps) || 0;
@@ -491,16 +527,36 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     return hs.map((h, k) => ({ h, k, v: e1(h) })).sort((a, b) => b.v - a.v || a.k - b.k).map((x) => x.h);
   };
   const shownHint = (it, j, s) => {
-    if (!setsMode || !s.hint || s.warm || !it.exercise || isCardio(it.exercise) || it.showLast) return s.hint;
+    if (!setsMode || s.warm || !it.exercise || isCardio(it.exercise) || it.showLast) return s.hint;
     const pos = it.sets.slice(0, j).filter((x) => !x.warm).length;
-    const h = orderedHints(it)[pos] || s.hint;
+    const list = orderedHints(it);
+    if (!list.length) return s.hint;
+    // seria ponad liczbę serii z ostatniego razu: najpierw niedawny trening (14 dni), w którym tych serii
+    // było więcej (ta seria z niego + progres), inaczej podpowiedź najsłabszej serii (z progresem) minus 1 powtórzenie
+    let extra = pos >= list.length;
+    let h = list[extra ? list.length - 1 : pos];
+    if (extra) {
+      const older = (it.recent || []).find((hs) => hs.length > pos);
+      if (older) {
+        h = orderedHints(it, older)[pos];
+        extra = false;
+      }
+    }
     if (!h) return s.hint;
     const w = parseNum(h.weight === 'null' ? 0 : h.weight);
     const r = Number(h.reps) || 0;
     if (!r) return h;
     const work = it.sets.map((x, k) => (x.warm ? -1 : k)).filter((k) => k >= 0);
     const isLast = work.length > 1 && j === work[work.length - 1];
-    const rt = weekRir ? (isLast ? weekRir.last : weekRir.all) : null;
+    // cel RIR: planowany RIR tygodnia (trening z planu), a bez niego RIR wpisany dziś w ostatniej
+    // wcześniejszej serii roboczej tego ćwiczenia (np. wpisałeś RIR 3 w serii 1 → kolejne serie celują w RIR 3)
+    const todayRpe = it.sets
+      .slice(0, j)
+      .filter((x) => !x.warm && x.rpe !== '' && x.rpe != null)
+      .map((x) => Number(String(x.rpe).replace(',', '.')))
+      .filter((v) => v >= 6 && v <= 10)
+      .pop();
+    const rt = weekRir ? (isLast ? weekRir.last : weekRir.all) : todayRpe != null ? 10 - todayRpe : null;
     const { kg, reps } = progressSet({
       w,
       r,
@@ -514,7 +570,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     });
     return {
       weight: String(Math.round(kg * 100) / 100).replace('.', ','),
-      reps: String(reps),
+      reps: String(extra ? Math.max(1, reps - 1) : reps),
       rpe: rt !== null ? String(10 - rt) : h.rpe,
     };
   };
@@ -694,7 +750,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         <div className="card first-tip">
           <b>{t('Jak działa podpowiedź')}</b>
           <p className="small" style={{ margin: '6px 0 10px' }}>
-            {t('Szare liczby w polach to cel na dziś: ostatnio +1 powtórzenie, najsilniejsza seria na górze. Ptaszek przepisuje cel do serii, wpisanie liczby go zastępuje. Zegar przy ćwiczeniu pokazuje wartości z poprzedniego treningu.')}
+            {t('Szare liczby w polach to cel na dziś: ostatnio +1 powtórzenie, najsilniejsza seria na górze. Dodatkowa seria bierze cel z niedawnego treningu, w którym serii było więcej, a jak takiego nie ma, tyle co ostatnio najsłabsza. Ptaszek przepisuje cel do serii, wpisanie liczby go zastępuje. Zegar przy ćwiczeniu pokazuje wartości z poprzedniego treningu.')}
           </p>
           <button
             className="btn small primary"
@@ -744,6 +800,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
               onClick={allDone(it) ? () => setItem(i, { open: isCollapsed(it) }) : undefined}
             >
               {ssTag(i) && <span className="ss-tag">{ssTag(i)}</span>}
+              <ExThumb ex={it.exercise} size={32} />
               {exName(it.exercise)}
               {isUni(it) && <span className="uni-tag">{t('unilateralnie')}</span>}
               {ratioOf(it) > 1 && <span className="ratio-badge">{ratioOf(it)}:1</span>}
@@ -855,6 +912,16 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                       </button>
                     </>
                   )}
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      setMenu(null);
+                      setSwapFor(i);
+                      setPicking(true);
+                    }}
+                  >
+                    {t('Zamień ćwiczenie')}
+                  </button>
                   <button
                     role="menuitem"
                     className="danger-text"
@@ -1177,6 +1244,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                   onClick={() => setPickSuper(pickSuper.includes(k) ? pickSuper.filter((n) => n !== k) : [...pickSuper, k])}
                 >
                   <span className="pick-num">{pickSuper.includes(k) ? pickSuper.indexOf(k) + 1 : ''}</span>
+                  <ExThumb ex={x.exercise} size={32} />
                   {exName(x.exercise)}
                 </button>
               )
@@ -1191,13 +1259,19 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       {picking && (
         <div className="modal">
           <div className="modal-head">
-            <span>{t('Wybierz ćwiczenie')}</span>
-            <button className="btn small" onClick={() => setPicking(false)}>
+            <span>{swapFor != null ? t('Zamień na') : t('Wybierz ćwiczenie')}</span>
+            <button
+              className="btn small"
+              onClick={() => {
+                setPicking(false);
+                setSwapFor(null);
+              }}
+            >
               {t('Zamknij')}
             </button>
           </div>
           <div className="modal-body">
-            <Exercises me={me} pick onPick={addExercise} />
+            <Exercises me={me} pick onPick={(ex) => (swapFor != null ? swapExercise(swapFor, ex) : addExercise(ex))} />
           </div>
         </div>
       )}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
 import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel, sexFactor, e1rm, parseNum , setLoad, getLocale } from '../lib';
 import { supabase } from '../supabase';
-import BodyMap, { RANGES, sinceMonths, weightAt } from '../BodyMap';
+import BodyMap, { RANGES, sinceMonths, weightAt, ExerciseByName } from '../BodyMap';
 import Avatar from '../Avatar';
 import Select from '../Select';
 import { confirmDialog } from '../Confirm';
@@ -14,8 +14,9 @@ import CardioProgress from '../CardioProgress';
 import ProgressPhotos, { addProgressPhoto } from '../ProgressPhotos';
 import { useI18n } from '../i18n';
 import { LEVELS, groupLevels, progressScore, levelOfScore } from '../levels';
+import ExThumb from '../ExThumb.jsx';
 
-export default function Results({ me, onProfileSaved }) {
+export default function Results({ me, onProfileSaved, reopen = null, onReopened }) {
   const { t } = useI18n();
   const [data, setData] = useState(null);
   const [view, setView] = useState('progres');
@@ -47,7 +48,7 @@ export default function Results({ me, onProfileSaved }) {
 
       {view === 'rekordy' && <Records sess={sess} names={names} me={me} />}
       {view === 'ranking' && <Ranking sess={sess} workouts={data.workouts} profiles={data.profiles} me={me} />}
-      {view === 'progres' && <Progress workouts={data.workouts} profiles={data.profiles} me={me} onProfileSaved={onProfileSaved} />}
+      {view === 'progres' && <Progress workouts={data.workouts} profiles={data.profiles} me={me} onProfileSaved={onProfileSaved} reopen={reopen} onReopened={onReopened} />}
     </>
   );
 }
@@ -73,7 +74,7 @@ function Records({ sess, names, me }) {
         <div className="section-title">{group(g)}</div>
         {rows.map((o) => (
           <div className="card" key={o.name}>
-            <b>{exName(o)}</b>
+            <div className="ex-row-t"><ExThumb ex={o} size={36} /><b>{exName(o)}</b></div>
             <div className="small" style={{ marginTop: 4 }}>
               {t('Rekord ekipy:')}{' '}
               <span style={{ color: 'var(--accent-text)' }}>
@@ -325,7 +326,7 @@ function Ranking({ sess, workouts, profiles, me }) {
 }
 
 // ---------- Progres: ludzik z poziomami, ćwiczenia i masa ciała ----------
-function Progress({ workouts, profiles, me, onProfileSaved }) {
+function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReopened }) {
   const { t } = useI18n();
   const [uid, setUid] = useState(me.id);
   const [tab, setTab] = useState('cwiczenia');
@@ -359,7 +360,7 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
         />
       </div>
 
-      <BodyMap me={me} workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} />
+      <BodyMap me={me} workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} reopen={isMe ? reopen : null} onReopened={onReopened} />
 
       {isMe && (
         <div className="tabs" style={{ marginTop: 4 }}>
@@ -378,7 +379,7 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
         <WeightLog me={me} person={person} workouts={workouts} weights={weights} reload={loadWeights} onProfileSaved={onProfileSaved} />
       ) : (
         <>
-          <ExerciseProgress key={uid} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} />
+          <ExerciseProgress key={uid} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} reopen={isMe && reopen?.src === 'list' ? reopen : null} onReopened={onReopened} />
         </>
       )}
     </>
@@ -419,9 +420,12 @@ function plateauOf(rs) {
 }
 
 // Lista ćwiczeń z ostatnich 3 miesięcy, od największego progresu do regresu.
-function ExerciseProgress({ workouts, uid, me, person, weights }) {
+function ExerciseProgress({ workouts, uid, me, person, weights, reopen = null, onReopened }) {
   const { t, lang, exName, ago } = useI18n();
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(() => reopen?.name || null); // reopen = powrót z edycji treningu
+  useEffect(() => {
+    if (reopen) onReopened?.();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [more, setMore] = useState(false); // pokazane wszystkie ćwiczenia, a nie tylko 3 pierwsze
   const [sort, setSort] = useState('progres');
   const [day, setDay] = useState(null); // dzień kliknięty w kalendarzu
@@ -469,7 +473,20 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
   }, [list, sort, lang]);
 
   if (open) {
-    return <ExerciseDetail name={open} rowsAll={rowsAll} me={me} person={person} weights={weights} onBack={() => setOpen(null)} />;
+    // ten sam ekran ćwiczenia co z partii (progi, historia, edycja treningu); bez wyniku 0–100 dawny wykres
+    return (
+      <ExerciseByName
+        me={me}
+        workouts={workouts}
+        uid={uid}
+        person={person}
+        weights={weights}
+        name={open}
+        onClose={() => setOpen(null)}
+        backTo={{ src: 'list', name: open }}
+        fallback={<ExerciseDetail name={open} rowsAll={rowsAll} me={me} person={person} weights={weights} onBack={() => setOpen(null)} />}
+      />
+    );
   }
 
   return (
@@ -495,6 +512,7 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
         const dir = x.pct === null ? '' : x.pct > 0.05 ? 'up' : x.pct < -0.05 ? 'down' : '';
         return (
           <button className="list-item prog-row" key={x.name} onClick={() => setOpen(x.name)}>
+            <ExThumb ex={x} size={40} />
             <span className="prog-main">
               <b>
                 {exName(x)}

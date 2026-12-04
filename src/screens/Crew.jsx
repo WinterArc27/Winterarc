@@ -7,6 +7,7 @@ import Select from '../Select';
 import { canSee, fullView, visibleExercises, visibleVolume, weekStart, addDays, weekTable, weekStreak, monthChallenge, challengeTable, fetchReactions, fetchComments } from '../socialData';
 import { Reactions, Comments, ExerciseSets, WorkoutDetail, Calendar, DayList, PersonView, Photo } from '../SocialUI';
 import { useI18n } from '../i18n';
+import ExThumb from '../ExThumb.jsx';
 
 // Ekipa: feed z reakcjami, tydzień, kalendarz, porównanie i wyzwanie miesiąca.
 export default function Crew({ me }) {
@@ -154,7 +155,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
             return (
               <div className="feed-ex" key={we.id}>
                 <div className="row between">
-                  <b>{exName(we.exercises) || t('Ćwiczenie')}</b>
+                  <span className="ex-row-t"><ExThumb ex={we.exercises} size={32} /><b>{exName(we.exercises) || t('Ćwiczenie')}</b></span>
                   {pr && <span className="badge">{t('REKORD')}</span>}
                 </div>
                 <ExerciseSets we={we} me={me} />

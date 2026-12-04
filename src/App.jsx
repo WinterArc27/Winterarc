@@ -3,6 +3,7 @@ import { supabase } from './supabase';
 import Onboarding, { onboardKey } from './Onboarding';
 import Auth from './screens/Auth';
 import Home from './screens/Home';
+import { WorkoutActionsContext } from './workoutActions';
 import Workout from './screens/Workout';
 import Exercises from './screens/Exercises';
 import Results from './screens/Results';
@@ -101,6 +102,9 @@ export default function App() {
   const [tab, setTabState] = useState('start');
   const [draft, setDraftState] = useState(loadDraft);
   const [summary, setSummary] = useState(null); // id zapisanego treningu do podsumowania
+  // powrót po edycji treningu otwartej z progresu ćwiczenia: {g, name} = ekran tego ćwiczenia w Wynikach
+  const [reopen, setReopen] = useState(null);
+  const [summaryBack, setSummaryBack] = useState(null); // po podsumowaniu wróć do ekranu ćwiczenia
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -184,9 +188,9 @@ export default function App() {
     setTab('trening');
   };
 
-  const editWorkout = async (d) => {
+  const editWorkout = async (d, back = null) => {
     if (draft && !(await confirmDialog(t('Masz trwający trening. Zastąpić go edycją zapisanego treningu?'), { ok: t('Zastąp') }))) return;
-    setDraft({ ...d, orig: snap(d) });
+    setDraft({ ...d, orig: snap(d), back });
     setTab('trening');
   };
 
@@ -232,6 +236,7 @@ export default function App() {
         </div>
       </header>
 
+      <WorkoutActionsContext.Provider value={{ onRepeat: (items, name, planId) => startWorkout(items, name, planId), onEdit: editWorkout }}>
       <main className="content">
         {tab === 'start' && (
           <Home
@@ -244,14 +249,18 @@ export default function App() {
             onProfileSaved={() => loadProfile(me.id)}
           />
         )}
-        {tab === 'wyniki' && <Results me={me} onProfileSaved={() => loadProfile(me.id)} />}
+        {tab === 'wyniki' && <Results me={me} onProfileSaved={() => loadProfile(me.id)} reopen={reopen} onReopened={() => setReopen(null)} />}
         {tab === 'trening' && summary && (
           <Summary
             me={me}
             workoutId={summary}
             onClose={() => {
               setSummary(null);
-              setTab('start');
+              if (summaryBack) {
+                setReopen(summaryBack);
+                setSummaryBack(null);
+                setTab('wyniki');
+              } else setTab('start');
             }}
           />
         )}
@@ -263,10 +272,16 @@ export default function App() {
               draft={draft}
               setDraft={setDraft}
               onDone={() => {
+                const back = draft.editingId && draft.back;
                 setDraft(null);
-                setTab('start');
+                if (back) {
+                  setReopen(back);
+                  setTab('wyniki');
+                } else setTab('start');
               }}
               onSaved={(id) => {
+                // edycja otwarta z progresu ćwiczenia: podsumowanie, a po „Zakończ” powrót do ekranu ćwiczenia
+                setSummaryBack((draft.editingId && draft.back) || null);
                 setDraft(null);
                 setSummary(id);
               }}
@@ -283,6 +298,7 @@ export default function App() {
         {tab === 'ekipa' && <Crew me={me} />}
         {tab === 'profil' && <Profile me={me} profile={profile} onSaved={() => loadProfile(me.id)} />}
       </main>
+      </WorkoutActionsContext.Provider>
 
       <ConfirmHost />
       <nav className="nav">

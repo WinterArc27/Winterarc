@@ -4,8 +4,9 @@ import { getLocale, defaultRatio } from '../lib';
 import { useI18n } from '../i18n';
 import { confirmDialog } from '../Confirm';
 import Exercises from './Exercises';
-import { lastByExercise, hintOf, hintedSets } from '../prefill';
+import { lastByExercise, recentByExercise, hintOf, hintedSets } from '../prefill';
 import { weekIdxOf, rirVal } from './Workout';
+import ExThumb from '../ExThumb.jsx';
 
 // Własny plan (Start, u góry): kalendarz bieżącego tygodnia z kropkami w kolorach treningów z planu,
 // karta wybranego dnia („Zacznij”) i lista tygodnia. Plan: tabela workout_plans (v18),
@@ -75,6 +76,7 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
     const ids = (p.exercises || []).map((e) => e.id);
     // podpowiedzi z ostatniego razu w tym treningu z planu (po nazwie), inaczej z ostatniego razu gdziekolwiek
     const last = await lastByExercise(me.id, ids, { planId: p.id, name: p.name });
+    const recent = await recentByExercise(me.id, ids, { planId: p.id });
     const items = (p.exercises || [])
       .filter((e) => exMap[e.id])
       .map((e, k) => {
@@ -85,6 +87,7 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
           exercise: exMap[e.id],
           sets: hintedSets(n, ps),
           lastSets: ps.map((s) => ({ warm: s.is_warmup, hint: hintOf(s) })),
+          recent: recent[e.id] || [],
           note: '',
           unilateral: Boolean(exMap[e.id].unilateral),
           ratio: prev?.pulley_ratio || defaultRatio(exMap[e.id]),
@@ -521,7 +524,7 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
             {(p.exercises || []).map((e, k) => (
               <div key={`${e.id}${k}`}>
               <div className="pe-ex">
-                <span>{exMap[e.id] ? exName(exMap[e.id]) : '…'}</span>
+                <span className="ex-row-t"><ExThumb ex={exMap[e.id]} size={32} />{exMap[e.id] ? exName(exMap[e.id]) : '…'}</span>
                 <span className="pe-sets">
                   <button className="btn small" aria-label={t('Mniej serii')} onClick={() => save(p.id, { exercises: p.exercises.map((x, j) => (j === k ? { ...x, sets: Math.max(1, (x.sets || 1) - 1) } : x)) })}>
                     −

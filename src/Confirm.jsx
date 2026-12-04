@@ -5,10 +5,11 @@ import { tt } from './i18n';
 // Użycie: if (!(await confirmDialog('Usunąć?', { ok: 'Usuń', danger: true }))) return;
 let open = null;
 
-export function confirmDialog(text, { ok = tt('Tak'), cancel = tt('Anuluj'), danger = false } = {}) {
+// alt (opcjonalnie): trzeci przycisk, zwraca 'alt'
+export function confirmDialog(text, { ok = tt('Tak'), cancel = tt('Anuluj'), danger = false, alt = null } = {}) {
   return new Promise((resolve) => {
     if (!open) return resolve(window.confirm(text)); // awaryjnie, gdyby okno nie było podpięte
-    open({ text, ok, cancel, danger, resolve });
+    open({ text, ok, cancel, danger, alt, resolve });
   });
 }
 
@@ -41,6 +42,11 @@ export function ConfirmHost() {
           <button className="btn" onClick={() => done(false)}>
             {req.cancel}
           </button>
+          {req.alt && (
+            <button className="btn" onClick={() => done('alt')}>
+              {req.alt}
+            </button>
+          )}
           <button className={`btn ${req.danger ? 'danger-solid' : 'primary'}`} onClick={() => done(true)} autoFocus>
             {req.ok}
           </button>
@@ -49,3 +55,10 @@ export function ConfirmHost() {
     </div>
   );
 }
+
+// zamiana ćwiczenia: true = z ciężarem (serie zostają), 'alt' = puste pola, false = anuluj
+export const askSwap = (from, to) =>
+  confirmDialog(tt('Zamienić {a} na {b}? Możesz przenieść wpisane serie albo zacząć od pustych pól.', { a: from, b: to }), {
+    ok: tt('Z ciężarem'),
+    alt: tt('Puste pola'),
+  });

@@ -399,7 +399,7 @@ export default function Profile({ me, profile, onSaved }) {
                       </button>
                     ))}
                   </div>
-                  <span className="mute small">{tr('Domyślnie podpowiedź skacze co 2,5 kg. Z małymi talerzykami (jedna para 0,5 kg i jedna para 1 kg) może dołożyć także 1 albo 2 kg, więc dobiera ciężar dokładniej. Dotyczy sztangi i dodatkowego ciężaru przy ćwiczeniach z masą ciała.')}</span>
+                  <span className="mute small">{tr('Domyślnie podpowiedź skacze co 2,5 kg. Z małymi talerzykami (jedna para 0,5 kg i jedna para 1 kg) może dołożyć także 1 albo 2 kg, więc dobiera ciężar dokładniej. Dotyczy tylko sztangi i hantli.')}</span>
                 </div>
                 <div style={{ marginTop: 10 }}>
                   <div className="row between">

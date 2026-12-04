@@ -8,6 +8,7 @@ import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleRea
 import { fitJpeg } from './Avatar';
 import { confirmDialog } from './Confirm';
 import { useI18n } from './i18n';
+import ExThumb from './ExThumb.jsx';
 
 // ---------- reakcje (ogień, mięsień) ----------
 export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
@@ -313,7 +314,7 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
         {exercises.map((we) => (
           <div className="card" key={we.id}>
             <div className="row between">
-              <b>{exName(we.exercises) || t('Ćwiczenie')}</b>
+              <span className="ex-row-t"><ExThumb ex={we.exercises} size={32} /><b>{exName(we.exercises) || t('Ćwiczenie')}</b></span>
               <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} weId={we.id} me={me} compact />
             </div>
             <ExerciseSets we={we} me={me} />
@@ -530,6 +531,22 @@ export function PersonView({ userId, workouts, profiles, me, reactions, setReact
 export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDropPhoto, note, onNote }) {
   const { t } = useI18n();
   const [q, setQ] = useState('');
+  // zwinięcie pola na czas treningu (pamiętane na tym urządzeniu)
+  const [folded, setFolded] = useState(() => {
+    try {
+      return localStorage.getItem('silownia_share_folded') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const fold = (v) => {
+    setFolded(v);
+    try {
+      localStorage.setItem('silownia_share_folded', v ? '1' : '0');
+    } catch {
+      /* brak localStorage nie psuje działania */
+    }
+  };
   const others = profiles.filter((p) => p.id !== me.id);
   const { on, visibility, users } = value;
   const set = (patch) => onChange({ ...value, ...patch });
@@ -537,16 +554,27 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
   const found = others.filter((p) => (p.name || '').toLowerCase().includes(q.trim().toLowerCase()));
 
   return (
-    <div className={`card share-box ${on ? 'hot' : ''}`}>
-      <label className="check-row">
-        <input type="checkbox" checked={on} onChange={(e) => set({ on: e.target.checked })} />
-        <span>
-          <b>{t('Udostępnij trening')}</b>
-          <span className="mute small"> · {on ? t('pojawi się w feedzie Ekipy') : t('tylko dla Ciebie')}</span>
-        </span>
-      </label>
+    <div className={`card share-box ${on ? 'hot' : ''} ${folded ? 'folded' : ''}`}>
+      <div className="share-head">
+        <label className="check-row">
+          <input type="checkbox" checked={on} onChange={(e) => set({ on: e.target.checked })} />
+          <span>
+            <b>{t('Udostępnij trening')}</b>
+            <span className="mute small"> · {on ? t('pojawi się w feedzie Ekipy') : t('tylko dla Ciebie')}</span>
+          </span>
+        </label>
+        <button
+          type="button"
+          className="share-fold"
+          onClick={() => fold(!folded)}
+          aria-expanded={!folded}
+          aria-label={folded ? t('Rozwiń udostępnianie treningu') : t('Zwiń udostępnianie treningu')}
+        >
+          {folded ? '▾' : '▴'}
+        </button>
+      </div>
 
-      {on && (onNote || onPhoto) && (
+      {!folded && on && (onNote || onPhoto) && (
         <div className="share-desc">
           {onNote && (
             <textarea
@@ -578,7 +606,7 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
           )}
         </div>
       )}
-      {on && onPhoto && photo && (
+      {!folded && on && onPhoto && photo && (
         <div className="photo-row">
           <div className="photo-pending">
             {photo === 'saved' ? <span className="mute small">{t('zdjęcie dodane wcześniej')}</span> : <img src={photo} alt="" />}
@@ -588,7 +616,7 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
           </div>
         </div>
       )}
-      {on && (
+      {!folded && on && (
         <div style={{ marginTop: 10 }}>
           <div className="tabs">
             <button className={`chip ${visibility === 'crew' ? 'on' : ''}`} onClick={() => set({ visibility: 'crew' })}>
@@ -615,7 +643,7 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
           )}
         </div>
       )}
-      {!on && (
+      {!folded && !on && (
         <p className="mute small" style={{ margin: '6px 0 0' }}>
           {t('Pojedyncze ćwiczenie udostępnisz przez menu ⋯ przy ćwiczeniu. Rankingi i kalendarz liczą wszystkie treningi, także nieudostępnione.')}
         </p>

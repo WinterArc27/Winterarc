@@ -1,3 +1,4 @@
+import { canonEx } from './exNames.js';
 // Normy siły dla ludzika i wyniku 0–100 (wybór właściciela: wszystko wprost ze Strength Level).
 // Źródło: strengthlevel.com, mężczyzna 80 kg, szacowany max (1RM) w kg:
 // [Novice, Intermediate, Advanced, Elite] → nasze progi Średniozaawansowany, Zaawansowany, Pro, Bóg
@@ -10,38 +11,36 @@
 const S = {
   // Klatka
   'Wyciskanie sztangi leżąc': [75, 98, 124, 151],
-  'Wyciskanie sztangi na skosie': [66, 87, 109, 134],
+  'Wyciskanie sztangi na skosie dodatnim': [66, 87, 109, 134],
   'Wyciskanie sztangi głową w dół': [79, 104, 133, 164],
   'Wyciskanie hantli leżąc': [28, 40, 53, 68],
-  'Wyciskanie hantli na skosie': [29, 39, 50, 62],
+  'Wyciskanie hantli na skosie dodatnim': [29, 39, 50, 62],
   'Wyciskanie hantli głową w dół': [28, 40, 53, 68], // ~ leżąc
-  'Wyciskanie hantli neutralnym chwytem': [27, 38, 51, 65], // ~
   'Rozpiętki z hantlami': [15, 24, 35, 47],
-  'Rozpiętki na skosie z hantlami': [17, 26, 37, 49],
+  'Rozpiętki na skosie dodatnim z hantlami': [17, 26, 37, 49],
   'Pullover z hantlą': [24, 35, 49, 65],
   'Wyciskanie na maszynie': [61, 89, 123, 160],
-  'Wyciskanie izolateralne na maszynie': [61, 89, 123, 160], // ~
-  'Wyciskanie na skosie na maszynie': [54, 78, 108, 141], // ~
+  'Wyciskanie izolateralne na maszynie z talerzami': [72, 95, 120, 148], // jak wyciskanie na suwnicy Smitha (decyzja właściciela)
+  'Wyciskanie na skosie dodatnim na maszynie': [54, 78, 108, 141], // ~
   'Wyciskanie na suwnicy Smitha': [72, 95, 120, 148],
-  'Wyciskanie na skosie na suwnicy Smitha': [63, 84, 106, 130], // ~
+  'Wyciskanie na skosie dodatnim na suwnicy Smitha': [63, 84, 106, 130], // ~
   'Rozpiętki na maszynie (pec deck)': [63, 89, 119, 152],
   'Rozpiętki na wyciągach': [19, 36, 58, 84],
   'Krzyżowanie linek wyciągu dolnego': [19, 36, 58, 84], // ~
   'Krzyżowanie linek wyciągu górnego': [19, 36, 58, 84], // ~
   Pompki: [133, 181, 240, 304], // 20 / 38 / 60 / 84 powt.
   'Pompki na skosie': [149, 211, 288, 371], // ~ łatwiejsze
-  'Pompki na poręczach': [107, 133, 161, 191], // jak dipy
   // Barki
   'Wyciskanie żołnierskie': [46, 62, 81, 101],
-  'Wyciskanie hantli siedząc': [25, 34, 44, 54],
+  'Wyciskanie hantli nad głowę siedząc': [25, 34, 44, 54],
   'Wyciskanie hantli nad głowę jednorącz': [22, 31, 42, 54], // ~ stojąc
   'Wyciskanie Arnolda': [16, 24, 34, 44],
   'Unoszenie hantli bokiem': [10, 16, 25, 34],
   'Unoszenie hantli przodem': [10, 17, 27, 38],
-  'Unoszenie hantli w opadzie': [9, 17, 29, 42],
+  'Odwrotne rozpiętki z hantlami': [9, 17, 29, 42],
   'Przyciąganie sztangi wzdłuż tułowia': [39, 59, 84, 111],
   'Wyciskanie nad głowę na maszynie': [50, 76, 109, 145],
-  'Wyciskanie izolateralne nad głowę na maszynie': [50, 76, 109, 145], // ~
+  'Wyciskanie izolateralne nad głowę na maszynie z talerzami': [48, 66, 87, 110], // jak nad głowę na suwnicy Smitha (decyzja właściciela)
   'Wyciskanie nad głowę na suwnicy Smitha': [48, 66, 87, 110], // ~
   'Odwrotne rozpiętki na maszynie': [46, 67, 92, 119],
   'Unoszenie bokiem na maszynie': [41, 61, 84, 111],
@@ -77,6 +76,7 @@ const S = {
   'Szrugsy na suwnicy Smitha': [85, 126, 175, 230], // ~
   'Szrugsy z hantlami': [28, 44, 63, 84],
   'Szrugsy Kelso': [24, 37, 54, 71], // ~
+  'Szrugsy Kelso na T-bar': [48, 74, 108, 142], // ~ (dwie hantle z „Szrugsy Kelso” na jednym gryfie)
   'Wiosłowanie hantlą': [30, 43, 59, 76],
   'Wiosłowanie hantlą z podparciem klatki': [24, 37, 53, 71],
   'Wiosłowanie hantlami na ławce skośnej': [24, 37, 53, 71], // ~
@@ -85,8 +85,6 @@ const S = {
   'Podciąganie podchwytem': [96, 114, 135, 155], // +16 / +34 / +55 / +75 kg
   'Prostowanie grzbietu na ławce rzymskiej': [120, 157, 203, 248], // 15 / 29 / 46 / 63 powt.
   'Wiosłowanie na maszynie': [72, 104, 142, 184],
-  'Wiosłowanie na maszynie neutralnym chwytem': [72, 104, 142, 184], // ~
-  'Przyciąganie na maszynie': [64, 85, 108, 133], // ~ ściąganie
   'Ściąganie izolateralne wąskim chwytem na maszynie': [64, 85, 108, 133], // ~
   'Pullover na maszynie': [34, 54, 77, 104], // ~
   'Ściąganie drążka do klatki': [64, 85, 108, 133],
@@ -103,7 +101,6 @@ const S = {
   'Prostowanie ramienia hantlą nad głową': [12, 22, 33, 47],
   'Prostowanie ramienia w opadzie z hantlą': [10, 18, 28, 40],
   'Dipy na poręczach': [107, 133, 161, 191], // +27 / +53 / +81 / +111 kg
-  'Dipy z obciążeniem': [107, 133, 161, 191],
   'Dipy na ławce': [117, 163, 213, 272], // 14 / 31 / 50 / 72 powt.
   'Pompki diamentowe': [109, 144, 179, 219], // 11 / 24 / 37 / 52 powt.
   'Dipy na maszynie z talerzami': [60, 90, 125, 165], // ~
@@ -127,7 +124,6 @@ const S = {
   'Spięcia brzucha na maszynie': [49, 76, 109, 146],
   Brzuszki: [139, 213, 299, 395], // 22 / 50 / 82 / 118 powt.
   'Brzuszki na ławce skośnej w dół': [120, 173, 232, 301], // ~
-  'Brzuszki na ławce skośnej w dół z obciążeniem': [120, 173, 232, 301], // ~
   'Unoszenie nóg w zwisie': [104, 125, 155, 183], // 9 / 17 / 28 / 38 powt.
   'Unoszenie kolan w zwisie': [104, 133, 171, 211], // 9 / 20 / 34 / 49 powt.
   'Unoszenie nóg leżąc': [112, 157, 213, 277], // 12 / 29 / 50 / 74 powt.
@@ -136,7 +132,6 @@ const S = {
   'Deska boczna': null,
   Rowerek: null,
   'Russian twist': null,
-  'Russian twist z obciążeniem': null,
   // Czworogłowe
   'Przysiad ze sztangą': [101, 132, 168, 206],
   'Przysiad przedni': [79, 104, 133, 163],
@@ -152,7 +147,7 @@ const S = {
   'Przysiad na suwnicy Smitha': [84, 118, 158, 202],
   'Przysiad pendulum': [92, 137, 192, 252], // ~
   'Przywodzenie nóg na maszynie (adduktor)': [67, 102, 145, 192],
-  'Wypychanie na suwnicy': [162, 230, 309, 395],
+  'Wypychanie na suwnicy skośnej': [162, 230, 309, 395],
   'Wypychanie jednonóż na suwnicy': [78, 126, 187, 255],
   // Dwugłowe uda
   'Martwy ciąg rumuński': [92, 125, 163, 203],
@@ -179,7 +174,6 @@ const S = {
   'Odwodzenie nogi na wyciągu': [8, 18, 32, 48], // ~
   // Łydki
   'Wspięcia na palce stojąc': [88, 141, 207, 282],
-  'Wspięcia na palce na maszynie hack': [88, 141, 207, 282], // ~
   'Wspięcia na palce w pochyleniu (donkey)': [24, 56, 94, 138],
   'Wspięcia na palce na suwnicy': [136, 204, 286, 377],
   'Wspięcia na palce siedząc': [57, 93, 138, 188],
@@ -204,6 +198,7 @@ export const isMachine = (equipment) => equipment === 'wyciąg' || equipment ===
 
 // progi ćwiczenia jako mnożniki masy ciała; null = nie liczy się do ludzika
 export function exThresholds(name, group) {
+  name = canonEx(name);
   const kg = name in S ? S[name] : S[GROUP_REF[group]];
   return kg ? kg.map((v) => v / BW) : null;
 }

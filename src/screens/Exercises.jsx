@@ -1,3 +1,4 @@
+import { exSearchText } from '../exNames';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
 import { MUSCLES as BODY } from '../lib';
@@ -6,6 +7,7 @@ import { MUSCLES as BODY } from '../lib';
 const MUSCLES = [...BODY, 'Cardio'];
 import Select from '../Select';
 import { useI18n } from '../i18n';
+import ExThumb from '../ExThumb.jsx';
 
 // Lista ćwiczeń z filtrem po partii mięśni i sprzęcie.
 // Tryb wyboru (pick): kliknięcie ćwiczenia wywołuje onPick(ćwiczenie).
@@ -35,7 +37,7 @@ export default function Exercises({ me, pick = false, onPick }) {
     (e) =>
       (!group || e.muscle_group === group) &&
       (!equip || equipOf(e.equipment) === equip) &&
-      `${e.name} ${e.name_en || ''}`.toLowerCase().includes(q.trim().toLowerCase())
+      exSearchText(e).includes(q.trim().toLowerCase())
   );
 
   async function addCustom(e) {
@@ -88,9 +90,12 @@ export default function Exercises({ me, pick = false, onPick }) {
                 onClick={() => pick && onPick(ex)}
                 style={{ cursor: pick ? 'pointer' : 'default' }}
               >
-                <span>
-                  {exName(ex)}
-                  {ex.owner_id && <span className="mute small"> · {t('własne')}</span>}
+                <span className="ex-row-t">
+                  <ExThumb ex={ex} size={40} />
+                  <span>
+                    {exName(ex)}
+                    {ex.owner_id && <span className="mute small"> · {t('własne')}</span>}
+                  </span>
                 </span>
                 <span className="mute small">{equipName(ex.equipment)}</span>
               </button>

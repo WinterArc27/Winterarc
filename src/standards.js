@@ -20,7 +20,7 @@ const S = {
   'Rozpiętki na skosie dodatnim z hantlami': [17, 26, 37, 49],
   'Pullover z hantlą': [24, 35, 49, 65],
   'Wyciskanie na maszynie': [61, 89, 123, 160],
-  'Wyciskanie na maszynie z talerzami': [61, 89, 123, 160], // ~
+  'Wyciskanie izolateralne na maszynie z talerzami': [61, 89, 123, 160], // ~
   'Wyciskanie na skosie dodatnim na maszynie': [54, 78, 108, 141], // ~
   'Wyciskanie na suwnicy Smitha': [72, 95, 120, 148],
   'Wyciskanie na skosie dodatnim na suwnicy Smitha': [63, 84, 106, 130], // ~
@@ -40,7 +40,7 @@ const S = {
   'Odwrotne rozpiętki z hantlami': [9, 17, 29, 42],
   'Przyciąganie sztangi wzdłuż tułowia': [39, 59, 84, 111],
   'Wyciskanie nad głowę na maszynie': [50, 76, 109, 145],
-  'Wyciskanie nad głowę na maszynie z talerzami': [50, 76, 109, 145], // ~
+  'Wyciskanie izolateralne nad głowę na maszynie z talerzami': [50, 76, 109, 145], // ~
   'Wyciskanie nad głowę na suwnicy Smitha': [48, 66, 87, 110], // ~
   'Odwrotne rozpiętki na maszynie': [46, 67, 92, 119],
   'Unoszenie bokiem na maszynie': [41, 61, 84, 111],

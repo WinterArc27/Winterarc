@@ -16,7 +16,7 @@ update exercises set name = 'Wyciskanie na skosie dodatnim na maszynie'
   where owner_id is null and name = 'Wyciskanie na skosie na maszynie';
 update exercises set name = 'Wyciskanie na skosie dodatnim na suwnicy Smitha'
   where owner_id is null and name = 'Wyciskanie na skosie na suwnicy Smitha';
-update exercises set name = 'Wyciskanie na maszynie z talerzami', name_en = 'Plate Loaded Chest Press'
+update exercises set name = 'Wyciskanie izolateralne na maszynie z talerzami', name_en = 'Iso-Lateral Plate Loaded Chest Press'
   where owner_id is null and name = 'Wyciskanie izolateralne na maszynie';
-update exercises set name = 'Wyciskanie nad głowę na maszynie z talerzami', name_en = 'Plate Loaded Shoulder Press'
+update exercises set name = 'Wyciskanie izolateralne nad głowę na maszynie z talerzami', name_en = 'Iso-Lateral Plate Loaded Shoulder Press'
   where owner_id is null and name = 'Wyciskanie izolateralne nad głowę na maszynie';

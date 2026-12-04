@@ -174,8 +174,8 @@ function Ranking({ sess, workouts, profiles, me }) {
     if (general) {
       // surowa siła: te same normy, ale każdy liczony jak przy masie ciała 80 kg (normy są dla 80 kg)
       const kg = raw ? 80 : bw;
-      const sNow = kg ? progressScore(groupLevels(workouts, p.id, kg, p.sex)) : null;
-      const sOld = kg ? progressScore(groupLevels(workouts, p.id, kg, p.sex, -Infinity, cutoff)) : null;
+      const sNow = kg ? progressScore(groupLevels(workouts, p.id, kg, p.sex, -Infinity, Infinity, raw)) : null;
+      const sOld = kg ? progressScore(groupLevels(workouts, p.id, kg, p.sex, -Infinity, cutoff, raw)) : null;
       return { p, bw, now: {}, sum: sNow ?? 0, ratio: sNow ?? 0, oldRatio: sOld ?? 0 };
     }
     const now = bests(p.id, null, p.sex);
@@ -255,8 +255,8 @@ function Ranking({ sess, workouts, profiles, me }) {
           </Info>
         </>
       ) : raw && general ? (
-        <Info short={t('Surowa siła 0–100: same kg, bez masy ciała')} style={{ marginBottom: 10 }}>
-          {t('Te same normy co w poziomie zaawansowania, ale każdy jest liczony tak, jakby ważył 80 kg. Wygrywa ten, kto podnosi najwięcej, niezależnie od swojej wagi. Wyrównanie płci zostaje. Ikoną obok kategorii wrócisz do siły względem wagi. Strzałka porównuje z wynikiem sprzed 30 dni.')}
+        <Info short={t('Surowa siła 0–100: same kg, tylko wolne ciężary')} style={{ marginBottom: 10 }}>
+          {t('Te same normy co w poziomie zaawansowania, ale każdy jest liczony tak, jakby ważył 80 kg, i liczą się tylko wolne ciężary (bez wyciągów i maszyn). Wygrywa ten, kto podnosi najwięcej, niezależnie od swojej wagi. Wyrównanie płci zostaje. Ikoną obok kategorii wrócisz do siły względem wagi. Strzałka porównuje z wynikiem sprzed 30 dni.')}
         </Info>
       ) : kgMode ? (
         <Info short={lifts.length === 1 ? t('{lift}: szacowany max w kg', { lift: t(LIFT_SHORT[lifts[0]]) }) : t('Trójbój: suma szacowanych maksów w kg')} style={{ marginBottom: 10 }}>

@@ -3,6 +3,15 @@ export const RENAMED = {
   'Wypychanie na suwnicy': 'Wypychanie na suwnicy skośnej',
   'Unoszenie hantli w opadzie': 'Odwrotne rozpiętki z hantlami',
   'Wyciskanie hantli siedząc': 'Wyciskanie hantli nad głowę siedząc',
+  'Wyciskanie izolateralne na maszynie': 'Wyciskanie na maszynie z talerzami',
+  'Wyciskanie izolateralne nad głowę na maszynie': 'Wyciskanie nad głowę na maszynie z talerzami',
+  'Wyciskanie hantli neutralnym chwytem': 'Wyciskanie hantli leżąc', // scalone (v38)
+  'Wiosłowanie na maszynie neutralnym chwytem': 'Wiosłowanie na maszynie', // scalone (v38)
+  'Pompki na poręczach': 'Dipy na poręczach', // scalone (v38)
+  'Dipy z obciążeniem': 'Dipy na poręczach', // scalone (v38)
+  'Brzuszki na ławce skośnej w dół z obciążeniem': 'Brzuszki na ławce skośnej w dół', // scalone (v38)
+  'Russian twist z obciążeniem': 'Russian twist', // scalone (v38)
+  'Wspięcia na palce na maszynie hack': 'Wspięcia na palce stojąc', // scalone (v38)
   'Przyciąganie na maszynie': 'Ściąganie drążka do klatki', // scalone (v37)
   'Wyciskanie sztangi na skosie': 'Wyciskanie sztangi na skosie dodatnim',
   'Wyciskanie hantli na skosie': 'Wyciskanie hantli na skosie dodatnim',

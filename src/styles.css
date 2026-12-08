@@ -3868,3 +3868,23 @@ body {
 .pod-2 .pod-bar { height: 62px; background: linear-gradient(to bottom, rgba(200, 200, 210, 0.4), var(--fill)); }
 .pod-3 .pod-bar { height: 44px; background: linear-gradient(to bottom, rgba(196, 128, 72, 0.45), var(--fill)); }
 .pod-empty { visibility: hidden; }
+
+/* ---------- trofea (odznaki) ---------- */
+.tr-row { display: flex; gap: 10px; overflow-x: auto; padding: 2px 0 8px; margin: 0 -16px; padding-left: 16px; padding-right: 16px; scrollbar-width: none; }
+.tr-row::-webkit-scrollbar { display: none; }
+.tr-item, .tr-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0; color: var(--text); padding: 4px 2px; text-align: center; font: inherit; cursor: pointer; }
+.tr-item { flex: none; width: 88px; }
+.tr-name { font-family: var(--display); font-weight: 700; font-size: 15px; line-height: 1.1; }
+.tr-bar { display: block; width: 62px; height: 5px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.tr-bar > i { display: block; height: 100%; background: var(--lime); border-radius: 3px; }
+.tr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 4px; margin-bottom: 8px; }
+.tr-tile { position: relative; min-width: 0; }
+.tr-tile .tr-tier { margin-top: -2px; }
+.tr-star { position: absolute; top: 2px; right: 10px; color: var(--gold, #d6b66f); font-size: 16px; }
+.tr-showcase { display: flex; gap: 10px; justify-content: center; padding: 4px 0 8px; }
+.tr-detail { max-width: 380px; }
+.tr-levels { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.tr-lv { display: flex; align-items: center; gap: 10px; padding: 4px 0; opacity: .55; }
+.tr-lv.on { opacity: 1; }
+.tr-lv-t { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.tr-lv-d { white-space: nowrap; }

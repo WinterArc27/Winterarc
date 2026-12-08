@@ -1,3 +1,4 @@
+import { Showcase } from './Trophies';
 import { useEffect, useMemo, useState } from 'react';
 import Lightbox from './Lightbox';
 import { supabase } from './supabase';
@@ -506,6 +507,12 @@ export function PersonView({ userId, workouts, profiles, me, reactions, setReact
             <div className="mute small">{t('wszystkich')}</div>
           </div>
         </div>
+
+        {(p?.badge_showcase || []).length > 0 && (
+          <div className="card center-text">
+            <Showcase items={p.badge_showcase} />
+          </div>
+        )}
 
         <Calendar workouts={workouts} profiles={profiles} me={me} onlyUser={userId} onDay={(d, list) => setDay({ d, list })} />
         {day && <DayList day={day.d} list={day.list} names={names} me={me} onOpen={setOpen} onClose={() => setDay(null)} />}

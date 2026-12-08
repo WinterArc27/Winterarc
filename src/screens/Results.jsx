@@ -16,6 +16,7 @@ import { useI18n } from '../i18n';
 import { LEVELS, groupLevels, progressScore, rankScore, levelOfScore, RANK_TOP, RANK_MIN } from '../levels';
 import ExThumb from '../ExThumb.jsx';
 import TrainingSplit from '../TrainingSplit.jsx';
+import Trophies from '../Trophies.jsx';
 
 export default function Results({ me, onProfileSaved, reopen = null, onReopened }) {
   const { t } = useI18n();
@@ -388,7 +389,7 @@ function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReo
         <WeightLog me={me} person={person} workouts={workouts} weights={weights} reload={loadWeights} onProfileSaved={onProfileSaved} />
       ) : (
         <>
-          <ExerciseProgress key={uid} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} reopen={isMe && reopen?.src === 'list' ? reopen : null} onReopened={onReopened} />
+          <ExerciseProgress key={uid} profiles={profiles} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} reopen={isMe && reopen?.src === 'list' ? reopen : null} onReopened={onReopened} />
         </>
       )}
     </>
@@ -429,7 +430,7 @@ function plateauOf(rs) {
 }
 
 // Lista ćwiczeń z ostatnich 3 miesięcy, od największego progresu do regresu.
-function ExerciseProgress({ workouts, uid, me, person, weights, reopen = null, onReopened }) {
+function ExerciseProgress({ profiles, workouts, uid, me, person, weights, reopen = null, onReopened }) {
   const { t, lang, exName, ago } = useI18n();
   const [open, setOpen] = useState(() => reopen?.name || null); // reopen = powrót z edycji treningu
   useEffect(() => {
@@ -588,6 +589,8 @@ function ExerciseProgress({ workouts, uid, me, person, weights, reopen = null, o
           </div>
         </div>
       )}
+
+      <Trophies workouts={workouts} profiles={profiles} uid={uid} me={me} person={person} />
 
       <CardioProgress workouts={workouts} uid={uid} goal={uid === me?.id ? me.cardioGoal : null} />
 

@@ -3842,3 +3842,17 @@ body {
 .group-icon-c { width: 100%; height: 100%; display: block; }
 .section-title.with-icon { display: flex; align-items: center; gap: 10px; }
 .chip .group-icon { width: 22px; height: 22px; margin-right: 6px; vertical-align: middle; border-radius: 6px; }
+
+/* wybór partii: duże kafelki z grafiką */
+.group-tiles { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 10px; margin: 0 -2px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.group-tiles::-webkit-scrollbar { display: none; }
+.group-tile { flex: none; position: relative; width: 116px; height: 132px; padding: 0; overflow: hidden; border-radius: 20px; border: 2px solid transparent; background: var(--card); color: var(--text); cursor: pointer; }
+.group-tile .gt-img { position: absolute; inset: 0 0 auto 0; display: block; }
+.group-tile .gt-img::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: linear-gradient(to bottom, transparent, var(--card)); }
+.group-tile .group-icon.bare { border: 0; border-radius: 0; background: transparent; display: block; }
+.group-tile .gt-all { display: flex; justify-content: center; gap: 4px; padding-top: 6px; }
+.group-tile .gt-all .mini-fig { width: 50px; height: auto; }
+.group-tile .gt-label { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-weight: 700; font-size: 15px; z-index: 1; }
+.group-tile.on { border-color: var(--lime); background: linear-gradient(to bottom, var(--card), color-mix(in srgb, var(--lime) 22%, var(--card))); }
+.group-tile.on .gt-img::after { background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--lime) 22%, var(--card))); }
+.group-tile.on .gt-label { color: var(--accent-text); }

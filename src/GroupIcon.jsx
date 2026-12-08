@@ -39,7 +39,7 @@ async function cropFor(group, sex) {
   return cache[k];
 }
 
-export default function GroupIcon({ group, sex, size = 44 }) {
+export default function GroupIcon({ group, sex, size = 44, color, bare = false }) {
   const [c, setC] = useState(null);
   useEffect(() => {
     let alive = true;
@@ -50,8 +50,8 @@ export default function GroupIcon({ group, sex, size = 44 }) {
   }, [group, sex]);
   if (!GROUPS.includes(group)) return null;
   return (
-    <span className="group-icon" style={{ width: size, height: size }}>
-      {c && <MiniFigure side={c.side} sex={sex} groups={[group]} crop={c.crop} label="" />}
+    <span className={`group-icon ${bare ? 'bare' : ''}`} style={bare ? { width: '100%', aspectRatio: '1' } : { width: size, height: size }}>
+      {c && <MiniFigure side={c.side} sex={sex} groups={[group]} color={color} crop={c.crop} label="" />}
     </span>
   );
 }

@@ -245,8 +245,6 @@ export const EN2 = {
   "Wynik 0–100 z poziomu zaawansowania": "Score 0–100 from training level",
   "Średni wynik 0–100 ze wszystkich partii mięśni: w każdej partii najlepsze ćwiczenie porównane z normami siły (Strength Level) względem masy ciała, z wyrównaniem płci. Ten sam wynik co w Progresie. Strzałka porównuje z wynikiem sprzed 30 dni.": "Average 0–100 score across all muscle groups: in each group the best exercise compared with strength standards (Strength Level) relative to body weight, with sex adjustment. Same score as in Progress. The arrow compares with 30 days ago.",
   "Średni wynik 0–100 z 6 najlepszych partii mięśni (słabsze partie nie obniżają wyniku): w każdej partii najlepsze ćwiczenie porównane z normami siły (Strength Level) względem masy ciała, z wyrównaniem płci. Ranking od 4 partii z wynikiem. Strzałka porównuje z wynikiem sprzed 30 dni.": "Average 0–100 score of the 6 best muscle groups (weaker groups don't lower it): in each group the best exercise compared with strength standards (Strength Level) relative to body weight, with the sex adjustment. Ranked from 4 groups with a score. The arrow compares with your score 30 days ago.",
-  "Niepełny trójbój (brak danych z któregoś boju): {names}.": "Incomplete powerlifting total (missing data for a lift): {names}.",
-  "brak": "missing",
   "Za mało danych (potrzebne wyniki w {n} partiach): {names}.": "Not enough data (scores needed in {n} groups): {names}.",
   "{n} treningów z cardio": "{n} workouts with cardio",
   "Okres": "Period",

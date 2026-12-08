@@ -112,6 +112,17 @@ export function progressScore(levels) {
   return Math.min(100, Math.floor(vals.reduce((a, b) => a + b, 0) / vals.length));
 }
 
+// wynik do rankingu „Ogólna siła”: średnia z 6 najlepszych partii (nikt nie traci za słabe łydki czy brzuch),
+// liczona dopiero od 4 partii z wynikiem (inaczej null = za mało danych)
+export const RANK_TOP = 6;
+export const RANK_MIN = 4;
+export function rankScore(levels) {
+  const vals = Object.values(levels).filter((l) => l.level >= 0).map((l) => groupScore(l.level, l.next));
+  if (vals.length < RANK_MIN) return null;
+  const top = vals.sort((a, b) => b - a).slice(0, RANK_TOP);
+  return Math.min(100, Math.floor(top.reduce((a, b) => a + b, 0) / top.length));
+}
+
 // poziom całej sylwetki: z wyniku 0–100 (średnia partii), tak żeby zgadzał się ze skalą
 export function overallLevel(levels) {
   const s = progressScore(levels);

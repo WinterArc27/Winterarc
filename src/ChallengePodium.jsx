@@ -23,7 +23,7 @@ const writeSeen = (uid, v) => {
   }
 };
 
-export default function ChallengePodium({ uid }) {
+export default function ChallengePodium({ uid, enabled = true }) {
   const { t } = useI18n();
   const [queue, setQueue] = useState([]);
 
@@ -31,6 +31,8 @@ export default function ChallengePodium({ uid }) {
     let off = false;
     const fin = finishedChallenges();
     const seen = readSeen(uid);
+    // wyłączone w Profilu (albo profil jeszcze się wczytuje): nic nie pokazujemy ani nie zapisujemy
+    if (!enabled) return;
     const todo = fin.filter((f) => !(seen && seen[f.ch.kind] === f.key));
     if (!todo.length) return;
     fetchAll().then(({ workouts, profiles, error }) => {
@@ -49,7 +51,7 @@ export default function ChallengePodium({ uid }) {
     return () => {
       off = true;
     };
-  }, [uid]);
+  }, [uid, enabled]);
 
   const cur = queue[0];
   if (!cur) return null;

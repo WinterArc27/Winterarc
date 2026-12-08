@@ -59,6 +59,7 @@ export default function Profile({ me, profile, onSaved }) {
   const [tipMode, setTipMode] = useState('sets'); // 'sets' = cała seria +1 powt., 'tip' = sam ciężar
   const [rirPlanOn, setRirPlanOn] = useState(false); // planowany RIR na tygodnie
   const [plateau, setPlateau] = useState(true); // znacznik „stoi w miejscu”
+  const [podium, setPodium] = useState(true); // okno z podium po zakończeniu wyzwania
   const [cardioGoal, setCardioGoal] = useState(''); // tygodniowy cel minut cardio ('' = wyłączony)
   const [theme, setTheme] = useState(profile?.theme || 'dark');
   const [accent, setAccent] = useState(profile?.accent || DEFAULT_ACCENT);
@@ -138,6 +139,7 @@ export default function Profile({ me, profile, onSaved }) {
     setPlate(Number(profile.plate_step) === 1 ? 1 : 2.5);
     setRirPlanOn(profile.rir_plan_on === true);
     setPlateau(profile.plateau_alert !== false);
+    setPodium(profile.challenge_podium !== false);
     setCardioGoal(profile.cardio_goal_min ? String(profile.cardio_goal_min) : '');
     setTheme(profile.theme || 'dark');
     setAccent(profile.accent || DEFAULT_ACCENT);
@@ -157,6 +159,7 @@ export default function Profile({ me, profile, onSaved }) {
       plate_step: plate,
       rir_plan_on: rirPlanOn,
       plateau_alert: plateau,
+      challenge_podium: podium,
       sex: sex || null,
       theme,
       accent: accent.toLowerCase() === DEFAULT_ACCENT ? null : accent.toLowerCase(),
@@ -174,13 +177,13 @@ export default function Profile({ me, profile, onSaved }) {
     if (weight.trim() === '') patch.body_weight_kg = null;
     else if (kg >= 20 && kg <= 400) patch.body_weight_kg = kg; // niedokończona liczba (np. „8”) czeka
     const same = Object.entries(patch).every(([k, v]) =>
-      k === 'body_weight_kg' ? Number(profile[k] || 0) === Number(v || 0) : (profile[k] ?? null) === v || (k === 'effort_input' && !profile[k] && v === 'select') || (k === 'effort_mode' && !profile[k] && v === 'rpe') || (k === 'theme' && !profile[k] && v === 'dark') || (k === 'tip_mode' && !profile[k] && v === 'sets') || (k === 'default_range' && !profile[k] && v === '6-12') || (k === 'plate_step' && Number(profile[k] || 2.5) === v) || (k === 'show_rest' && profile[k] == null && v === true) || ((k === 'suggest_weight' || k === 'plateau_alert') && profile[k] == null && v === true)
+      k === 'body_weight_kg' ? Number(profile[k] || 0) === Number(v || 0) : (profile[k] ?? null) === v || (k === 'effort_input' && !profile[k] && v === 'select') || (k === 'effort_mode' && !profile[k] && v === 'rpe') || (k === 'theme' && !profile[k] && v === 'dark') || (k === 'tip_mode' && !profile[k] && v === 'sets') || (k === 'default_range' && !profile[k] && v === '6-12') || (k === 'plate_step' && Number(profile[k] || 2.5) === v) || (k === 'show_rest' && profile[k] == null && v === true) || ((k === 'suggest_weight' || k === 'plateau_alert' || k === 'challenge_podium') && profile[k] == null && v === true)
     );
     if (same) return;
     const t = setTimeout(() => save(patch), 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, weight, height, born, cardioGoal, mode, sex, effortInput, showRest, suggest, tipMode, defRange, plate, rirPlanOn, plateau, theme, accent]);
+  }, [name, weight, height, born, cardioGoal, mode, sex, effortInput, showRest, suggest, tipMode, defRange, plate, rirPlanOn, plateau, podium, theme, accent]);
 
   async function save(patch) {
     setMsg('');
@@ -493,6 +496,20 @@ export default function Profile({ me, profile, onSaved }) {
               </button>
             ))}
           </div>
+        </div>
+        <div className="field">
+          {tr('Podium po zakończeniu wyzwania')}
+          <div className="tabs" style={{ marginTop: 6 }}>
+            {[
+              [true, 'Włączone'],
+              [false, 'Wyłączone'],
+            ].map(([k, l]) => (
+              <button type="button" key={String(k)} className={`chip ${podium === k ? 'on' : ''}`} onClick={() => setPodium(k)}>
+                {tr(l)}
+              </button>
+            ))}
+          </div>
+          <span className="mute small">{tr('Okno z trójką najlepszych, które pokazuje się po zakończeniu wyzwania tygodnia i miesiąca.')}</span>
         </div>
         <div className="field">
           {tr('Kolor akcentu')}

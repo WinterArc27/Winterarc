@@ -250,6 +250,8 @@ export const EN2 = {
   "Okres": "Period",
   "Dzień": "Day",
   "Tydzień": "Week",
+  "Podium po zakończeniu wyzwania": "Podium after a challenge ends",
+  "Okno z trójką najlepszych, które pokazuje się po zakończeniu wyzwania tygodnia i miesiąca.": "A window with the top three that appears after the weekly and monthly challenge ends.",
   "Miesiąc": "Month",
   "Rok": "Year",
   "Minuty cardio w wybranym okresie": "Cardio minutes in the selected period",

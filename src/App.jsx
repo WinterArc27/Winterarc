@@ -302,7 +302,7 @@ export default function App() {
       </WorkoutActionsContext.Provider>
 
       <ConfirmHost />
-      {session?.user?.id && <ChallengePodium uid={session.user.id} />}
+      {session?.user?.id && <ChallengePodium uid={session.user.id} enabled={profile ? profile.challenge_podium !== false : false} />}
       <nav className="nav">
         <button className={tab === 'start' ? 'on' : ''} onClick={() => setTab('start')}>
           <Icon name="start" />

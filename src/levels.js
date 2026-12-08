@@ -28,7 +28,9 @@ function levelOf(ratio, t) {
 // from/to (ms): tylko treningi z tego okresu (np. ostatnie 3 miesiące albo wszystko przed nimi).
 // bodyWeight: liczba albo funkcja (czas) => waga z tamtego dnia, żeby siła z przeszłości
 // była porównana z wagą z przeszłości.
-export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity, to = Infinity) {
+// freeOnly (ranking surowej siły): w partii z jakąkolwiek serią na wolnym ciężarze liczą się tylko wolne ciężary;
+// partia bez wolnych ciężarów liczy się z wyciągów/maszyn.
+export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity, to = Infinity, freeOnly = false) {
   const bwAt = typeof bodyWeight === 'function' ? bodyWeight : () => bodyWeight;
   const out = Object.fromEntries(MUSCLES.map((g) => [g, { g, score: -1, ratio: 0, t: null, best: null, level: -1, next: 0, exs: {} }]));
   if (!bodyWeight) return out;
@@ -59,7 +61,7 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
     }
   }
   for (const x of sets) {
-    const skipped = x.machine && freeAt[x.g].some((tf) => Math.abs(tf - x.t) < TWO_WEEKS);
+    const skipped = x.machine && (freeOnly ? freeAt[x.g].length > 0 : freeAt[x.g].some((tf) => Math.abs(tf - x.t) < TWO_WEEKS));
     const ratio = (x.raw * sexFactor(sex, x.ex?.name, x.g)) / x.bw;
     // ćwiczenia porównujemy wynikiem 0–100 względem ich własnych progów
     const { lvl, next } = levelOf(ratio, x.th);
@@ -108,6 +110,17 @@ export function progressScore(levels) {
   if (!vals.length) return null;
   // w dół, żeby np. 49,7 zostało Nowicjuszem (a nie wskoczyło na 50)
   return Math.min(100, Math.floor(vals.reduce((a, b) => a + b, 0) / vals.length));
+}
+
+// wynik do rankingu „Ogólna siła”: średnia z 6 najlepszych partii (nikt nie traci za słabe łydki czy brzuch),
+// liczona dopiero od 4 partii z wynikiem (inaczej null = za mało danych)
+export const RANK_TOP = 6;
+export const RANK_MIN = 4;
+export function rankScore(levels) {
+  const vals = Object.values(levels).filter((l) => l.level >= 0).map((l) => groupScore(l.level, l.next));
+  if (vals.length < RANK_MIN) return null;
+  const top = vals.sort((a, b) => b - a).slice(0, RANK_TOP);
+  return Math.min(100, Math.floor(top.reduce((a, b) => a + b, 0) / top.length));
 }
 
 // poziom całej sylwetki: z wyniku 0–100 (średnia partii), tak żeby zgadzał się ze skalą

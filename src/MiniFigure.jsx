@@ -6,7 +6,7 @@ import { GROUPS, groupAt } from './Figure';
 const W = 330;
 const H = 557;
 const cache = {};
-function load(key) {
+export function load(key) {
   if (!cache[key]) {
     const img = (src) =>
       new Promise((res, rej) => {
@@ -37,7 +37,7 @@ const accentRgb = () => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 
-export default function MiniFigure({ side = 'front', sex, groups = [], color, label }) {
+export default function MiniFigure({ side = 'front', sex, groups = [], color, label, crop = null }) {
   const ref = useRef(null);
   const key = `${sex === 'k' ? 'w' : ''}${side}2`;
   const gk = [...groups].sort().join(',');
@@ -81,17 +81,21 @@ export default function MiniFigure({ side = 'front', sex, groups = [], color, la
       fig.height = H;
       fig.getContext('2d').putImageData(out, 0, 0);
       const ctx = ref.current.getContext('2d');
-      ctx.clearRect(0, 0, W, H);
+      ctx.clearRect(0, 0, ref.current.width, ref.current.height);
+      // crop: tylko wycinek sylwetki (ikony partii)
+      const cx = crop ? crop.x : 0;
+      const cy = crop ? crop.y : 0;
       ctx.save();
+      ctx.translate(-cx, -cy);
       ctx.filter = 'blur(9px)';
       ctx.globalAlpha = 0.85;
       ctx.drawImage(glow, 0, 0);
       ctx.restore();
-      ctx.drawImage(fig, 0, 0);
+      ctx.drawImage(fig, cx, cy, crop ? crop.w : W, crop ? crop.h : H, 0, 0, crop ? crop.w : W, crop ? crop.h : H);
     });
     return () => {
       alive = false;
     };
-  }, [key, gk, color]);
-  return <canvas ref={ref} width={W} height={H} className="mini-fig" role="img" aria-label={label} />;
+  }, [key, gk, color, crop?.x, crop?.y, crop?.w]);
+  return <canvas ref={ref} width={crop ? crop.w : W} height={crop ? crop.h : H} className={crop ? 'group-icon-c' : 'mini-fig'} role="img" aria-label={label} />;
 }

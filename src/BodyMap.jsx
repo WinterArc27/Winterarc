@@ -71,7 +71,7 @@ export function ExerciseByName({ me, workouts, uid, person, weights, name, onClo
   const now = useMemo(() => groupLevels(workouts, uid, bwFn, person?.sex), [workouts, uid, bwFn, person?.sex]);
   const g = GROUPS.find((k) => now[k]?.exs?.[name]);
   if (!bwNow || !g) return fallback;
-  return <ExerciseView me={me} x={now[g].exs[name]} g={g} sex={person?.sex} bwNow={bwNow} workouts={workouts} uid={uid} bwFn={bwFn} onClose={onClose} backTo={backTo} />;
+  return <ExerciseView me={me} x={now[g].exs[name]} g={g} sex={person?.sex} who={person?.name} bwNow={bwNow} workouts={workouts} uid={uid} bwFn={bwFn} onClose={onClose} backTo={backTo} />;
 }
 
 export default function BodyMap({ me, workouts, uid, person, weights, isMe, startCompare = false, reopen = null, onReopened }) {
@@ -421,7 +421,7 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, reopen = nu
           {t('Kolor partii pokazuje jej poziom: najlepszy szacowany max w tej partii względem masy ciała (z uwzględnieniem RIR i płci). Sylwetka i wynik 0–100 to średnia ze wszystkich partii. Progi są orientacyjne.')}
         </Info>
       </div>
-      {exSel && <ExerciseView me={me} x={exSel.x} g={exSel.g} sex={person?.sex} bwNow={bwNow} workouts={workouts} uid={uid} bwFn={bwFn} onClose={() => setExSel(null)} />}
+      {exSel && <ExerciseView me={me} x={exSel.x} g={exSel.g} sex={person?.sex} who={person?.name} bwNow={bwNow} workouts={workouts} uid={uid} bwFn={bwFn} onClose={() => setExSel(null)} />}
       {muscle && (
         <MuscleView
           me={me}
@@ -526,7 +526,7 @@ function MuscleView({ me, g, workouts, uid, person, bwFn, bwNow, now, then, cut,
           <LineChart pts={hist} label={t('Historia wyniku')} />
         </div>
       </div>
-      {ex && <ExerciseView me={me} x={ex} g={g} sex={person?.sex} bwNow={bwNow} workouts={workouts} uid={uid} bwFn={bwFn} onClose={() => setEx(null)} />}
+      {ex && <ExerciseView me={me} x={ex} g={g} sex={person?.sex} who={person?.name} bwNow={bwNow} workouts={workouts} uid={uid} bwFn={bwFn} onClose={() => setEx(null)} />}
     </div>
   );
 }
@@ -562,7 +562,7 @@ function ExRow({ x, g, sex, bwNow, onClick, showGroup = false }) {
 
 // ekran ćwiczenia: wykres najlepszego szac. maksa z każdego treningu (suwak 0–12 mies., 0 = cała historia)
 // i historia serii od najnowszego treningu
-function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, backTo = null }) {
+function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, backTo = null, who = null }) {
   const { t } = useI18n();
   const [months, setMonths] = useState(3);
   const [openW, setOpenW] = useState(null); // trening z historii otwarty jak na Start
@@ -606,7 +606,7 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, back
   const youLvl = Math.min(4, Math.max(0, x.level));
   const youRow = (
     <div className="lvl-th you" style={{ '--lc': LEVELS[youLvl].color }}>
-      <span className="lvl-th-name">{t('Ty')}</span>
+      <span className="lvl-th-name">{uid === me?.id || !who ? t('Ty') : who}</span>
       <span>{fmt(x.ratio / sf, 2)}×</span>
       <span>{fmt(nowMax, 1)} kg</span>
       <span>{on8(nowMax)}</span>

@@ -79,6 +79,7 @@ export const EX_IMG = {
   "Ściąganie drążka wąskim chwytem": "e083.webp",
   "Ściąganie izolateralne wąskim chwytem na maszynie": "e084.webp",
   "Szrugsy Kelso": "e085.webp",
+  "Szrugsy Kelso na T-bar": "e168.webp",
   "Szrugsy na suwnicy Smitha": "e086.webp",
   "Szrugsy z hantlami": "e087.webp",
   "Szrugsy ze sztangą": "e088.webp",

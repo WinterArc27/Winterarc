@@ -8,6 +8,8 @@ const MUSCLES = [...BODY, 'Cardio'];
 import Select from '../Select';
 import { useI18n } from '../i18n';
 import ExThumb from '../ExThumb.jsx';
+import GroupIcon from '../GroupIcon.jsx';
+import MiniFigure from '../MiniFigure.jsx';
 
 // Lista ćwiczeń z filtrem po partii mięśni i sprzęcie.
 // Tryb wyboru (pick): kliknięcie ćwiczenia wywołuje onPick(ćwiczenie).
@@ -55,18 +57,25 @@ export default function Exercises({ me, pick = false, onPick }) {
 
   return (
     <>
-      <input placeholder={t('Szukaj ćwiczenia…')} value={q} onChange={(e) => setQ(e.target.value)} />
-
-      <div className="chips">
-        <button className={`chip ${group === '' ? 'on' : ''}`} onClick={() => setGroup('')}>
-          {t('Wszystkie')}
+      <div className="group-tiles">
+        <button className={`group-tile ${group === '' ? 'on' : ''}`} onClick={() => setGroup('')}>
+          <span className="gt-img gt-all">
+            <MiniFigure side="front" sex={me?.sex} groups={BODY} color={group === '' ? undefined : '#9c9c9c'} />
+            <MiniFigure side="back" sex={me?.sex} groups={BODY} color={group === '' ? undefined : '#9c9c9c'} />
+          </span>
+          <span className="gt-label">{t('Wszystkie')}</span>
         </button>
         {MUSCLES.map((m) => (
-          <button key={m} className={`chip ${group === m ? 'on' : ''}`} onClick={() => setGroup(m)}>
-            {groupName(m)}
+          <button key={m} className={`group-tile ${group === m ? 'on' : ''}`} onClick={() => setGroup(m)}>
+            <span className="gt-img">
+              <GroupIcon group={m} sex={me?.sex} bare color={group === m ? undefined : '#9c9c9c'} />
+            </span>
+            <span className="gt-label">{groupName(m)}</span>
           </button>
         ))}
       </div>
+
+      <input placeholder={t('Szukaj ćwiczenia…')} value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 10 }} />
 
       <div style={{ marginBottom: 12 }}>
         <Select
@@ -82,7 +91,10 @@ export default function Exercises({ me, pick = false, onPick }) {
         if (!rows.length) return null;
         return (
           <section key={m}>
-            <div className="section-title">{groupName(m)}</div>
+            <div className="section-title with-icon">
+              <GroupIcon group={m} sex={me?.sex} size={53} />
+              {groupName(m)}
+            </div>
             {rows.map((ex) => (
               <button
                 key={ex.id}

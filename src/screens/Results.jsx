@@ -13,8 +13,9 @@ import Spark from '../Spark';
 import CardioProgress from '../CardioProgress';
 import ProgressPhotos, { addProgressPhoto } from '../ProgressPhotos';
 import { useI18n } from '../i18n';
-import { LEVELS, groupLevels, progressScore, levelOfScore } from '../levels';
+import { LEVELS, groupLevels, progressScore, rankScore, levelOfScore, RANK_TOP, RANK_MIN } from '../levels';
 import ExThumb from '../ExThumb.jsx';
+import TrainingSplit from '../TrainingSplit.jsx';
 
 export default function Results({ me, onProfileSaved, reopen = null, onReopened }) {
   const { t } = useI18n();
@@ -174,9 +175,9 @@ function Ranking({ sess, workouts, profiles, me }) {
     if (general) {
       // surowa siła: te same normy, ale każdy liczony jak przy masie ciała 80 kg (normy są dla 80 kg)
       const kg = raw ? 80 : bw;
-      const sNow = kg ? progressScore(groupLevels(workouts, p.id, kg, p.sex)) : null;
-      const sOld = kg ? progressScore(groupLevels(workouts, p.id, kg, p.sex, -Infinity, cutoff)) : null;
-      return { p, bw, now: {}, sum: sNow ?? 0, ratio: sNow ?? 0, oldRatio: sOld ?? 0 };
+      const sNow = kg ? rankScore(groupLevels(workouts, p.id, kg, p.sex, -Infinity, Infinity, raw)) : null;
+      const sOld = kg ? rankScore(groupLevels(workouts, p.id, kg, p.sex, -Infinity, cutoff, raw)) : null;
+      return { p, bw, now: {}, sum: sNow ?? 0, ratio: sNow ?? 0, oldRatio: sOld ?? 0, tooLittle: kg && sNow === null };
     }
     const now = bests(p.id, null, p.sex);
     const old = bests(p.id, cutoff, p.sex);
@@ -255,8 +256,8 @@ function Ranking({ sess, workouts, profiles, me }) {
           </Info>
         </>
       ) : raw && general ? (
-        <Info short={t('Surowa siła 0–100: same kg, bez masy ciała')} style={{ marginBottom: 10 }}>
-          {t('Te same normy co w poziomie zaawansowania, ale każdy jest liczony tak, jakby ważył 80 kg. Wygrywa ten, kto podnosi najwięcej, niezależnie od swojej wagi. Wyrównanie płci zostaje. Ikoną obok kategorii wrócisz do siły względem wagi. Strzałka porównuje z wynikiem sprzed 30 dni.')}
+        <Info short={t('Surowa siła 0–100: same kg, pierwszeństwo wolnych ciężarów')} style={{ marginBottom: 10 }}>
+          {t('Te same normy co w poziomie zaawansowania, ale każdy jest liczony tak, jakby ważył 80 kg, i w partii liczą się wolne ciężary (wyciągi i maszyny tylko wtedy, gdy w tej partii nie ma żadnych wolnych ciężarów). Wygrywa ten, kto podnosi najwięcej, niezależnie od swojej wagi. Liczy się 6 najlepszych partii, od 4 partii z wynikiem. Wyrównanie płci zostaje. Ikoną obok kategorii wrócisz do siły względem wagi. Strzałka porównuje z wynikiem sprzed 30 dni.')}
         </Info>
       ) : kgMode ? (
         <Info short={lifts.length === 1 ? t('{lift}: szacowany max w kg', { lift: t(LIFT_SHORT[lifts[0]]) }) : t('Trójbój: suma szacowanych maksów w kg')} style={{ marginBottom: 10 }}>
@@ -264,7 +265,7 @@ function Ranking({ sess, workouts, profiles, me }) {
         </Info>
       ) : general ? (
         <Info short={t('Wynik 0–100 z poziomu zaawansowania')} style={{ marginBottom: 10 }}>
-          {t('Średni wynik 0–100 ze wszystkich partii mięśni: w każdej partii najlepsze ćwiczenie porównane z normami siły (Strength Level) względem masy ciała, z wyrównaniem płci. Ten sam wynik co w Progresie. Strzałka porównuje z wynikiem sprzed 30 dni.')}
+          {t('Średni wynik 0–100 z 6 najlepszych partii mięśni (słabsze partie nie obniżają wyniku): w każdej partii najlepsze ćwiczenie porównane z normami siły (Strength Level) względem masy ciała, z wyrównaniem płci. Ranking od 4 partii z wynikiem. Strzałka porównuje z wynikiem sprzed 30 dni.')}
         </Info>
       ) : lifts.length === 1 ? (
         <Info short={t('{lift} ÷ masa ciała', { lift: t(LIFT_SHORT[lifts[0]]) })} style={{ marginBottom: 10 }}>
@@ -316,6 +317,12 @@ function Ranking({ sess, workouts, profiles, me }) {
         );
       })}
 
+      {general && all.some((r) => r.tooLittle) && (
+        <p className="mute small">
+          {t('Za mało danych (potrzebne wyniki w {n} partiach): {names}.', { n: RANK_MIN, names: all.filter((r) => r.tooLittle).map((r) => r.p.name).join(', ') })}
+        </p>
+      )}
+
       {noWeight.length > 0 && (
         <p className="mute small">
           {t('Bez wagi w profilu (nie ma ich w rankingu): {names}.', { names: noWeight.map((r) => r.p.name).join(', ') })}
@@ -361,6 +368,8 @@ function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReo
       </div>
 
       <BodyMap me={me} workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} reopen={isMe ? reopen : null} onReopened={onReopened} />
+
+      <TrainingSplit workouts={workouts} uid={uid} />
 
       {isMe && (
         <div className="tabs" style={{ marginTop: 4 }}>

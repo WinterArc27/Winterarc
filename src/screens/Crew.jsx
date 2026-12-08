@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
-import { fmt, fmtDateTime, rpeLabel, sexFactor, getLocale } from '../lib';
+import { fmt, fmtDate, fmtDateTime, rpeLabel, sexFactor, getLocale } from '../lib';
 import Chart from '../Chart';
 import Avatar from '../Avatar';
 import Select from '../Select';
-import { canSee, fullView, visibleExercises, visibleVolume, weekStart, addDays, weekTable, weekStreak, monthChallenge, challengeTable, fetchReactions, fetchComments } from '../socialData';
+import { canSee, fullView, visibleExercises, visibleVolume, weekStart, addDays, weekTable, weekStreak, monthChallenge, weekChallenge, challengeTable, fetchReactions, fetchComments } from '../socialData';
 import { Reactions, Comments, ExerciseSets, WorkoutDetail, Calendar, DayList, PersonView, Photo } from '../SocialUI';
 import { useI18n } from '../i18n';
 import ExThumb from '../ExThumb.jsx';
@@ -351,16 +351,26 @@ function Versus({ data, me }) {
 // ---------- wyzwanie miesiąca ----------
 function Challenge({ data, me, onPerson }) {
   const { t } = useI18n();
-  const ch = monthChallenge();
+  const [per, setPer] = useState('week'); // week = krótkie (większa szansa na wygraną), month = długie
+  const ch = per === 'week' ? weekChallenge() : monthChallenge();
   const table = challengeTable(data.workouts, data.profiles, ch);
   const daysLeft = Math.max(0, Math.ceil((ch.end - Date.now()) / 86400000));
   const anyone = table.some((r) => r.score > 0);
 
   return (
     <>
+      <div className="seg" role="tablist" aria-label={t('Okres')}>
+        {[['week', 'Tygodniowe'], ['month', 'Miesięczne']].map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={per === k} className={per === k ? 'on' : ''} onClick={() => setPer(k)}>
+            {t(label)}
+          </button>
+        ))}
+      </div>
       <div className="card hot">
         <div className="mute small" style={{ textTransform: 'capitalize' }}>
-          {ch.start.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })}
+          {per === 'week'
+            ? `${fmtDate(ch.start)} – ${fmtDate(new Date(ch.end.getTime() - 1))}`
+            : ch.start.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })}
         </div>
         <h3>{t(ch.title)}</h3>
         <div className="mute small" style={{ marginTop: 4 }}>
@@ -377,14 +387,14 @@ function Challenge({ data, me, onPerson }) {
             {r.p.id === me.id ? t('Ty') : r.p.name}
           </span>
           <span className="mute small">
-            {fmt(r.score, 0)} {t(ch.unit)}
+            {fmt(r.score, ch.digits ?? 0)} {t(ch.unit)}
           </span>
         </button>
       ))}
-      {['volume', 'reps'].includes(ch.metric) && data.profiles.some((p) => p.sex === 'k') && (
+      {['volume', 'reps', 'e1rmGain', 'maxBench'].includes(ch.metric) && data.profiles.some((p) => p.sex === 'k') && (
         <p className="mute small">{t('Wyniki kobiet liczone z mnożnikiem płci zależnym od partii mięśni.')}</p>
       )}
-      <p className="mute small">{t('Wyzwanie zmienia się automatycznie z początkiem każdego miesiąca.')}</p>
+      <p className="mute small">{per === 'week' ? t('Wyzwanie tygodnia zmienia się automatycznie w każdy poniedziałek.') : t('Wyzwanie zmienia się automatycznie z początkiem każdego miesiąca.')}</p>
     </>
   );
 }

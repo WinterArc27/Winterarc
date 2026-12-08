@@ -3822,9 +3822,49 @@ body {
 .prog-row .ex-thumb, .mv-ex .ex-thumb, .sum-row .ex-thumb { margin-right: 2px; }
 .sum-row > .ex-thumb { order: -1; }
 
+.tsplit { padding: 14px 16px; }
+.ts-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+.ts-name { width: 96px; flex: none; font-weight: 600; font-size: 14px; }
+.ts-track { position: relative; flex: 1; height: 8px; border-radius: 4px; background: var(--line); }
+.ts-band { position: absolute; top: 0; height: 100%; border-radius: 4px; background: var(--lime); opacity: .38; }
+.ts-dot { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 2px var(--card); }
+.ts-pct { width: 42px; flex: none; text-align: right; color: var(--accent-text); font-family: 'Barlow Condensed', sans-serif; font-size: 18px; }
+.ts-legend { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted, #888); }
+.ts-key { position: static; width: 28px; height: 8px; display: inline-block; }
 /* historia ćwiczenia: cztery równe kolumny, wszystko wyśrodkowane (równe odstępy) */
 .ex-hist-head > span,
 .ex-hist-row > span {
   text-align: center;
   justify-self: center;
 }
+
+.group-icon { flex: none; display: inline-flex; border-radius: 10px; overflow: hidden; background: var(--card); border: 1px solid var(--line); }
+.group-icon-c { width: 100%; height: 100%; display: block; }
+.section-title.with-icon { display: flex; align-items: center; gap: 12px; font-size: 29px; }
+.chip .group-icon { width: 22px; height: 22px; margin-right: 6px; vertical-align: middle; border-radius: 6px; }
+
+/* wybór partii: duże kafelki z grafiką */
+.group-tiles { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 10px; margin: 0 -2px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.group-tiles::-webkit-scrollbar { display: none; }
+.group-tile { flex: none; position: relative; width: 100px; height: 114px; padding: 0; overflow: hidden; border-radius: 20px; border: 2px solid transparent; background: var(--card); color: var(--text); cursor: pointer; }
+.group-tile .gt-img { position: absolute; inset: 0 0 auto 0; display: block; }
+.group-tile .gt-img::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: linear-gradient(to bottom, transparent, var(--card)); }
+.group-tile .group-icon.bare { border: 0; border-radius: 0; background: transparent; display: block; }
+.group-tile .gt-all { display: flex; justify-content: center; gap: 4px; padding-top: 6px; }
+.group-tile .gt-all .mini-fig { width: 43px; height: auto; }
+.group-tile .gt-label { position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; font-weight: 700; font-size: 14px; z-index: 1; }
+.group-tile.on { border-color: var(--lime); background: linear-gradient(to bottom, var(--card), color-mix(in srgb, var(--lime) 22%, var(--card))); }
+.group-tile.on .gt-img::after { background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--lime) 22%, var(--card))); }
+.group-tile.on .gt-label { color: var(--accent-text); }
+
+/* okno z podium po zakończeniu wyzwania */
+.podium-dialog { max-width: 380px; }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 18px 0 10px; }
+.pod { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pod-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.pod-score { font-size: 12px; color: var(--accent-text); font-weight: 700; text-align: center; }
+.pod-bar { width: 100%; display: flex; align-items: flex-start; justify-content: center; padding-top: 6px; border-radius: 12px 12px 0 0; font-family: var(--display); font-weight: 800; font-size: 24px; background: var(--fill); border: 1px solid var(--line); border-bottom: 0; }
+.pod-1 .pod-bar { height: 86px; background: linear-gradient(to bottom, color-mix(in srgb, var(--gold, #d6b66f) 55%, transparent), var(--fill)); }
+.pod-2 .pod-bar { height: 62px; background: linear-gradient(to bottom, rgba(200, 200, 210, 0.4), var(--fill)); }
+.pod-3 .pod-bar { height: 44px; background: linear-gradient(to bottom, rgba(196, 128, 72, 0.45), var(--fill)); }
+.pod-empty { visibility: hidden; }

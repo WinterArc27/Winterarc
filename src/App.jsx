@@ -13,6 +13,7 @@ import Summary from './screens/Summary';
 import { applyTheme } from './theme';
 import { ConfirmHost, confirmDialog } from './Confirm';
 import Avatar from './Avatar';
+import ChallengePodium from './ChallengePodium';
 import { weekStreak } from './socialData';
 import { useI18n, readLang } from './i18n';
 
@@ -301,6 +302,7 @@ export default function App() {
       </WorkoutActionsContext.Provider>
 
       <ConfirmHost />
+      {session?.user?.id && <ChallengePodium uid={session.user.id} enabled={profile ? profile.challenge_podium !== false : false} />}
       <nav className="nav">
         <button className={tab === 'start' ? 'on' : ''} onClick={() => setTab('start')}>
           <Icon name="start" />

@@ -57,8 +57,6 @@ export default function Exercises({ me, pick = false, onPick }) {
 
   return (
     <>
-      <input placeholder={t('Szukaj ćwiczenia…')} value={q} onChange={(e) => setQ(e.target.value)} />
-
       <div className="group-tiles">
         <button className={`group-tile ${group === '' ? 'on' : ''}`} onClick={() => setGroup('')}>
           <span className="gt-img gt-all">
@@ -77,6 +75,8 @@ export default function Exercises({ me, pick = false, onPick }) {
         ))}
       </div>
 
+      <input placeholder={t('Szukaj ćwiczenia…')} value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 10 }} />
+
       <div style={{ marginBottom: 12 }}>
         <Select
           value={equip}
@@ -92,7 +92,7 @@ export default function Exercises({ me, pick = false, onPick }) {
         return (
           <section key={m}>
             <div className="section-title with-icon">
-              <GroupIcon group={m} sex={me?.sex} size={44} />
+              <GroupIcon group={m} sex={me?.sex} size={53} />
               {groupName(m)}
             </div>
             {rows.map((ex) => (

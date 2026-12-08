@@ -3840,7 +3840,7 @@ body {
 
 .group-icon { flex: none; display: inline-flex; border-radius: 10px; overflow: hidden; background: var(--card); border: 1px solid var(--line); }
 .group-icon-c { width: 100%; height: 100%; display: block; }
-.section-title.with-icon { display: flex; align-items: center; gap: 10px; }
+.section-title.with-icon { display: flex; align-items: center; gap: 12px; font-size: 29px; }
 .chip .group-icon { width: 22px; height: 22px; margin-right: 6px; vertical-align: middle; border-radius: 6px; }
 
 /* wybór partii: duże kafelki z grafiką */

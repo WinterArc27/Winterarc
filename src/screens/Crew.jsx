@@ -377,11 +377,11 @@ function Challenge({ data, me, onPerson }) {
             {r.p.id === me.id ? t('Ty') : r.p.name}
           </span>
           <span className="mute small">
-            {fmt(r.score, 0)} {t(ch.unit)}
+            {fmt(r.score, ch.digits ?? 0)} {t(ch.unit)}
           </span>
         </button>
       ))}
-      {['volume', 'reps'].includes(ch.metric) && data.profiles.some((p) => p.sex === 'k') && (
+      {['volume', 'reps', 'e1rmGain'].includes(ch.metric) && data.profiles.some((p) => p.sex === 'k') && (
         <p className="mute small">{t('Wyniki kobiet liczone z mnożnikiem płci zależnym od partii mięśni.')}</p>
       )}
       <p className="mute small">{t('Wyzwanie zmienia się automatycznie z początkiem każdego miesiąca.')}</p>

@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
-import { sexFactor , setKg, volKg } from './lib';
+import { sexFactor , setKg, volKg, e1rm, setLoad, MAIN_LIFTS } from './lib';
+import { groupLevels, progressScore } from './levels';
 
 // ---------- widoczność treningów ----------
 // Liczby (rankingi, kalendarz, wyzwania) liczą wszystkie treningi.
@@ -85,6 +86,8 @@ export function weekStreak(workouts, userId, now = new Date()) {
 }
 
 // ---------- wyzwanie miesiąca (wybierane automatycznie, co miesiąc kolejne) ----------
+const LEGS = ['Czworogłowe', 'Dwugłowe uda', 'Pośladki', 'Łydki'];
+const ARMS = ['Biceps', 'Triceps', 'Przedramiona'];
 const CHALLENGES = [
   { title: 'Najwięcej serii przysiadów', unit: 'serii', match: (n) => n === 'Przysiad ze sztangą', metric: 'sets' },
   { title: 'Największa objętość wyciskania leżąc', unit: 'kg', match: (n) => n === 'Wyciskanie sztangi leżąc', metric: 'volume' },
@@ -92,6 +95,22 @@ const CHALLENGES = [
   { title: 'Najwięcej powtórzeń podciągania', unit: 'powt.', match: (n) => n.startsWith('Podciąganie'), metric: 'reps' },
   { title: 'Największa objętość martwego ciągu', unit: 'kg', match: (n) => n === 'Martwy ciąg', metric: 'volume' },
   { title: 'Najwięcej serii w miesiącu', unit: 'serii', match: () => true, metric: 'sets' },
+  // dalej: nowe wyzwania (kolejne miesiące, bez powtórek)
+  { title: 'Najwięcej dni z treningiem', unit: 'dni', metric: 'days' },
+  { title: 'Największa objętość klatki', unit: 'kg', match: (n, g) => g === 'Klatka', metric: 'volume' },
+  { title: 'Największy przyrost szacowanego maksa w trójboju', unit: 'kg', metric: 'e1rmGain', digits: 1 },
+  { title: 'Najwięcej minut cardio', unit: 'min', metric: 'cardioMin' },
+  { title: 'Największa objętość pleców', unit: 'kg', match: (n, g) => g === 'Plecy', metric: 'volume' },
+  { title: 'Najwięcej nowych rekordów życiowych', unit: 'rekordów', metric: 'prs' },
+  { title: 'Najwięcej serii nóg', unit: 'serii', match: (n, g) => LEGS.includes(g), metric: 'sets' },
+  { title: 'Najwięcej powtórzeń pompek i dipów', unit: 'powt.', match: (n) => n.startsWith('Pompki') || n.startsWith('Dipy'), metric: 'reps' },
+  { title: 'Największa objętość barków', unit: 'kg', match: (n, g) => g === 'Barki', metric: 'volume' },
+  { title: 'Najwięcej partii zaliczonych co najmniej 2 razy', unit: 'partii', metric: 'groups2' },
+  { title: 'Najwięcej serii blisko upadku (RIR 0–1)', unit: 'serii', match: () => true, setOk: (s) => s.rpe !== null && s.rpe !== undefined && Number(s.rpe) >= 9, metric: 'sets' },
+  { title: 'Największy wzrost wyniku 0–100', unit: 'pkt', metric: 'scoreGain' },
+  { title: 'Największa objętość nóg', unit: 'kg', match: (n, g) => LEGS.includes(g), metric: 'volume' },
+  { title: 'Najwięcej różnych ćwiczeń', unit: 'ćwiczeń', metric: 'distinct' },
+  { title: 'Największa objętość rąk', unit: 'kg', match: (n, g) => ARMS.includes(g), metric: 'volume' },
 ];
 
 export function monthChallenge(now = new Date()) {
@@ -101,8 +120,71 @@ export function monthChallenge(now = new Date()) {
   return { ...c, start, end };
 }
 
+// wyzwania liczone inaczej niż „suma serii/objętości”: potrzebują historii albo grupowania
+function specialScore(workouts, p, ch) {
+  const mine = workouts.filter((w) => w.user_id === p.id); // od najstarszego
+  const inMonth = (w) => {
+    const t = new Date(w.started_at);
+    return t >= ch.start && t < ch.end;
+  };
+  const best = (w, we) => Math.max(0, ...(we.sets || []).filter((x) => !x.is_warmup).map((x) => e1rm(setLoad(x, we.exercises, w._bw), x.reps, x.rpe)));
+  if (ch.metric === 'days') return new Set(mine.filter(inMonth).map((w) => dayKey(w.started_at))).size;
+  if (ch.metric === 'cardioMin')
+    return mine.filter(inMonth).reduce((a, w) => a + workingSets(w).reduce((b, x) => b + (Number(x.duration_sec) || 0) / 60, 0), 0);
+  if (ch.metric === 'distinct') return new Set(mine.filter(inMonth).flatMap((w) => workingSets(w).filter((x) => x.ex && (x.reps || x.duration_sec)).map((x) => x.ex))).size;
+  if (ch.metric === 'groups2') {
+    const days = {};
+    for (const w of mine.filter(inMonth))
+      for (const x of workingSets(w)) if (x.group && x.group !== 'Cardio') (days[x.group] ||= new Set()).add(dayKey(w.started_at));
+    return Object.values(days).filter((d) => d.size >= 2).length;
+  }
+  if (ch.metric === 'prs' || ch.metric === 'e1rmGain') {
+    const prev = {};
+    const mon = {};
+    let prs = 0;
+    for (const w of mine) {
+      for (const we of w.workout_exercises || []) {
+        const name = we.exercises?.name;
+        if (!name) continue;
+        const b = best(w, we);
+        if (!b) continue;
+        if (inMonth(w)) {
+          if (prev[name] > 0 && b > prev[name]) prs += 1;
+          mon[name] = Math.max(mon[name] || 0, b);
+        }
+        if (new Date(w.started_at) < ch.end) prev[name] = Math.max(prev[name] || 0, b);
+      }
+    }
+    if (ch.metric === 'prs') return prs;
+    // przyrost: najlepszy w miesiącu minus najlepszy sprzed miesiąca (tylko gdy był wcześniej wynik)
+    let gain = 0;
+    for (const lift of MAIN_LIFTS) {
+      let before = 0;
+      for (const w of mine) {
+        if (new Date(w.started_at) >= ch.start) break;
+        for (const we of w.workout_exercises || []) if (we.exercises?.name === lift) before = Math.max(before, best(w, we));
+      }
+      if (before > 0 && mon[lift] > before) gain += (mon[lift] - before) * sexFactor(p.sex, lift);
+    }
+    return gain;
+  }
+  if (ch.metric === 'scoreGain') {
+    const bw = Number(p.body_weight_kg) || 0;
+    if (!bw) return 0;
+    const a = progressScore(groupLevels(workouts, p.id, bw, p.sex, -Infinity, ch.start.getTime()));
+    const b = progressScore(groupLevels(workouts, p.id, bw, p.sex, -Infinity, ch.end.getTime()));
+    return a === null || b === null ? 0 : Math.max(0, b - a);
+  }
+  return 0;
+}
+const SPECIAL = ['days', 'cardioMin', 'distinct', 'groups2', 'prs', 'e1rmGain', 'scoreGain'];
+
 export function challengeTable(workouts, profiles, ch) {
   const rows = Object.fromEntries(profiles.map((p) => [p.id, { p, score: 0 }]));
+  if (SPECIAL.includes(ch.metric)) {
+    for (const r of Object.values(rows)) r.score = specialScore(workouts, r.p, ch);
+    return Object.values(rows).sort((a, b) => b.score - a.score);
+  }
   // serie i treningi liczymy wprost; objętość i powtórzenia z wyrównaniem płci
   for (const w of workouts) {
     const t = new Date(w.started_at);
@@ -112,7 +194,7 @@ export function challengeTable(workouts, profiles, ch) {
       continue;
     }
     for (const s of workingSets(w)) {
-      if (!ch.match(s.ex)) continue;
+      if (!ch.match(s.ex, s.group) || (ch.setOk && !ch.setOk(s))) continue;
       if (ch.metric === 'sets') rows[w.user_id].score += 1;
       else if (ch.metric === 'reps') rows[w.user_id].score += s.reps * sexFactor(rows[w.user_id].p.sex, s.ex, s.group);
       else rows[w.user_id].score += s.vkg * s.reps * sexFactor(rows[w.user_id].p.sex, s.ex, s.group);

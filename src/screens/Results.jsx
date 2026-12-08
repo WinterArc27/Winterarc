@@ -15,6 +15,7 @@ import ProgressPhotos, { addProgressPhoto } from '../ProgressPhotos';
 import { useI18n } from '../i18n';
 import { LEVELS, groupLevels, progressScore, levelOfScore } from '../levels';
 import ExThumb from '../ExThumb.jsx';
+import TrainingSplit from '../TrainingSplit.jsx';
 
 export default function Results({ me, onProfileSaved }) {
   const { t } = useI18n();
@@ -361,6 +362,8 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
       </div>
 
       <BodyMap me={me} workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} />
+
+      <TrainingSplit workouts={workouts} uid={uid} />
 
       {isMe && (
         <div className="tabs" style={{ marginTop: 4 }}>

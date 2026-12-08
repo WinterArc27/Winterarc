@@ -99,6 +99,9 @@ export const EN2 = {
 
   // lista progresu ćwiczeń
   'Progres ćwiczeń · 3 mies.': 'Exercise progress · 3 mo.',
+  'Podział treningu': 'Training split',
+  'Twój zwykły udział': 'Your usual share',
+  'Udział serii roboczych z ostatnich 4 tygodni.': 'Share of working sets over the last 4 weeks.',
   'Zmiana maksa w 3 mies.': '1RM change in 3 mo.',
   'Zmiana szacowanego maksa od pierwszego do ostatniego treningu z ostatnich 3 miesięcy. Kliknij ćwiczenie, żeby zobaczyć wykres.':
     'Change in estimated 1RM from the first to the last workout of the last 3 months. Tap an exercise to see its chart.',

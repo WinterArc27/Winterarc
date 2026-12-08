@@ -181,8 +181,13 @@ function Ranking({ sess, workouts, profiles, me }) {
     }
     const now = bests(p.id, null, p.sex);
     const old = bests(p.id, cutoff, p.sex);
-    if (raw) return { p, now, bw, sum: sumOf(now), ratio: sumOf(now), oldRatio: sumOf(old) };
-    return { p, now, bw, sum: sumOf(now), ratio: bw ? sumOf(now) / bw : 0, oldRatio: bw ? sumOf(old) / bw : 0 };
+    // trójbój: brakujący bój to brak danych, nie zero (wynik tylko z kompletem trzech)
+    const missing = lifts.length > 1 ? lifts.filter((l) => !(now[l] > 0)) : [];
+    const oldFull = lifts.every((l) => old[l] > 0);
+    if (missing.length && missing.length < lifts.length) return { p, now, bw, sum: 0, ratio: 0, oldRatio: 0, missing };
+    if (missing.length) return { p, now, bw, sum: 0, ratio: 0, oldRatio: 0 };
+    if (raw) return { p, now, bw, sum: sumOf(now), ratio: sumOf(now), oldRatio: oldFull ? sumOf(old) : 0 };
+    return { p, now, bw, sum: sumOf(now), ratio: bw ? sumOf(now) / bw : 0, oldRatio: bw && oldFull ? sumOf(old) / bw : 0 };
   });
 
   const rows = all.filter((r) => r.ratio > 0).sort((a, b) => b.ratio - a.ratio);
@@ -316,6 +321,14 @@ function Ranking({ sess, workouts, profiles, me }) {
           </div>
         );
       })}
+
+      {all.some((r) => r.missing) && (
+        <p className="mute small">
+          {t('Niepełny trójbój (brak danych z któregoś boju): {names}.', {
+            names: all.filter((r) => r.missing).map((r) => `${r.p.name} (${t('brak')}: ${r.missing.map((l) => t(LIFT_SHORT[l])).join(', ')})`).join('; '),
+          })}
+        </p>
+      )}
 
       {general && all.some((r) => r.tooLittle) && (
         <p className="mute small">

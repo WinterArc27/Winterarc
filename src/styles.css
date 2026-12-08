@@ -3856,3 +3856,15 @@ body {
 .group-tile.on { border-color: var(--lime); background: linear-gradient(to bottom, var(--card), color-mix(in srgb, var(--lime) 22%, var(--card))); }
 .group-tile.on .gt-img::after { background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--lime) 22%, var(--card))); }
 .group-tile.on .gt-label { color: var(--accent-text); }
+
+/* okno z podium po zakończeniu wyzwania */
+.podium-dialog { max-width: 380px; }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 18px 0 10px; }
+.pod { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pod-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.pod-score { font-size: 12px; color: var(--accent-text); font-weight: 700; text-align: center; }
+.pod-bar { width: 100%; display: flex; align-items: flex-start; justify-content: center; padding-top: 6px; border-radius: 12px 12px 0 0; font-family: var(--display); font-weight: 800; font-size: 24px; background: var(--fill); border: 1px solid var(--line); border-bottom: 0; }
+.pod-1 .pod-bar { height: 86px; background: linear-gradient(to bottom, color-mix(in srgb, var(--gold, #d6b66f) 55%, transparent), var(--fill)); }
+.pod-2 .pod-bar { height: 62px; background: linear-gradient(to bottom, rgba(200, 200, 210, 0.4), var(--fill)); }
+.pod-3 .pod-bar { height: 44px; background: linear-gradient(to bottom, rgba(196, 128, 72, 0.45), var(--fill)); }
+.pod-empty { visibility: hidden; }

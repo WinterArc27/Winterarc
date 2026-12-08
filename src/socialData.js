@@ -113,11 +113,40 @@ const CHALLENGES = [
   { title: 'Największa objętość rąk', unit: 'kg', match: (n, g) => ARMS.includes(g), metric: 'volume' },
 ];
 
+// wyzwania tygodnia (pon.–niedz.): krótsze, więc większa szansa na wygraną; kolejne tygodnie po kolei
+const WEEKLY = [
+  { title: 'Najwięcej serii klatki', unit: 'serii', match: (n, g) => g === 'Klatka', metric: 'sets' },
+  { title: 'Najwięcej powtórzeń podciągania', unit: 'powt.', match: (n) => n.startsWith('Podciąganie'), metric: 'reps' },
+  { title: 'Najwięcej serii nóg', unit: 'serii', match: (n, g) => LEGS.includes(g), metric: 'sets' },
+  { title: 'Najwięcej dni z treningiem', unit: 'dni', metric: 'days' },
+  { title: 'Najwięcej serii pleców', unit: 'serii', match: (n, g) => g === 'Plecy', metric: 'sets' },
+  { title: 'Najwięcej serii blisko upadku (RIR 0–1)', unit: 'serii', match: () => true, setOk: (s) => s.rpe !== null && s.rpe !== undefined && Number(s.rpe) >= 9, metric: 'sets' },
+  { title: 'Najwięcej serii barków', unit: 'serii', match: (n, g) => g === 'Barki', metric: 'sets' },
+  { title: 'Najwięcej nowych rekordów życiowych', unit: 'rekordów', metric: 'prs' },
+  { title: 'Najwięcej serii rąk', unit: 'serii', match: (n, g) => ARMS.includes(g), metric: 'sets' },
+  { title: 'Najwięcej powtórzeń pompek i dipów', unit: 'powt.', match: (n) => n.startsWith('Pompki') || n.startsWith('Dipy'), metric: 'reps' },
+  { title: 'Najwięcej różnych ćwiczeń', unit: 'ćwiczeń', metric: 'distinct' },
+  { title: 'Najwięcej serii przysiadów', unit: 'serii', match: (n) => n === 'Przysiad ze sztangą', metric: 'sets' },
+  { title: 'Najwięcej różnych partii mięśni', unit: 'partii', metric: 'groupsAny' },
+  { title: 'Najcięższa pojedyncza seria wyciskania leżąc', unit: 'kg', metric: 'maxBench', digits: 1 },
+  { title: 'Najwięcej serii brzucha', unit: 'serii', match: (n, g) => g === 'Brzuch', metric: 'sets' },
+  { title: 'Najwięcej serii martwego ciągu', unit: 'serii', match: (n) => n === 'Martwy ciąg', metric: 'sets' },
+  { title: 'Weekend wojownika: najwięcej serii w sobotę i niedzielę', unit: 'serii', metric: 'weekend' },
+  { title: 'Największy przyrost szacowanego maksa w trójboju', unit: 'kg', metric: 'e1rmGain', digits: 1 },
+  { title: 'Najwięcej treningów zaczętych przed południem', unit: 'treningów', metric: 'morning' },
+];
+
+export function weekChallenge(now = new Date()) {
+  const start = weekStart(now);
+  const wk = Math.floor(Date.UTC(start.getFullYear(), start.getMonth(), start.getDate()) / (7 * 86400000));
+  return { ...WEEKLY[wk % WEEKLY.length], start, end: addDays(start, 7), kind: 'week' };
+}
+
 export function monthChallenge(now = new Date()) {
   const c = CHALLENGES[(now.getFullYear() * 12 + now.getMonth()) % CHALLENGES.length];
   const start = new Date(now.getFullYear(), now.getMonth(), 1);
   const end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  return { ...c, start, end };
+  return { ...c, start, end, kind: 'month' };
 }
 
 // wyzwania liczone inaczej niż „suma serii/objętości”: potrzebują historii albo grupowania
@@ -132,6 +161,19 @@ function specialScore(workouts, p, ch) {
   if (ch.metric === 'cardioMin')
     return mine.filter(inMonth).reduce((a, w) => a + workingSets(w).reduce((b, x) => b + (Number(x.duration_sec) || 0) / 60, 0), 0);
   if (ch.metric === 'distinct') return new Set(mine.filter(inMonth).flatMap((w) => workingSets(w).filter((x) => x.ex && (x.reps || x.duration_sec)).map((x) => x.ex))).size;
+  if (ch.metric === 'groupsAny')
+    return new Set(mine.filter(inMonth).flatMap((w) => workingSets(w).filter((x) => x.group && x.group !== 'Cardio' && (x.reps || x.duration_sec)).map((x) => x.group))).size;
+  if (ch.metric === 'morning') return mine.filter((w) => inMonth(w) && new Date(w.started_at).getHours() < 12).length;
+  if (ch.metric === 'weekend')
+    return mine.filter(inMonth).reduce((a, w) => {
+      const d = new Date(w.started_at).getDay();
+      return d === 0 || d === 6 ? a + workingSets(w).filter((x) => x.reps || x.duration_sec).length : a;
+    }, 0);
+  if (ch.metric === 'maxBench') {
+    let m = 0;
+    for (const w of mine.filter(inMonth)) for (const we of w.workout_exercises || []) if (we.exercises?.name === 'Wyciskanie sztangi leżąc') m = Math.max(m, best(w, we));
+    return m * sexFactor(p.sex, 'Wyciskanie sztangi leżąc');
+  }
   if (ch.metric === 'groups2') {
     const days = {};
     for (const w of mine.filter(inMonth))
@@ -177,7 +219,14 @@ function specialScore(workouts, p, ch) {
   }
   return 0;
 }
-const SPECIAL = ['days', 'cardioMin', 'distinct', 'groups2', 'prs', 'e1rmGain', 'scoreGain'];
+const SPECIAL = ['days', 'cardioMin', 'distinct', 'groups2', 'groupsAny', 'morning', 'weekend', 'maxBench', 'prs', 'e1rmGain', 'scoreGain'];
+
+// ostatnie zakończone wyzwania (poprzedni tydzień i poprzedni miesiąc) do okna z podium
+export function finishedChallenges(now = new Date()) {
+  const wk = weekChallenge(addDays(weekStart(now), -7));
+  const mo = monthChallenge(new Date(now.getFullYear(), now.getMonth() - 1, 15));
+  return [wk, mo].map((ch) => ({ ch, key: `${ch.kind}:${dayKey(ch.start)}` }));
+}
 
 export function challengeTable(workouts, profiles, ch) {
   const rows = Object.fromEntries(profiles.map((p) => [p.id, { p, score: 0 }]));

@@ -8,6 +8,7 @@ const MUSCLES = [...BODY, 'Cardio'];
 import Select from '../Select';
 import { useI18n } from '../i18n';
 import ExThumb from '../ExThumb.jsx';
+import GroupIcon from '../GroupIcon.jsx';
 
 // Lista ćwiczeń z filtrem po partii mięśni i sprzęcie.
 // Tryb wyboru (pick): kliknięcie ćwiczenia wywołuje onPick(ćwiczenie).
@@ -63,6 +64,7 @@ export default function Exercises({ me, pick = false, onPick }) {
         </button>
         {MUSCLES.map((m) => (
           <button key={m} className={`chip ${group === m ? 'on' : ''}`} onClick={() => setGroup(m)}>
+            <GroupIcon group={m} sex={me?.sex} size={22} />
             {groupName(m)}
           </button>
         ))}
@@ -82,7 +84,10 @@ export default function Exercises({ me, pick = false, onPick }) {
         if (!rows.length) return null;
         return (
           <section key={m}>
-            <div className="section-title">{groupName(m)}</div>
+            <div className="section-title with-icon">
+              <GroupIcon group={m} sex={me?.sex} size={44} />
+              {groupName(m)}
+            </div>
             {rows.map((ex) => (
               <button
                 key={ex.id}

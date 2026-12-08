@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
 import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel, sexFactor, e1rm, parseNum , setLoad, getLocale } from '../lib';
 import { supabase } from '../supabase';
-import BodyMap, { RANGES, sinceMonths, weightAt } from '../BodyMap';
+import BodyMap, { RANGES, sinceMonths, weightAt, ExerciseByName } from '../BodyMap';
 import Avatar from '../Avatar';
 import Select from '../Select';
 import { confirmDialog } from '../Confirm';
@@ -17,7 +17,7 @@ import { LEVELS, groupLevels, progressScore, levelOfScore } from '../levels';
 import ExThumb from '../ExThumb.jsx';
 import TrainingSplit from '../TrainingSplit.jsx';
 
-export default function Results({ me, onProfileSaved }) {
+export default function Results({ me, onProfileSaved, reopen = null, onReopened }) {
   const { t } = useI18n();
   const [data, setData] = useState(null);
   const [view, setView] = useState('progres');
@@ -49,7 +49,7 @@ export default function Results({ me, onProfileSaved }) {
 
       {view === 'rekordy' && <Records sess={sess} names={names} me={me} />}
       {view === 'ranking' && <Ranking sess={sess} workouts={data.workouts} profiles={data.profiles} me={me} />}
-      {view === 'progres' && <Progress workouts={data.workouts} profiles={data.profiles} me={me} onProfileSaved={onProfileSaved} />}
+      {view === 'progres' && <Progress workouts={data.workouts} profiles={data.profiles} me={me} onProfileSaved={onProfileSaved} reopen={reopen} onReopened={onReopened} />}
     </>
   );
 }
@@ -175,8 +175,8 @@ function Ranking({ sess, workouts, profiles, me }) {
     if (general) {
       // surowa siła: te same normy, ale każdy liczony jak przy masie ciała 80 kg (normy są dla 80 kg)
       const kg = raw ? 80 : bw;
-      const sNow = kg ? progressScore(groupLevels(workouts, p.id, kg, p.sex)) : null;
-      const sOld = kg ? progressScore(groupLevels(workouts, p.id, kg, p.sex, -Infinity, cutoff)) : null;
+      const sNow = kg ? progressScore(groupLevels(workouts, p.id, kg, p.sex, -Infinity, Infinity, raw)) : null;
+      const sOld = kg ? progressScore(groupLevels(workouts, p.id, kg, p.sex, -Infinity, cutoff, raw)) : null;
       return { p, bw, now: {}, sum: sNow ?? 0, ratio: sNow ?? 0, oldRatio: sOld ?? 0 };
     }
     const now = bests(p.id, null, p.sex);
@@ -256,8 +256,8 @@ function Ranking({ sess, workouts, profiles, me }) {
           </Info>
         </>
       ) : raw && general ? (
-        <Info short={t('Surowa siła 0–100: same kg, bez masy ciała')} style={{ marginBottom: 10 }}>
-          {t('Te same normy co w poziomie zaawansowania, ale każdy jest liczony tak, jakby ważył 80 kg. Wygrywa ten, kto podnosi najwięcej, niezależnie od swojej wagi. Wyrównanie płci zostaje. Ikoną obok kategorii wrócisz do siły względem wagi. Strzałka porównuje z wynikiem sprzed 30 dni.')}
+        <Info short={t('Surowa siła 0–100: same kg, pierwszeństwo wolnych ciężarów')} style={{ marginBottom: 10 }}>
+          {t('Te same normy co w poziomie zaawansowania, ale każdy jest liczony tak, jakby ważył 80 kg, i w partii liczą się wolne ciężary (wyciągi i maszyny tylko wtedy, gdy w tej partii nie ma żadnych wolnych ciężarów). Wygrywa ten, kto podnosi najwięcej, niezależnie od swojej wagi. Wyrównanie płci zostaje. Ikoną obok kategorii wrócisz do siły względem wagi. Strzałka porównuje z wynikiem sprzed 30 dni.')}
         </Info>
       ) : kgMode ? (
         <Info short={lifts.length === 1 ? t('{lift}: szacowany max w kg', { lift: t(LIFT_SHORT[lifts[0]]) }) : t('Trójbój: suma szacowanych maksów w kg')} style={{ marginBottom: 10 }}>
@@ -327,7 +327,7 @@ function Ranking({ sess, workouts, profiles, me }) {
 }
 
 // ---------- Progres: ludzik z poziomami, ćwiczenia i masa ciała ----------
-function Progress({ workouts, profiles, me, onProfileSaved }) {
+function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReopened }) {
   const { t } = useI18n();
   const [uid, setUid] = useState(me.id);
   const [tab, setTab] = useState('cwiczenia');
@@ -361,7 +361,7 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
         />
       </div>
 
-      <BodyMap me={me} workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} />
+      <BodyMap me={me} workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} reopen={isMe ? reopen : null} onReopened={onReopened} />
 
       <TrainingSplit workouts={workouts} uid={uid} />
 
@@ -382,7 +382,7 @@ function Progress({ workouts, profiles, me, onProfileSaved }) {
         <WeightLog me={me} person={person} workouts={workouts} weights={weights} reload={loadWeights} onProfileSaved={onProfileSaved} />
       ) : (
         <>
-          <ExerciseProgress key={uid} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} />
+          <ExerciseProgress key={uid} workouts={workouts} uid={uid} me={me} person={person} weights={isMe ? weights : []} reopen={isMe && reopen?.src === 'list' ? reopen : null} onReopened={onReopened} />
         </>
       )}
     </>
@@ -423,9 +423,12 @@ function plateauOf(rs) {
 }
 
 // Lista ćwiczeń z ostatnich 3 miesięcy, od największego progresu do regresu.
-function ExerciseProgress({ workouts, uid, me, person, weights }) {
+function ExerciseProgress({ workouts, uid, me, person, weights, reopen = null, onReopened }) {
   const { t, lang, exName, ago } = useI18n();
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(() => reopen?.name || null); // reopen = powrót z edycji treningu
+  useEffect(() => {
+    if (reopen) onReopened?.();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [more, setMore] = useState(false); // pokazane wszystkie ćwiczenia, a nie tylko 3 pierwsze
   const [sort, setSort] = useState('progres');
   const [day, setDay] = useState(null); // dzień kliknięty w kalendarzu
@@ -473,7 +476,20 @@ function ExerciseProgress({ workouts, uid, me, person, weights }) {
   }, [list, sort, lang]);
 
   if (open) {
-    return <ExerciseDetail name={open} rowsAll={rowsAll} me={me} person={person} weights={weights} onBack={() => setOpen(null)} />;
+    // ten sam ekran ćwiczenia co z partii (progi, historia, edycja treningu); bez wyniku 0–100 dawny wykres
+    return (
+      <ExerciseByName
+        me={me}
+        workouts={workouts}
+        uid={uid}
+        person={person}
+        weights={weights}
+        name={open}
+        onClose={() => setOpen(null)}
+        backTo={{ src: 'list', name: open }}
+        fallback={<ExerciseDetail name={open} rowsAll={rowsAll} me={me} person={person} weights={weights} onBack={() => setOpen(null)} />}
+      />
+    );
   }
 
   return (

@@ -3831,3 +3831,9 @@ body {
 .ts-pct { width: 42px; flex: none; text-align: right; color: var(--accent-text); font-family: 'Barlow Condensed', sans-serif; font-size: 18px; }
 .ts-legend { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted, #888); }
 .ts-key { position: static; width: 28px; height: 8px; display: inline-block; }
+/* historia ćwiczenia: cztery równe kolumny, wszystko wyśrodkowane (równe odstępy) */
+.ex-hist-head > span,
+.ex-hist-row > span {
+  text-align: center;
+  justify-self: center;
+}

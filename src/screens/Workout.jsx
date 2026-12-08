@@ -78,16 +78,16 @@ const CheckIcon = () => (
 // Wszystkie serie na nim z RPE 8 lub mniej → „Spróbuj” ciężar + skok; inaczej (RPE powyżej 8, brak RPE = 10,
 // albo powtórzenia spadły o 2+ w kolejnych seriach) → „Zostań przy”.
 const LEGS = ['Czworogłowe', 'Dwugłowe uda', 'Pośladki', 'Łydki'];
-// skok ciężaru: hantle 2, wyciąg 2,5, maszyna 5, sztanga i dodatek przy masie ciała 2,5 (talerzyki 1,25 na stronę)
+// skok ciężaru: hantle, sztanga, wyciąg i dodatek przy masie ciała 2,5 (talerzyki 1,25 na stronę), maszyna 5
 function weightStep(ex) {
-  if (ex.equipment === 'hantle') return 2;
   if (ex.equipment === 'wyciąg') return 2.5;
   if (ex.equipment === 'maszyna') return 5;
   return 2.5;
 }
 // małe talerzyki (profiles.plate_step = 1): na siłowni jest para 0,5 kg i para 1 kg, więc do siatki co 2,5 kg
 // dochodzi +1 albo +2 kg (0,5 albo 1 na stronę, bez łączenia); tylko sztanga i dodatek przy ćwiczeniach z masą ciała
-const usesPlates = (ex) => !['hantle', 'wyciąg', 'maszyna'].includes(ex.equipment);
+// małe ciężary (0,5 i 1 kg) działają tylko przy sztandze i hantlach (nie wyciągi, maszyny, masa ciała)
+const usesPlates = (ex) => !['wyciąg', 'maszyna', 'masa ciała'].includes(ex.equipment);
 function weightGrid(step, micro) {
   const cands = (x) => {
     const b = Math.floor(x / 2.5) * 2.5;
@@ -325,7 +325,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     setSwapFor(null);
     const it = items[i];
     if (!it) return;
-    const how = await askSwap(exName(it.exercise), exName(ex));
+    // nic nie wpisane: nie ma czego przenosić, więc bez pytania (puste pola)
+    const filled = it.sets.some((s) => [s.weight, s.reps, s.rpe, s.dur, s.km, s.kcal, s.hr].some((v) => String(v ?? '').trim() !== ''));
+    const how = filled ? await askSwap(exName(it.exercise), exName(ex)) : 'alt';
     if (!how) return;
     const { lastSets, recent } = await historyFor(ex);
     const sets = it.sets.map((s, k) =>
@@ -546,7 +548,15 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     if (!r) return h;
     const work = it.sets.map((x, k) => (x.warm ? -1 : k)).filter((k) => k >= 0);
     const isLast = work.length > 1 && j === work[work.length - 1];
-    const rt = weekRir ? (isLast ? weekRir.last : weekRir.all) : null;
+    // cel RIR: planowany RIR tygodnia (trening z planu), a bez niego RIR wpisany dziś w ostatniej
+    // wcześniejszej serii roboczej tego ćwiczenia (np. wpisałeś RIR 3 w serii 1 → kolejne serie celują w RIR 3)
+    const todayRpe = it.sets
+      .slice(0, j)
+      .filter((x) => !x.warm && x.rpe !== '' && x.rpe != null)
+      .map((x) => Number(String(x.rpe).replace(',', '.')))
+      .filter((v) => v >= 6 && v <= 10)
+      .pop();
+    const rt = weekRir ? (isLast ? weekRir.last : weekRir.all) : todayRpe != null ? 10 - todayRpe : null;
     const { kg, reps } = progressSet({
       w,
       r,

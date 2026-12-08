@@ -28,7 +28,9 @@ function levelOf(ratio, t) {
 // from/to (ms): tylko treningi z tego okresu (np. ostatnie 3 miesiące albo wszystko przed nimi).
 // bodyWeight: liczba albo funkcja (czas) => waga z tamtego dnia, żeby siła z przeszłości
 // była porównana z wagą z przeszłości.
-export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity, to = Infinity) {
+// freeOnly (ranking surowej siły): w partii z jakąkolwiek serią na wolnym ciężarze liczą się tylko wolne ciężary;
+// partia bez wolnych ciężarów liczy się z wyciągów/maszyn.
+export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity, to = Infinity, freeOnly = false) {
   const bwAt = typeof bodyWeight === 'function' ? bodyWeight : () => bodyWeight;
   const out = Object.fromEntries(MUSCLES.map((g) => [g, { g, score: -1, ratio: 0, t: null, best: null, level: -1, next: 0, exs: {} }]));
   if (!bodyWeight) return out;
@@ -59,7 +61,7 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
     }
   }
   for (const x of sets) {
-    const skipped = x.machine && freeAt[x.g].some((tf) => Math.abs(tf - x.t) < TWO_WEEKS);
+    const skipped = x.machine && (freeOnly ? freeAt[x.g].length > 0 : freeAt[x.g].some((tf) => Math.abs(tf - x.t) < TWO_WEEKS));
     const ratio = (x.raw * sexFactor(sex, x.ex?.name, x.g)) / x.bw;
     // ćwiczenia porównujemy wynikiem 0–100 względem ich własnych progów
     const { lvl, next } = levelOf(ratio, x.th);

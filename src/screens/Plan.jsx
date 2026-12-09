@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../supabase';
 import { getLocale, defaultRatio } from '../lib';
 import { useI18n } from '../i18n';
@@ -377,6 +377,74 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
 function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onProfileSaved, onExercises, onClose, t, tp, group, exName }) {
   const [plans, setPlans] = useState(initial);
   const [picking, setPicking] = useState(null); // id treningu, do którego dodajemy ćwiczenie
+  const [swapping, setSwapping] = useState(null); // {pid, k}: zamiana ćwiczenia w planie
+  // przeciąganie ćwiczeń: przytrzymaj wiersz, przesuń, puść (kolejność zapisuje się po puszczeniu)
+  const [drag, setDrag] = useState(null); // {pid, k (obecne miejsce), list}
+  const dragRef = useRef(null);
+  const holdRef = useRef(null);
+  const rowRefs = useRef({});
+  useEffect(() => {
+    if (!drag) return undefined;
+    const stop = (e) => e.preventDefault(); // iPhone: bez przewijania strony w trakcie przeciągania
+    document.addEventListener('touchmove', stop, { passive: false });
+    return () => document.removeEventListener('touchmove', stop);
+  }, [Boolean(drag)]); // eslint-disable-line react-hooks/exhaustive-deps
+  function holdStart(e, p, k) {
+    if (e.target.closest('button, input')) return;
+    const x0 = e.clientX, y0 = e.clientY, id = e.pointerId, el = e.currentTarget;
+    clearTimeout(holdRef.current?.timer);
+    holdRef.current = {
+      x0, y0,
+      timer: setTimeout(() => {
+        try { el.setPointerCapture?.(id); } catch { /* palec już puścił */ }
+        navigator.vibrate?.(15);
+        const d = { pid: p.id, k, list: [...(p.exercises || [])] };
+        dragRef.current = d;
+        setDrag(d);
+      }, 350),
+    };
+  }
+  function holdMove(e, p) {
+    const h = holdRef.current;
+    const d = dragRef.current;
+    if (!d) {
+      // ruch przed czasem = przewijanie, nie przeciąganie
+      if (h && Math.hypot(e.clientX - h.x0, e.clientY - h.y0) > 8) clearTimeout(h.timer);
+      return;
+    }
+    if (d.pid !== p.id) return;
+    const y = e.clientY;
+    const scroller = e.currentTarget.closest('.modal-body, .content');
+    if (scroller) {
+      if (y < 110) scroller.scrollTop -= 12;
+      else if (y > window.innerHeight - 110) scroller.scrollTop += 12;
+    }
+    let to = d.list.length - 1;
+    for (let j = 0; j < d.list.length; j++) {
+      const r = rowRefs.current[`${p.id}:${j}`]?.getBoundingClientRect();
+      if (r && y < r.top + r.height / 2) {
+        to = j;
+        break;
+      }
+    }
+    if (to === d.k) return;
+    const list = [...d.list];
+    const [x] = list.splice(d.k, 1);
+    list.splice(to, 0, x);
+    const nd = { ...d, k: to, list };
+    dragRef.current = nd;
+    setDrag(nd);
+  }
+  function holdEnd() {
+    clearTimeout(holdRef.current?.timer);
+    holdRef.current = null;
+    const d = dragRef.current;
+    dragRef.current = null;
+    if (!d) return;
+    setDrag(null);
+    const p = plans.find((x) => x.id === d.pid);
+    if (p && d.list.some((x, j) => x !== (p.exercises || [])[j])) save(d.pid, { exercises: d.list });
+  }
   const [fromRecent, setFromRecent] = useState(false);
   const [err, setErr] = useState('');
   const DAYS = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
@@ -521,8 +589,17 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
                 </button>
               ))}
             </div>
-            {(p.exercises || []).map((e, k) => (
-              <div key={`${e.id}${k}`}>
+            {(drag?.pid === p.id ? drag.list : p.exercises || []).map((e, k) => (
+              <div
+                key={`${e.id}${k}`}
+                ref={(el) => (rowRefs.current[`${p.id}:${k}`] = el)}
+                className={`pe-row ${drag?.pid === p.id && drag.k === k ? 'pe-dragging' : ''}`}
+                onPointerDown={(ev) => holdStart(ev, p, k)}
+                onPointerMove={(ev) => holdMove(ev, p)}
+                onPointerUp={holdEnd}
+                onPointerCancel={holdEnd}
+                onContextMenu={(ev) => ev.preventDefault()}
+              >
               <div className="pe-ex">
                 <span className="ex-row-t"><ExThumb ex={exMap[e.id]} size={32} />{exMap[e.id] ? exName(exMap[e.id]) : '…'}</span>
                 <span className="pe-sets">
@@ -535,6 +612,9 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
                   <button className="btn small" aria-label={t('Więcej serii')} onClick={() => save(p.id, { exercises: p.exercises.map((x, j) => (j === k ? { ...x, sets: Math.min(10, (x.sets || 1) + 1) } : x)) })}>
                     +
                   </button>
+                  {!me.suggest && (<button className="btn small pe-swap" aria-label={t('Zamień ćwiczenie')} title={t('Zamień ćwiczenie')} onClick={() => setSwapping({ pid: p.id, k })}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3" /></svg>
+                  </button>)}
                   <button className="btn small danger" aria-label={t('Usuń ćwiczenie')} onClick={() => save(p.id, { exercises: p.exercises.filter((_, j) => j !== k) })}>
                     ×
                   </button>
@@ -565,6 +645,9 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
                     }}
                   />
                   <span className="mute small">{t('powt.')}</span>
+                  <button className="btn small pe-swap" aria-label={t('Zamień ćwiczenie')} title={t('Zamień ćwiczenie')} onClick={() => setSwapping({ pid: p.id, k })}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3" /></svg>
+                  </button>
                 </div>
               )}
               </div>
@@ -602,9 +685,34 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
           </div>
         )}
         <p className="mute small">{t('Kliknij dni tygodnia, żeby przypisać trening. Jeden dzień = jeden trening z planu.')}</p>
+        <p className="mute small">{t('Przytrzymaj ćwiczenie i przeciągnij, żeby zmienić kolejność. Strzałki obok zamieniają ćwiczenie na inne.')}</p>
           </>
         )}
       </div>
+
+      {swapping && (
+        <div className="modal">
+          <div className="modal-head">
+            <span>{t('Zamień ćwiczenie')}</span>
+            <button className="btn small" onClick={() => setSwapping(null)}>
+              {t('Zamknij')}
+            </button>
+          </div>
+          <div className="modal-body">
+            <Exercises
+              me={me}
+              pick
+              onPick={(ex) => {
+                const p = plans.find((x) => x.id === swapping.pid);
+                onExercises([ex]);
+                // serie i zakres zostają, zmienia się tylko ćwiczenie
+                if (p) save(p.id, { exercises: p.exercises.map((x, j) => (j === swapping.k ? { ...x, id: ex.id } : x)) });
+                setSwapping(null);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {picking && (
         <div className="modal">

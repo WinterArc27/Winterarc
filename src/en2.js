@@ -478,4 +478,5 @@ export const EN2 = {
   "Pierwszeństwo ma wolny ciężar": "Free weights take priority",
   "Domyślnie podpowiedź skacze co 2,5 kg. Z małymi talerzykami (jedna para 0,5 kg i jedna para 1 kg) może dołożyć także 1 albo 2 kg, więc dobiera ciężar dokładniej. Dotyczy tylko sztangi i hantli.": "By default the hint steps by 2.5 kg. With small plates (one pair of 0.5 kg and one pair of 1 kg) it can also add 1 or 2 kg, so it picks the weight more precisely. Applies only to barbells and dumbbells.",
   "Układ bloczków {r}:1 · w kg ciężar ze stosu": "Pulley ratio {r}:1 · kg = weight on the stack",
+  "Przytrzymaj ćwiczenie i przeciągnij, żeby zmienić kolejność. Strzałki obok zamieniają ćwiczenie na inne.": "Hold an exercise and drag it to change the order. The arrows next to it swap it for another one.",
 };

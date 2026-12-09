@@ -546,4 +546,5 @@ export const EN2 = {
   "Nowe trofea!": "New trophies!",
   "Okno „Nowe trofeum” po treningu": "“New trophy” window after a workout",
   "Pokazuje zdobyte trofea na ekranie „Trening zakończony”.": "Shows earned trophies on the “Workout complete” screen.",
+  "Przytrzymaj ćwiczenie i przeciągnij, żeby zmienić kolejność. Strzałki obok zamieniają ćwiczenie na inne.": "Hold an exercise and drag it to change the order. The arrows next to it swap it for another one.",
 };

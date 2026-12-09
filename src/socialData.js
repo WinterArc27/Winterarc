@@ -259,7 +259,7 @@ export const REACTIONS = [
 ];
 
 export async function fetchReactions() {
-  const { data } = await supabase.from('reactions').select('id,workout_id,workout_exercise_id,user_id,kind');
+  const { data } = await supabase.from('reactions').select('id,workout_id,workout_exercise_id,user_id,kind,created_at');
   return data || [];
 }
 

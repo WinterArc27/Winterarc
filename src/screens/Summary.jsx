@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
 import { fetchAll } from '../data';
+import Medal, { TIER_NAMES } from '../Medal';
+import { computeBadges, newBadges } from '../badges';
 import { e1rm, fmt, fmtDateLong, rpeLabel, setLoad , cardioSum, cardioRecords } from '../lib';
 import { LEVELS, exerciseScore, groupLevels, overallLevel, progressScore } from '../levels';
 import { weightAt } from '../BodyMap';
@@ -88,7 +90,10 @@ export default function Summary({ me, workoutId, onClose }) {
     const lvBefore = groupLevels(before, me.id, bwAt, sex);
     const lvAfter = groupLevels([...before, w], me.id, bwAt, sex);
     const sets = (w.workout_exercises || []).reduce((a, we) => a + (we.sets || []).filter((s) => !s.is_warmup).length, 0);
+    // nowe trofea (bez wyzwań i reakcji: liczone szybko); wyłączane w Profilu → Wygląd
+    const newB = me.badge_popup === false ? [] : newBadges(computeBadges(before, me.id, data.profiles, { light: true }), computeBadges([...before, w], me.id, data.profiles, { light: true }));
     return {
+      newB,
       w,
       rows,
       sets,
@@ -156,6 +161,23 @@ export default function Summary({ me, workoutId, onClose }) {
           </div>
         </div>
       </div>
+
+      {view.newB.length > 0 && (
+        <div className="card center-text">
+          <div className="lvl-name" style={{ color: 'var(--accent-text)', margin: '2px 0 6px' }}>
+            {view.newB.length === 1 ? t('Nowe trofeum!') : t('Nowe trofea!')}
+          </div>
+          <div className="tr-showcase" style={{ flexWrap: 'wrap' }}>
+            {view.newB.map((b) => (
+              <div key={`${b.id}${b.tier}`} className="tr-item" style={{ cursor: 'default' }}>
+                <Medal shape={b.shape} icon={b.icon} tier={b.tier} size={84} />
+                <b className="tr-name">{t(b.name)}</b>
+                <span className="tr-prog small mute">{b.single ? t('Zdobyte') : t(TIER_NAMES[b.tier])}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="section-title">{t('Wynik')}</div>
       <Info short={t('Zmiana wyniku 0–100 w każdym ćwiczeniu')} style={{ marginBottom: 10 }}>

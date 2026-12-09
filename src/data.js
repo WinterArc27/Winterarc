@@ -12,7 +12,7 @@ export async function fetchAll() {
       )
       .order('started_at', { ascending: false })
       .limit(1000),
-    supabase.from('profiles').select('id,name,body_weight_kg,weight_hidden,sex,avatar_url'),
+    supabase.from('profiles').select('id,name,body_weight_kg,weight_hidden,sex,avatar_url,badge_showcase'),
   ]);
   // masa ciała osoby (z profilu) przy każdym treningu: potrzebna do ćwiczeń z masą ciała
   const bwOf = Object.fromEntries((p.data || []).map((x) => [x.id, Number(x.body_weight_kg) || 0]));

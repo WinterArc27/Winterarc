@@ -5,6 +5,7 @@ import Recovery from './Recovery';
 import { OwnWorkoutView, WORKOUT_SELECT } from '../workoutActions';
 import MiniFigure from '../MiniFigure';
 import PlanWeek from './Plan';
+import { WrappedTile } from '../Wrapped';
 import { useI18n } from '../i18n';
 
 export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onProfileSaved }) {
@@ -54,6 +55,8 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onPro
           </div>
         </div>
       )}
+
+      <WrappedTile me={me} />
 
       <PlanWeek me={me} recent={list || []} onStart={onRepeat} onProfileSaved={onProfileSaved} />
 

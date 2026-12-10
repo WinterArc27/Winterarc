@@ -3920,45 +3920,6 @@ body {
 .tr-lv.on { opacity: 1; }
 .tr-lv-t { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .tr-lv-d { white-space: nowrap; }
-<<<<<<< Updated upstream
-=======
-
-/* ---------- podsumowanie roku (Wrapped) ---------- */
-.wr { position: fixed; inset: 0; z-index: 40; background: #050505; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); color: #fff; animation: rise 0.22s ease-out; }
-.wr-x { position: absolute; top: calc(env(safe-area-inset-top) + 26px); right: 14px; z-index: 3; width: 38px; height: 38px; border-radius: 19px; border: 0; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 16px; }
-.wr-card { position: relative; flex: 1; margin: 10px 10px calc(10px + env(safe-area-inset-bottom)); border-radius: 26px; border: 1px solid #222; padding: 56px 26px 26px; display: flex; flex-direction: column; justify-content: center; gap: 6px; overflow: hidden; min-width: 0;
-  background: radial-gradient(90% 55% at 20% 16%, color-mix(in srgb, var(--c) 40%, transparent), transparent 70%), radial-gradient(70% 45% at 92% 88%, color-mix(in srgb, var(--c) 24%, transparent), transparent 70%), #0d0d0f; animation: wrIn 0.28s ease-out; }
-@keyframes wrIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .wr-card { animation: none; } }
-.wr-bars { position: absolute; top: 14px; left: 18px; right: 66px; display: flex; gap: 4px; }
-.wr-bars i { flex: 1; height: 3px; border-radius: 2px; background: #333; }
-.wr-bars i.on { background: var(--c); }
-.wr-k { font-family: var(--display); font-weight: 700; font-size: 26px; color: var(--c); margin: 0; }
-.wr-big { font-family: var(--display); font-weight: 800; color: #fff; }
-.wr-h1 { font-family: var(--display); font-weight: 800; color: #fff; margin: 6px 0; }
-.wr-cap { font-size: 16px; color: #bbb; margin: 0 0 12px; line-height: 1.2; }
-.wr-logo { font-family: var(--display); font-weight: 800; letter-spacing: 6px; color: var(--c); font-size: 24px; }
-.wr-logo.small { font-size: 15px; letter-spacing: 4px; }
-.wr-tap { margin-top: auto; font-size: 14px; color: #888; }
-.wr-row { margin-top: 12px; min-width: 0; }
-.wr-row b, .wr-rb { display: block; font-family: var(--display); font-weight: 800; font-size: 36px; color: var(--c); line-height: 1.02; overflow-wrap: anywhere; }
-.wr-row span { font-size: 14px; color: #aaa; }
-.wr-medals { display: flex; gap: 8px; margin-top: 8px; }
-.wr-lv { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 6px; }
-.wr-lv i { font-style: normal; color: #111; font-weight: 800; font-family: var(--display); font-size: 20px; padding: 5px 14px; border-radius: 9px; }
-.wr-lv u { text-decoration: none; color: #888; font-size: 24px; line-height: 1; padding-left: 16px; }
-.wr-sum { margin: 10px 0 16px; font-size: 16px; color: #ccc; display: grid; gap: 4px; }
-.wr-sum b { font-family: var(--display); font-size: 26px; color: var(--c); }
-.wr-save { align-self: flex-start; }
-.wr-img { position: fixed; inset: 0; z-index: 5; background: rgba(0, 0, 0, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; }
-.wr-img img { max-height: 76%; max-width: 92%; border-radius: 12px; }
-.wr-img p { color: #ccc; font-size: 14px; text-align: center; margin: 0; }
-.wr-tile { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; padding: 16px 44px 16px 18px; border-radius: 18px; border: 1px solid var(--line); cursor: pointer;
-  background: radial-gradient(90% 120% at 10% 0%, color-mix(in srgb, var(--lime) 30%, transparent), transparent 70%), var(--card); }
-.wr-tile-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.wr-tile-t b { font-family: var(--display); font-size: 30px; line-height: 1; }
-.wr-tile .wr-logo { color: var(--lime); }
-.wr-tile-x { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border: 0; background: none; color: var(--mute); font-size: 14px; }
 
 .sheet-col {
   display: flex;
@@ -3972,4 +3933,4 @@ body {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
->>>>>>> Stashed changes
+

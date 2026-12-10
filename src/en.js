@@ -29,6 +29,11 @@ export const PLURAL_EN = {
   trening: ['workout', 'workouts'],
   seria: ['set', 'sets'],
   tydzień: ['week', 'weeks'],
+  słoń: ['elephant', 'elephants'],
+  samochód: ['car', 'cars'],
+  rekord: ['record', 'records'],
+  trofeum: ['trophy', 'trophies'],
+  podium: ['podium', 'podiums'],
 };
 
 export const EN = {

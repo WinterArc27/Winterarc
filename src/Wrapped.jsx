@@ -9,7 +9,7 @@ import { getLocale, fmt } from './lib';
 import Medal, { TIER_NAMES } from './Medal';
 
 // Podsumowanie roku (Wrapped): karty w pionie, stuknięcie = dalej, ostatnia karta do zapisania jako obraz.
-// Wejście: kafelek na Start w styczniu (rok poprzedni) albo ?rok=2026 w adresie (podgląd).
+// Wejście: kafelek na Start w grudniu (ten rok) i w styczniu (rok poprzedni) albo ?rok=2026 w adresie (podgląd).
 
 // tekst, który się sam zmniejsza, żeby zmieścił się w karcie (w jednej linii albo w `lines` liniach)
 function Fit({ children, max = 100, min = 26, lines = 1, className = '' }) {
@@ -282,6 +282,7 @@ export function WrappedTile({ me }) {
     /* bez adresu: tylko tryb styczniowy */
   }
   if (!year && now.getMonth() === 0) year = now.getFullYear() - 1;
+  if (!year && now.getMonth() === 11) year = now.getFullYear();
   const key = `silownia_wrapped_hide_${me.id}_${year}`;
   const [hidden, setHidden] = useState(() => {
     try {

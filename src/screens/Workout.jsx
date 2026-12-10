@@ -1226,7 +1226,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
 
       {pickSuper !== null && (
         <div className="sheet-back" onClick={() => setPickSuper(null)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Superseria')}>
+          <div className="sheet sheet-col" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Superseria')}>
             <div className="row between" style={{ marginBottom: 6 }}>
               <h3 style={{ margin: 0 }}>{t('Superseria')}</h3>
               <button className="btn small" onClick={() => setPickSuper(null)}>
@@ -1236,6 +1236,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             <p className="mute small" style={{ margin: '0 0 10px' }}>
               {t('Wybierz co najmniej dwa ćwiczenia w kolejności, w jakiej je wykonujesz. Kolejność możesz potem zmienić w menu ⋯.')}
             </p>
+            <div className="sheet-list">
             {items.map((x, k) =>
               x.group != null ? null : (
                 <button
@@ -1249,7 +1250,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 </button>
               )
             )}
-            <button className="btn primary block" style={{ marginTop: 10 }} disabled={pickSuper.length < 2} onClick={() => makeSuperset(pickSuper)}>
+            </div>
+            <button className="btn primary block" style={{ marginTop: 10, flex: 'none' }} disabled={pickSuper.length < 2} onClick={() => makeSuperset(pickSuper)}>
               {t('Połącz')}
             </button>
           </div>

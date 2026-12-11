@@ -3920,3 +3920,17 @@ body {
 .tr-lv.on { opacity: 1; }
 .tr-lv-t { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .tr-lv-d { white-space: nowrap; }
+
+.sheet-col {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(var(--vv-h, 100vh) * 0.85);
+  overflow: hidden;
+}
+.sheet-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+

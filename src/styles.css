@@ -2258,6 +2258,10 @@ body:has(.modal) .content {
 .sheet-back {
   position: fixed;
   inset: 0;
+  /* jak .modal: wysokość widocznej części ekranu (--vv-h), inaczej dół okna chowa się pod paskiem */
+  top: var(--vv-top, 0px);
+  bottom: auto;
+  height: var(--vv-h, 100dvh);
   z-index: 60;
   display: flex;
   align-items: flex-end;
@@ -3924,7 +3928,7 @@ body {
 .sheet-col {
   display: flex;
   flex-direction: column;
-  max-height: calc(var(--vv-h, 100vh) * 0.85);
+  max-height: 85%;
   overflow: hidden;
 }
 .sheet-list {

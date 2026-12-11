@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '../supabase';
 import Exercises from './Exercises';
 import { ShareBox } from '../SocialUI';
@@ -1224,7 +1225,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         );
       })()}
 
-      {pickSuper !== null && (
+      {pickSuper !== null && createPortal(
         <div className="sheet-back" onClick={() => setPickSuper(null)}>
           <div className="sheet sheet-col" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Superseria')}>
             <div className="row between" style={{ marginBottom: 6 }}>
@@ -1252,10 +1253,11 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             )}
             </div>
             <button className="btn primary block" style={{ marginTop: 10, flex: 'none' }} disabled={pickSuper.length < 2} onClick={() => makeSuperset(pickSuper)}>
-              {t('Połącz')}
+              {t('Gotowe')}
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {picking && (

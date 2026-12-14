@@ -602,10 +602,11 @@ label.field select {
 }
 
 .chip.on {
-  background: var(--lime);
-  border-color: var(--lime);
-  color: var(--on-accent);
-  font-weight: 700;
+  /* wybrany filtr: stonowany akcent zamiast pełnego neonu */
+  background: var(--lime-soft);
+  border-color: var(--line-lime);
+  color: var(--accent-text);
+  font-weight: 600;
 }
 
 .tabs {
@@ -626,8 +627,17 @@ label.field select {
   padding: var(--sp-5) var(--sp-2);
 }
 
+.tabs .chip {
+  font-weight: 600;
+  color: var(--mute);
+}
+
+/* przełącznik zakładek jak w iOS: wybrana zakładka = jaśniejsza neutralna „płytka”, nie neon */
 .tabs .chip.on {
-  background: var(--lime);
+  background: var(--fill-4);
+  border-color: transparent;
+  color: var(--text);
+  box-shadow: var(--shadow-1);
 }
 
 /* ---------- ekran treningu ---------- */
@@ -704,8 +714,8 @@ label.field select {
   border: 1px solid var(--line);
   background: transparent;
   color: var(--mute);
-  font-family: var(--display);
-  font-weight: 700;
+  font-family: var(--body);
+  font-weight: 600;
   font-size: var(--fs-xl);
 }
 
@@ -2933,8 +2943,9 @@ body:has(.modal) .content {
 }
 
 .seg button.on {
-  background: var(--fill-3);
+  background: var(--fill-4);
   color: var(--text);
+  box-shadow: var(--shadow-1);
 }
 
 /* opis treningu dla ekipy */
@@ -4023,10 +4034,10 @@ body {
 .ts-row { display: flex; align-items: center; gap: var(--sp-5); padding: var(--sp-4) 0; }
 .ts-name { width: 96px; flex: none; font-weight: 600; font-size: var(--fs-md); }
 .ts-track { position: relative; flex: 1; height: 8px; border-radius: var(--r-xs); background: var(--line); }
-.ts-band { position: absolute; top: 0; height: 100%; border-radius: var(--r-xs); background: var(--lime); opacity: .38; }
+.ts-band { position: absolute; top: 0; height: 100%; border-radius: var(--r-xs); background: var(--fill-4); }
 .ts-dot { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 2px var(--card); }
-.ts-pct { width: 42px; flex: none; text-align: right; color: var(--accent-text); font-family: 'Barlow Condensed', sans-serif; font-size: var(--fs-lg); }
-.ts-legend { display: flex; align-items: center; gap: var(--sp-4); margin-top: var(--sp-4); font-size: var(--fs-xs); color: var(--muted, #888); }
+.ts-pct { width: 42px; flex: none; text-align: right; color: var(--text); font-weight: 600; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+.ts-legend { display: flex; align-items: center; gap: var(--sp-4); margin-top: var(--sp-4); font-size: var(--fs-xs); color: var(--mute); }
 .ts-key { position: static; width: 28px; height: 8px; display: inline-block; }
 /* historia ćwiczenia: cztery równe kolumny, wszystko wyśrodkowane (równe odstępy) */
 .ex-hist-head > span,

@@ -239,7 +239,8 @@ export default function App() {
       </header>
 
       <WorkoutActionsContext.Provider value={{ onRepeat: (items, name, planId) => startWorkout(items, name, planId), onEdit: editWorkout }}>
-      <main className="content">
+      {/* key = zakładka: przy zmianie zakładki lista zaczyna od góry i delikatnie się pojawia */}
+      <main className="content tab-in" key={tab}>
         {tab === 'start' && (
           <Home
             me={me}

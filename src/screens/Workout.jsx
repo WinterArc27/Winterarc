@@ -430,6 +430,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const s = items[i].sets[j];
     const next = !s.done;
     const h = shownHint(items[i], j, s) || {};
+    // krótka wibracja przy odhaczeniu (tam, gdzie telefon ją obsługuje)
+    if (next) navigator.vibrate?.(10);
     const patch = next
       ? { done: true, weight: s.weight || h.weight || '', reps: s.reps || h.reps || '', rpe: s.rpe === '' || s.rpe == null ? h.rpe || '' : s.rpe }
       : { done: false };

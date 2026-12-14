@@ -148,11 +148,28 @@ Zasady:
 
 ### 2.5 Ruch, cienie, warstwy
 
-**Ruch:**
-- `--t-fast` 0,1 s: wciśnięcie.
-- `--t-base` 0,18 s: pojawienie się, zmiana stanu.
-- Krzywa `--ease`.
-- Animacja tylko w odpowiedzi na działanie. Przy `prefers-reduced-motion` wszystko wyłączone (globalnie w CSS).
+**Ruch (zasady z Apple HIG, Material Design i przewodników o animacji UI):**
+1. **Ruch ma cel:** pokazuje reakcję na dotyk, zmianę stanu, skąd coś przyszło albo sukces. Nigdy ozdoba.
+2. **Częsta czynność = mało ruchu** (zmiana zakładki, odhaczenie serii); rzadki sukces może być bardziej widowiskowy (rekord, trofeum).
+3. **Czasy (tokeny):**
+
+| Token | Czas | Do czego |
+|---|---|---|
+| `--t-fast` | 120 ms | wciśnięcie, reakcja na dotyk |
+| `--t-base` | 200 ms | zmiana stanu, pojawienie się elementu, zmiana zakładki |
+| `--t-slow` | 300 ms | okno, ptaszek serii, „pop” |
+| `--t-celebrate` | 500 ms | rekord, trofeum |
+
+Nic ponad 500 ms (poza świętowaniem i odliczaniem przerwy). Wyjście szybsze niż wejście (ok. 75%).
+
+4. **Krzywe:** wejście `--ease` (szybki start, miękkie hamowanie), wyjście `--ease-in`, sprężynka `--ease-spring` tylko przy sukcesie (ptaszek, rekord). Liniowo tylko pasek czasu przerwy.
+5. **Reakcja od razu przy dotknięciu** (`:active`), nie po puszczeniu: przyciski i ptaszek `scale(0.94–0.97)`, wiersze listy 0,98, duże karty 0,99.
+6. **Animujemy tylko `transform` i `opacity`** (płynne na iPhonie); bez animowania wysokości i układu.
+7. **Ruch nigdy nie jest jedyną informacją** (stan widać też po kolorze i tekście). Animacje powtarzane mają limit (np. puls końca przerwy 3 razy, nie w nieskończoność).
+8. **`prefers-reduced-motion`** wyłącza wszystko globalnie.
+9. **Wibracja** (`navigator.vibrate`): krótka (10 ms) przy odhaczeniu serii, dłuższa przy rekordzie; tam, gdzie telefon nie obsługuje, po prostu jej nie ma.
+
+Gotowe animacje: `pop` (ptaszek, znacznik), `draw` (kreska ptaszka), `rise` (okno, pasek przerwy, menu), `fade` (tło okna), `tab-in` (zmiana zakładki), `glow` (koniec przerwy), `pr-in`/`pr-pop` (rekord).
 
 **Cienie:**
 - `--shadow-1` i `--shadow-2`.
@@ -212,7 +229,7 @@ Zasady:
 
 | Stan | Wygląd |
 |---|---|
-| Wciśnięty | `transform: scale(0.97)` albo `--fill-4`, `--t-fast` |
+| Wciśnięty | `transform: scale(0.94–0.99)` zależnie od wielkości, `--t-fast`, od razu przy dotknięciu |
 | Wybrany | tło `--lime-soft` + obwódka `--line-lime` (chip/zakładka: tło `--lime`, tekst `--on-accent`) |
 | Wyłączony | `opacity: 0.45`, bez reakcji |
 | Fokus (klawiatura) | `outline: 2px solid var(--lime)`, `outline-offset: 2px` |
@@ -378,4 +395,5 @@ Stany: wciśnięty `scale(0.97)`, wyłączony `opacity: 0.45`, fokus obwódka ak
 - Notatki bez przewijania, rosną z tekstem, 14 px.
 - Etykiety stanu małe; nazwy najważniejsze.
 - Karty `#1c1c1e`, delikatna poświata akcentu na tle.
+- Ruch według części 2.5: zmiana zakładki z delikatnym pojawieniem, ptaszek serii rysuje się kreską z wibracją, puls końca przerwy tylko 3 razy.
 - Przegląd 14.12.2026: wszystkie odstępy, rozmiary tekstu i zaokrąglenia w CSS i stylach ekranów na tokenach (zostały tylko 1 px, wartości ujemne do wyśrodkowania i wymiary układu > 32 px); małe przyciski mają obszar stuknięcia 44 px; emoji zostały tylko w treści społecznościowej i świętowaniu.

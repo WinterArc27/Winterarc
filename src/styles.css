@@ -3938,3 +3938,73 @@ body {
   overscroll-behavior: contain;
 }
 
+
+/* okienko „Rekord!” w trakcie treningu */
+.pr-toast {
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 14px);
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: var(--menu-bg);
+  border: 2px solid var(--gold);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  color: var(--text);
+  max-width: calc(100vw - 32px);
+  animation: pr-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.pr-toast > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pr-toast b {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 22px;
+  color: var(--gold);
+  line-height: 1;
+}
+.pr-toast-icon {
+  font-size: 30px;
+  animation: pr-pop 0.6s ease-out;
+}
+@keyframes pr-in {
+  from { opacity: 0; transform: translate(-50%, -24px) scale(0.9); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+@keyframes pr-pop {
+  0% { transform: scale(0.4) rotate(-20deg); }
+  60% { transform: scale(1.3) rotate(8deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pr-toast, .pr-toast-icon { animation: none; }
+}
+
+.new-pill {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--fill);
+  border: 1px solid var(--lime);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.card.starter { border: 1px solid var(--lime); }
+.card.starter.ok { border-color: var(--gold); }
+.starter-dots { display: flex; gap: 8px; margin-top: 8px; }
+.starter-dots i {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--fill);
+}
+.starter-dots i.on { background: var(--lime); }
+.card.starter.ok .starter-dots i.on { background: var(--gold); }

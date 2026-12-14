@@ -137,6 +137,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
           >
             <Avatar profile={profilesById[w.user_id]} size={30} />
             <b>{names[w.user_id] || '?'}</b>
+            {isNew(profilesById[w.user_id]) && <span className="new-pill">{t('Nowy w ekipie 👋')}</span>}
           </button>
         )}
         <span className="mute small">{fmtDateTime(w.started_at)}</span>
@@ -397,4 +398,9 @@ function Challenge({ data, me, onPerson }) {
       <p className="mute small">{per === 'week' ? t('Wyzwanie tygodnia zmienia się automatycznie w każdy poniedziałek.') : t('Wyzwanie zmienia się automatycznie z początkiem każdego miesiąca.')}</p>
     </>
   );
+}
+
+// nowa osoba w ekipie (konto do 14 dni): znaczek w feedzie, żeby reszta dawała jej reakcje
+function isNew(p) {
+  return Boolean(p?.created_at) && Date.now() - new Date(p.created_at).getTime() < 14 * 864e5;
 }

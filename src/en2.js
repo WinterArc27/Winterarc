@@ -547,4 +547,11 @@ export const EN2 = {
   "Okno „Nowe trofeum” po treningu": "“New trophy” window after a workout",
   "Pokazuje zdobyte trofea na ekranie „Trening zakończony”.": "Shows earned trophies on the “Workout complete” screen.",
   "Przytrzymaj ćwiczenie i przeciągnij, żeby zmienić kolejność. Strzałki obok zamieniają ćwiczenie na inne.": "Hold an exercise and drag it to change the order. The arrows next to it swap it for another one.",
+  "Rekord!": "Record!",
+  "{name}: szac. max {kg} kg": "{name}: est. max {kg} kg",
+  "Start w ekipie": "Crew kickoff",
+  "Zrobione! 🎉": "Done! 🎉",
+  "Zostało dni: {n}": "Days left: {n}",
+  "{n} treningi w pierwszym tygodniu": "{n} workouts in your first week",
+  "Nowy w ekipie 👋": "New to the crew 👋",
 };

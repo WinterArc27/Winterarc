@@ -9,7 +9,7 @@ import { confirmDialog, askSwap } from '../Confirm';
 import { saveSharing, uploadPhoto } from '../socialData';
 import { fitJpeg } from '../Avatar';
 import { hintOf } from '../prefill';
-import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight, defaultRatio } from '../lib';
+import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight, defaultRatio, e1rm, effKg } from '../lib';
 import { useI18n, exLabel } from '../i18n';
 import ExThumb from '../ExThumb.jsx';
 
@@ -218,6 +218,14 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [now, setNow] = useState(Date.now());
   // przerwa nie trafia do szkicu: to chwilowy stan, nie dane treningu
   const [rest, setRest] = useState(null); // { end, len }
+  // rekord w trakcie treningu: najlepszy szac. max z wcześniejszych treningów (ćwiczenie → kg) i okienko „Rekord!”
+  const bestRef = useRef({});
+  const [pr, setPr] = useState(null); // { name, kg }
+  useEffect(() => {
+    if (!pr) return undefined;
+    const id = setTimeout(() => setPr(null), 2600);
+    return () => clearTimeout(id);
+  }, [pr]);
   const [profiles, setProfiles] = useState([]);
   const [menu, setMenu] = useState(null); // indeks ćwiczenia z otwartym menu ⋯
   const [dragging, setDragging] = useState(null); // indeks przeciąganego ćwiczenia
@@ -372,6 +380,44 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     return { lastSets, recent };
   }
 
+  // ptaszek przy serii lepszej niż wszystko wcześniej z tym ćwiczeniem = okienko „Rekord!” od razu, w trakcie treningu
+  const loadOf = (it, w) => {
+    const ex = it.exercise;
+    return isBodyweight(ex) ? (Number(me.bodyWeight) || 0) + w : effKg(w, hasPulley(ex) ? ratioOf(it) : 1);
+  };
+  async function checkRecord(it, set) {
+    const ex = it.exercise;
+    if (!ex?.id) return;
+    const now = e1rm(loadOf(it, parseNum(set.weight)), parseNum(set.reps), set.rpe === '' ? null : set.rpe);
+    if (!now) return;
+    if (bestRef.current[ex.id] === undefined) {
+      let q = supabase
+        .from('workouts')
+        .select('id,workout_exercises!inner(exercise_id,pulley_ratio,sets(weight_kg,reps,rpe,is_warmup))')
+        .eq('user_id', me.id)
+        .eq('workout_exercises.exercise_id', ex.id);
+      if (draft.editingId) q = q.neq('id', draft.editingId);
+      const { data, error } = await q;
+      if (error) return;
+      let best = 0;
+      for (const w of data || [])
+        for (const we of w.workout_exercises || [])
+          for (const x of we.sets || []) {
+            if (x.is_warmup) continue;
+            const load = isBodyweight(ex) ? (Number(me.bodyWeight) || 0) + (Number(x.weight_kg) || 0) : effKg(Number(x.weight_kg) || 0, hasPulley(ex) ? we.pulley_ratio : 1);
+            best = Math.max(best, e1rm(load, x.reps, x.rpe));
+          }
+      // pierwszy raz z tym ćwiczeniem = bez rekordu (nie ma czego bić)
+      bestRef.current[ex.id] = (data || []).length ? best : Infinity;
+    }
+    const prev = bestRef.current[ex.id];
+    if (now > prev * 1.001) {
+      bestRef.current[ex.id] = now;
+      setPr({ name: exName(ex), kg: now });
+      navigator.vibrate?.([30, 40, 30]);
+    }
+  }
+
   const setSetFields = (i, j, patch) =>
     update(items.map((it, a) => (a !== i ? it : { ...it, sets: it.sets.map((s, b) => (b !== j ? s : { ...s, ...patch })) })));
 
@@ -394,6 +440,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         return { ...it, sets, open: next && sets.every((x) => x.done) ? false : it.open };
       })
     );
+    if (next && !s.warm && !isCardio(items[i].exercise)) checkRecord(items[i], { ...s, ...patch });
     if (next && me.showRest !== false) {
       const len = s.warm ? 45 : REST_SECONDS;
       setRest({ end: Date.now() + len * 1000, len });
@@ -726,6 +773,17 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
 
   return (
     <>
+      {pr &&
+        createPortal(
+          <div className="pr-toast" role="status" aria-live="polite" onClick={() => setPr(null)}>
+            <span className="pr-toast-icon" aria-hidden="true">🏆</span>
+            <span>
+              <b>{t('Rekord!')}</b>
+              <span className="small">{t('{name}: szac. max {kg} kg', { name: pr.name, kg: fmt(pr.kg) })}</span>
+            </span>
+          </div>,
+          document.body
+        )}
       {editing ? (
         <div className="clock">
           <span className="mute">{t('Edycja treningu')}</span>

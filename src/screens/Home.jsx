@@ -57,6 +57,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onPro
 
       <PlanWeek me={me} recent={list || []} onStart={onRepeat} onProfileSaved={onProfileSaved} />
 
+      <StarterCard me={me} list={list} />
       <Recovery me={me} />
 
       <div className="section-title">{t('Ostatnie treningi')}</div>
@@ -116,5 +117,35 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onPro
         );
       })}
     </>
+  );
+}
+
+// „Start w ekipie”: nowa osoba (konto do 14 dni) ma przez pierwszy tydzień od pierwszego treningu cel 3 treningów
+const STARTER_GOAL = 3;
+function StarterCard({ me, list }) {
+  const { t } = useI18n();
+  if (!me.createdAt || !list) return null;
+  const now = Date.now();
+  if (now - new Date(me.createdAt).getTime() > 14 * 864e5) return null;
+  const times = list.map((w) => new Date(w.started_at).getTime());
+  const start = times.length ? Math.min(...times) : new Date(me.createdAt).getTime();
+  const end = start + 7 * 864e5;
+  if (now > end) return null;
+  const done = times.filter((x) => x >= start && x < end).length;
+  const daysLeft = Math.max(1, Math.ceil((end - now) / 864e5));
+  const ok = done >= STARTER_GOAL;
+  return (
+    <div className={`card starter ${ok ? 'ok' : ''}`}>
+      <div className="row between">
+        <b>{t('Start w ekipie')}</b>
+        <span className="mute small">{ok ? t('Zrobione! 🎉') : t('Zostało dni: {n}', { n: daysLeft })}</span>
+      </div>
+      <div className="mute small">{t('{n} treningi w pierwszym tygodniu', { n: STARTER_GOAL })}</div>
+      <div className="starter-dots" aria-label={`${Math.min(done, STARTER_GOAL)}/${STARTER_GOAL}`}>
+        {Array.from({ length: STARTER_GOAL }, (_, k) => (
+          <i key={k} className={k < done ? 'on' : ''} />
+        ))}
+      </div>
+    </div>
   );
 }

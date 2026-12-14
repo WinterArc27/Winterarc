@@ -44,7 +44,8 @@ export const e1rm = (w, r, rpe) => {
 // "100 kg × 5", "100 kg × 5 @8" (RPE) albo "100 kg × 5 · RIR 2"
 export const rpeLabel = (rpe, mode = 'rpe') => {
   if (rpe === null || rpe === undefined || rpe === '') return '';
-  return mode === 'rir' ? ` · RIR ${effortText(rpe, 'rir')}` : ` @${effortText(rpe, 'rpe')}`;
+  // twarde spacje: „RIR 2” nie przechodzi samo do nowej linii
+  return mode === 'rir' ? `\u00A0· RIR\u00A0${effortText(rpe, 'rir')}` : `\u00A0@${effortText(rpe, 'rpe')}`;
 };
 
 // Język dat i liczb. Ustawia go I18nProvider (src/i18n.jsx) po wyborze języka w Profilu.

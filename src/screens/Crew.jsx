@@ -192,7 +192,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
             </div>
           )}
           <div className="mute small" style={{ margin: 'var(--sp-2) 0' }}>
-            {groupsDone.join(' · ')}
+            {groupsDone.join('\u00A0· ')}
           </div>
           <div className="mute small">
             {[
@@ -202,14 +202,14 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
               `${fmt(visibleVolume(w, me.id), 0)}\u00A0kg`,
             ]
               .filter(Boolean)
-              .join(' · ')}
+              .join('\u00A0· ')}
             {w.visibility === 'selected' ? ` · ${t('dla wybranych')}` : ''}
           </div>
           {prs.map((s, i) => (
             <div key={i} className="small pr-line">
               <span className="badge">{t('REKORD')}</span>
               <span>
-                {exName(s)}: {fmt(s.best.w)}&nbsp;kg × {s.best.r}
+                {exName(s)}: {fmt(s.best.w)}&nbsp;kg&nbsp;×&nbsp;{s.best.r}
                 {rpeLabel(s.best.rpe, me.effortMode)}
               </span>
             </div>

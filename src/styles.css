@@ -428,9 +428,10 @@ table,
 }
 
 .card.hot {
-  border-left: 4px solid var(--lime);
+  /* własny trening: cienka linia akcentu z lewej, bez neonowego gradientu */
+  border-left: 3px solid var(--line-lime);
   border-radius: var(--r-sm) var(--r-lg) var(--r-lg) var(--r-sm);
-  background: linear-gradient(90deg, var(--lime-soft), var(--card) 60%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--lime) 6%, var(--card-solid)), var(--card) 50%);
 }
 
 .card h3 {
@@ -1629,9 +1630,9 @@ textarea.note:focus {
   padding: 0;
   color: var(--text);
   font: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--line-lime);
-  text-underline-offset: 3px;
+  font-weight: 600;
+  /* bez podkreśleń jak na stronie www: w aplikacji klikalne imię rozpoznaje się po pogrubieniu i miejscu */
+  text-decoration: none;
 }
 
 .list-item.picked {
@@ -3504,7 +3505,8 @@ body:has(.modal) .content {
   color: var(--mute);
   font: inherit;
   font-size: var(--fs-sm);
-  text-decoration: underline;
+  font-weight: 600;
+  text-decoration: none;
   padding: var(--sp-2) var(--sp-3);
   cursor: pointer;
 }

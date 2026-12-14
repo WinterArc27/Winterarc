@@ -87,6 +87,7 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 
 ## Wygląd
 
+- **System projektowy w `DESIGN.md`** (tokeny, zasady UI i UX, biblioteka komponentów). Każda zmiana wyglądu zgodnie z nim; tokeny `--sp-*` (odstępy), `--r-*` (zaokrąglenia), `--fs-*` (tekst), `--t-*`, `--shadow-*`, `--z-*` w `:root` (`src/styles.css`), bez liczb na sztywno w nowym CSS.
 - Nazwa **BEYOND**: napis na logowaniu; logo (posąg, `public/logo.jpg`) w nagłówku i jako ikony.
 - Domyślnie czarne tło z delikatną poświatą akcentu u góry (`.app`), karty `#1c1c1e` (jak iOS), odstęp wierszy list 8 px, akcent `#b6ff2e`, czcionki Barlow Condensed (nagłówki, liczby) i Barlow.
 - Motyw ciemny/jasny/systemowy i dowolny akcent (`profiles.theme`, `profiles.accent`, `src/theme.js`). Kolory w CSS tylko przez zmienne (`--lime`, `--accent-text`, `--on-accent`, `--fill*`, `--nav-bg`, `--menu-bg`), bez sztywnych kolorów.

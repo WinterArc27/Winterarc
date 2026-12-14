@@ -74,7 +74,7 @@ Czcionki: `--display` (Barlow Condensed) na nagłówki, liczby i wyniki; `--body
 8. **Jasny motyw:** te same tokeny mają jasne wartości w `:root[data-theme='light']`; nowy element musi działać w obu.
 
 9. **Krawędzie:** nic nie wystaje poza swoje miejsce (pasek, kartę, okno). Przycisk „+” siedzi w całości w dolnym pasku, a wyróżnia go kolor akcentu i kształt. Elementy nie kończą się „prawie” równo z krawędzią innego: albo są równo, albo mają odstęp `--sp-4` lub więcej. Tekst zawijany obok znacznika zaczyna się pod tekstem, nie pod znacznikiem (`.pr-line`). Zakładki przewijane w bok wygasają przy krawędzi.
-10. **Pigułki tylko na jedną linijkę:** `--r-pill` wyłącznie dla krótkich, niezawijanych etykiet (`white-space: nowrap`). Lista kilku rzeczy = kilka znaczników obok siebie (`.plan-meta .pm-tag`), nie jedna pigułka z tekstem w dwóch linijkach.
+10. **Pigułka czy prostokąt:** `--r-pill` tylko dla krótkich etykiet w jednej linijce (`white-space: nowrap`). Pole z tekstem, który może się zawinąć (np. partie treningu w karcie planu `.plan-meta`), to jedno pole z zaokrągleniem `--r-md`, bo pełna pigułka przy dwóch linijkach wygląda krzywo.
 11. **Etykieta stanu mniejsza niż to, czego dotyczy:** stan („Gotowe”, „Regeneruje”) to mała pigułka w kolorze stanu, nazwa partii lub ćwiczenia zostaje najważniejsza.
 12. **Dwie kolumny w karcie:** gdy obok tytułu jest wolne miejsce, opis idzie w prawą kolumnę (granica na środku, `.feed-sum.split`); bez tytułu opis zajmuje całą szerokość.
 

@@ -316,10 +316,7 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
                 {countEl}
               </div>
               <div className="plan-meta">
-                {groupsOf(selPlan).map((g) => (
-                  <span className="pm-tag" key={g}>{group(g)}</span>
-                ))}
-                <span className="pm-count">{`${(selPlan.exercises || []).length}\u00A0${tp((selPlan.exercises || []).length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`}</span>
+                {[...groupsOf(selPlan).map(group), `${(selPlan.exercises || []).length}\u00A0${tp((selPlan.exercises || []).length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`].join(' · ')}
               </div>
               {selDone ? (
                 <div className="plan-done">{t('✓ Zrobione')}</div>

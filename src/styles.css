@@ -2601,24 +2601,16 @@ body:has(.modal) .content {
   overflow-wrap: anywhere;
 }
 
-/* partie jako osobne znaczniki (pigułka z tekstem w dwóch linijkach wyglądała krzywo) */
+/* partie w jednym polu: zaokrąglony prostokąt (pełna pigułka tylko dla tekstu w jednej linijce) */
 .plan-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-3);
+  display: inline-block;
+  max-width: 100%;
+  padding: 7px 12px;
+  border-radius: var(--r-md);
+  background: var(--fill-3);
   font-size: var(--fs-sm);
   font-weight: 600;
-}
-.plan-meta .pm-tag {
-  padding: 4px 10px;
-  border-radius: var(--r-pill);
-  background: var(--fill-3);
-  white-space: nowrap;
-}
-.plan-meta .pm-count {
-  padding: 4px 2px;
-  opacity: 0.8;
-  white-space: nowrap;
+  line-height: 1.4;
 }
 
 .plan-done {

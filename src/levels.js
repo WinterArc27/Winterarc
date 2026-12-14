@@ -30,23 +30,29 @@ function levelOf(ratio, t) {
 // była porównana z wagą z przeszłości.
 // freeOnly (ranking surowej siły): w partii z jakąkolwiek serią na wolnym ciężarze liczą się tylko wolne ciężary;
 // partia bez wolnych ciężarów liczy się z wyciągów/maszyn.
-export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity, to = Infinity, freeOnly = false) {
-  const bwAt = typeof bodyWeight === 'function' ? bodyWeight : () => bodyWeight;
-  const out = Object.fromEntries(MUSCLES.map((g) => [g, { g, score: -1, ratio: 0, t: null, best: null, level: -1, next: 0, exs: {} }]));
-  if (!bodyWeight) return out;
-  // Priorytet wolnego ciężaru (decyzja właściciela): seria na wyciągu/maszynie liczy się tylko wtedy,
-  // gdy w ciągu 2 tygodni (przed albo po) osoba nie zrobiła w tej partii żadnej serii na wolnym ciężarze.
+// Pamięć przygotowanych serii: ciężka część (szacowany max, progi, poziom każdej serii) liczy się raz
+// na zestaw treningów; kolejne wywołania (historia 12 punktów, „Start”, porównanie okresów) tylko filtrują po dacie.
+const prepCache = new WeakMap();
+function prepared(workouts, userId, bodyWeight, sex) {
+  const fnKey = typeof bodyWeight === 'function' ? bodyWeight : null;
+  let byWo = prepCache.get(workouts);
+  if (!byWo) prepCache.set(workouts, (byWo = new Map()));
+  const k = `${userId}|${sex}|${fnKey ? '' : bodyWeight}`;
+  let byFn = byWo.get(k);
+  if (!byFn) byWo.set(k, (byFn = new WeakMap()));
+  const fk = fnKey || prepared;
+  const hit = byFn.get(fk);
+  if (hit) return hit;
+  const bwAt = fnKey || (() => bodyWeight);
   const sets = [];
-  const freeAt = Object.fromEntries(MUSCLES.map((g) => [g, []]));
   for (const w of workouts) {
     if (w.user_id !== userId) continue;
     const t = new Date(w.started_at).getTime();
-    if (t < from || t >= to) continue;
     const bw = bwAt(t);
     if (!bw) continue;
     for (const we of w.workout_exercises || []) {
       const g = we.exercises?.muscle_group;
-      if (!out[g]) continue;
+      if (!MUSCLES.includes(g)) continue;
       const th = exThresholds(we.exercises?.name, g);
       if (!th) continue;
       const machine = isMachine(we.exercises?.equipment);
@@ -55,31 +61,43 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
         // wyciąg/maszyna: ciężar ze stosu ÷ układ bloczków; masa ciała: + masa ciała (setLoad)
         const raw = e1rm(setLoad(s, we.exercises, bw), s.reps, s.rpe);
         if (!raw) continue;
-        if (!machine) freeAt[g].push(t);
-        sets.push({ g, t, bw, raw, th, machine, ex: we.exercises, date: w.started_at });
+        const ratio = (raw * sexFactor(sex, we.exercises?.name, g)) / bw;
+        // ćwiczenia porównujemy wynikiem 0–100 względem ich własnych progów
+        const { lvl, next } = levelOf(ratio, th);
+        sets.push({ g, t, raw, th, machine, ex: we.exercises, date: w.started_at, ratio, lvl, next, score: groupScore(lvl, next) });
       }
     }
   }
-  // czasy serii na wolnym ciężarze posortowane: sprawdzenie „czy w ciągu 14 dni była seria na wolnym ciężarze”
-  // wyszukiwaniem binarnym zamiast przeglądania wszystkich serii (to spowalniało ekran „Wynik siły”)
+  // kolejność jak w treningach (ważna przy remisach wyniku)
+  byFn.set(fk, sets);
+  return sets;
+}
+
+export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity, to = Infinity, freeOnly = false) {
+  const out = Object.fromEntries(MUSCLES.map((g) => [g, { g, score: -1, ratio: 0, t: null, best: null, level: -1, next: 0, exs: {} }]));
+  if (!bodyWeight) return out;
+  const all = prepared(workouts, userId, bodyWeight, sex);
+  const sets = from === -Infinity && to === Infinity ? all : all.filter((x) => x.t >= from && x.t < to);
+  // Priorytet wolnego ciężaru (decyzja właściciela): seria na wyciągu/maszynie liczy się tylko wtedy,
+  // gdy w ciągu 2 tygodni (przed albo po) osoba nie zrobiła w tej partii żadnej serii na wolnym ciężarze.
+  const freeAt = Object.fromEntries(MUSCLES.map((g) => [g, []]));
+  for (const x of sets) if (!x.machine) freeAt[x.g].push(x.t);
+  // czasy posortowane: sprawdzenie „czy w ciągu 14 dni była seria na wolnym ciężarze” wyszukiwaniem binarnym
   for (const g of MUSCLES) freeAt[g].sort((a, b) => a - b);
   const freeNear = (arr, t) => {
     let lo = 0;
     let hi = arr.length;
-    const from = t - TWO_WEEKS;
+    const lim = t - TWO_WEEKS;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
-      if (arr[mid] <= from) lo = mid + 1;
+      if (arr[mid] <= lim) lo = mid + 1;
       else hi = mid;
     }
     return lo < arr.length && arr[lo] < t + TWO_WEEKS;
   };
   for (const x of sets) {
     const skipped = x.machine && (freeOnly ? freeAt[x.g].length > 0 : freeNear(freeAt[x.g], x.t));
-    const ratio = (x.raw * sexFactor(sex, x.ex?.name, x.g)) / x.bw;
-    // ćwiczenia porównujemy wynikiem 0–100 względem ich własnych progów
-    const { lvl, next } = levelOf(ratio, x.th);
-    const score = groupScore(lvl, next);
+    const { ratio, lvl, next, score } = x;
     // lista ćwiczeń partii (najlepszy wynik każdego), także tych, które nie liczą się do poziomu
     const key = x.ex?.name;
     const prev = out[x.g].exs[key];

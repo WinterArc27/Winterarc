@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LEVELS } from './levels';
 import { tt } from './i18n';
 
@@ -15,6 +15,7 @@ export const groupAt = (r) => {
 };
 
 const cache = {};
+const painted = new Map();
 function loadPair(key) {
   if (!cache[key]) {
     const load = (src) =>
@@ -52,11 +53,38 @@ export default function Figure({ level = 1, side = 'front', sex, levels, onPick,
   const key = `${sex === 'k' ? 'w' : ''}${side}${Math.max(0, Math.min(4, level)) + 1}`;
   const colorKey = GROUPS.map((g) => levels?.[g]?.level ?? -1).join(',');
 
+  // liczymy obrazek dopiero, gdy sylwetka jest (prawie) na ekranie: otwarcie ekranu z kilkoma sylwetkami
+  // nie czeka na te niżej, których jeszcze nie widać
+  const [seen, setSeen] = useState(false);
   useEffect(() => {
+    if (seen || !ref.current) return undefined;
+    if (typeof IntersectionObserver !== 'function') {
+      setSeen(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) {
+        setSeen(true);
+        io.disconnect();
+      }
+    }, { rootMargin: '300px' });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [seen]);
+
+  useEffect(() => {
+    if (!seen) return undefined;
     let alive = true;
     loadPair(key).then((d) => {
       if (!alive || !ref.current) return;
       data.current = d;
+      // gotowy obrazek z pamięci (ponowne otwarcie ekranu = od razu, bez liczenia pikseli)
+      const memoKey = `${key}|${colorKey}|${picked || ''}|${glowK}`;
+      const hit = painted.get(memoKey);
+      if (hit) {
+        ref.current.getContext('2d').putImageData(hit, 0, 0);
+        return;
+      }
       const out = new ImageData(new Uint8ClampedArray(d.base.data), W, H);
       const o = out.data;
       const mp = d.map.data;
@@ -124,6 +152,7 @@ export default function Figure({ level = 1, side = 'front', sex, levels, onPick,
         const x = p % W;
         const y = (p / W) | 0;
         const q = (((y >> 2) * SW) + (x >> 2)) * 3;
+        if (gl[q] + gl[q + 1] + gl[q + 2] < 0.5) continue; // daleko od kolorowych partii: bez zmian
         const gr = gl[q] * 0.55 * glowK;
         const gg = gl[q + 1] * 0.55 * glowK;
         const gb = gl[q + 2] * 0.55 * glowK;
@@ -145,11 +174,14 @@ export default function Figure({ level = 1, side = 'front', sex, levels, onPick,
         }
       }
       ref.current.getContext('2d').putImageData(out, 0, 0);
+      painted.set(memoKey, out);
+      // najwyżej kilka obrazków w pamięci (każdy ok. 6,6 MB)
+      if (painted.size > 6) painted.delete(painted.keys().next().value);
     });
     return () => {
       alive = false;
     };
-  }, [key, colorKey, picked]);
+  }, [key, colorKey, picked, glowK, seen]);
 
   function click(e) {
     if (!onPick || !data.current) return;

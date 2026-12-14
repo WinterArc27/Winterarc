@@ -396,6 +396,7 @@ Stany: wciśnięty `scale(0.97)`, wyłączony `opacity: 0.45`, fokus obwódka ak
 - Etykiety stanu małe; nazwy najważniejsze.
 - Karty `#1c1c1e`, delikatna poświata akcentu na tle.
 - Błędne działanie (np. „Zakończ trening” bez serii albo bez ćwiczeń): przycisk odbija na boki i pojawia się komunikat; przycisk nie jest wyłączany, żeby było wiadomo, czego brakuje.
+- Akcent tylko dla działań, wybranych elementów i aktywnej zakładki: nagłówki sekcji i liczby w kartach są neutralne (`--text`), znaczek „REKORD” w stonowanym złocie (`--gold`, znaczenie: rekord), paski przewijania ukryte.
 - Poświata tła u góry bardzo delikatna (akcent 4%, szeroka, bez jasnego środka).
 - Animacje tylko tam, gdzie coś się pojawia, zmienia albo udało; żadnych animacji przy samym wczytaniu ekranu, pasków postępu „rosnących” na wejściu ani powtarzanych ozdobników.
 - Poświata trenowanych partii (mała sylwetka w kartach treningów, kafelki partii, sylwetka w szczegółach treningu) i poświata przycisku „+” o połowę słabsze niż pierwotnie: akcent ma podkreślać, nie świecić.

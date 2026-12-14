@@ -448,7 +448,8 @@ table,
   font-weight: 700;
   font-size: var(--fs-2xl);
   line-height: 1;
-  color: var(--accent-text);
+  /* nagłówki neutralne: akcent zostaje dla działań i wybranych elementów */
+  color: var(--text);
 }
 
 .row {
@@ -855,12 +856,15 @@ label.field select {
 }
 
 .badge {
+  /* rekord = złoto (znaczenie), stonowane tło zamiast pełnego neonu */
   display: inline-block;
-  background: var(--lime);
-  color: var(--on-accent);
+  background: color-mix(in srgb, var(--gold) 18%, transparent);
+  color: var(--gold);
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
   font-family: var(--display);
-  font-weight: 800;
-  font-size: var(--fs-md);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-size: var(--fs-sm);
   border-radius: var(--r-sm);
   padding: 1px var(--sp-4);
   margin-right: var(--sp-3);
@@ -2775,7 +2779,7 @@ body:has(.modal) .content {
 .wo-card-stats b {
   font-family: var(--display);
   font-size: var(--fs-xl);
-  color: var(--accent-text);
+  color: var(--text);
   line-height: 1.1;
   white-space: nowrap;
 }
@@ -4147,7 +4151,7 @@ body {
   padding: var(--sp-1) var(--sp-4);
   border-radius: var(--r-pill);
   background: var(--fill);
-  border: 1px solid var(--lime);
+  border: 1px solid var(--line-lime);
   color: var(--accent-text);
   font-size: var(--fs-xs);
   font-weight: 600;
@@ -4245,3 +4249,12 @@ body {
 .tabs .chip {
   transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
 }
+
+/* paski przewijania ukryte (iPhone i tak pokazuje cienki wskaźnik tylko w trakcie przewijania) */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+:root[data-theme='light'] .badge { color: #7a5c14; }

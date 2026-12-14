@@ -117,7 +117,7 @@ export default function Recovery({ me, refreshKey }) {
         <p className="small" style={{ margin: '0 0 var(--sp-5)' }}>
           {ready.length ? (
             <>
-              {t('Dziś najlepiej:')} <b style={{ color: 'var(--accent-text)' }}>{ready.map(group).join(', ')}</b>
+              {t('Dziś najlepiej:')} <b>{ready.map(group).join(', ')}</b>
             </>
           ) : (
             t('Wszystkie partie jeszcze się regenerują. Dziś lepiej zrobić lżejszy trening albo odpocząć.')

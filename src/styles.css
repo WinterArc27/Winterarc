@@ -1467,6 +1467,7 @@ textarea.note {
   font-family: var(--body);
   font-size: 14px;
   line-height: 1.35;
+  text-wrap: wrap;
 }
 
 textarea.note:focus {

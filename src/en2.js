@@ -30,7 +30,7 @@ export const EN2 = {
   'Usunąć {name} z treningu?': 'Remove {name} from the workout?',
   Usuń: 'Delete',
   'Usuń ćwiczenie': 'Remove exercise',
-  'Notatka (np. ustawienie siedzenia, jak poszło)': 'Note (e.g. seat setting, how it went)',
+  'Notatka (ustawienia, jak poszło)': 'Note (settings, how it went)',
   'Notatka do ćwiczenia {name}': 'Note for {name}',
   'zdjęcie dodane wcześniej': 'photo added earlier',
   'Usuń zdjęcie ćwiczenia': 'Remove exercise photo',

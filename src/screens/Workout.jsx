@@ -1016,7 +1016,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             ref={autoGrow}
             value={it.note || ''}
             onChange={(e) => setItem(i, { note: e.target.value })}
-            placeholder={t('Notatka (np. ustawienie siedzenia, jak poszło)')}
+            placeholder={t('Notatka (ustawienia, jak poszło)')}
             aria-label={t('Notatka do ćwiczenia {name}', { name: exName(it.exercise) })}
           />
           {(photos[it.key] || it.photo_path) && (

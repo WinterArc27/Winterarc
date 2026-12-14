@@ -54,9 +54,28 @@ const centerField = (el) => {
   if (!box) return;
   const b = box.getBoundingClientRect();
   const r = el.getBoundingClientRect();
-  const delta = r.top + r.height / 2 - (b.top + Math.min(b.height, vv ? vv.height : b.height) / 2);
-  if (Math.abs(delta) > 4) box.scrollBy({ top: delta, behavior: 'smooth' });
+  // pole widoczne nad klawiaturą = nic nie ruszamy; schowane = przesuwamy listę tak, żeby było na środku
+  const visTop = Math.max(b.top, 0) + 8;
+  const visBottom = Math.min(b.bottom, vv ? vv.height : b.bottom) - 8;
+  if (r.top >= visTop && r.bottom <= visBottom) return;
+  const delta = r.top + r.height / 2 - (visTop + visBottom) / 2;
+  box.scrollBy({ top: delta, behavior: 'smooth' });
 };
+// Stuknięcie w pole: fokus bez przesuwania strony przez iPhone'a (jedno przesunięcie listy zamiast dwóch skoków)
+const isText = (el) => !!el?.matches?.('textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=file]):not([type=color])');
+let touch = null;
+document.addEventListener('touchstart', (e) => {
+  const p = e.touches[0];
+  touch = p ? { x: p.clientX, y: p.clientY } : null;
+}, { passive: true });
+document.addEventListener('touchend', (e) => {
+  const el = e.target;
+  const p = e.changedTouches[0];
+  if (!isText(el) || el === document.activeElement || el.disabled || el.readOnly || !touch || !p) return;
+  if (Math.abs(p.clientX - touch.x) > 10 || Math.abs(p.clientY - touch.y) > 10) return;
+  e.preventDefault();
+  el.focus({ preventScroll: true });
+});
 document.addEventListener('focusin', (e) => {
   const el = e.target;
   if (!el.matches?.('input, textarea')) return;
@@ -64,7 +83,7 @@ document.addEventListener('focusin', (e) => {
   setTimeout(() => {
     sync();
     centerField(el);
-  }, 350);
+  }, 300);
 });
 document.addEventListener('focusout', () => setTimeout(sync, 100));
 

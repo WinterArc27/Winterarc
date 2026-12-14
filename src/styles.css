@@ -1408,6 +1408,21 @@ select option {
   margin-top: var(--sp-3);
 }
 
+.cam-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  padding: 0 var(--sp-5);
+}
+.cam-btn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
 .comment-form input {
   flex: 1;
   padding: 9px 12px;

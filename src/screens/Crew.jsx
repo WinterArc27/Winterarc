@@ -87,7 +87,7 @@ export default function Crew({ me }) {
 
 // ---------- feed: udostępnione treningi z reakcjami ----------
 function Feed({ data, me, names, reactions, setReactions, comments, setComments, onOpen, onPerson }) {
-  const { t, exName, group } = useI18n();
+  const { t, tp, exName, group } = useI18n();
   // rekordy: najlepszy szacowany max danej osoby w danym ćwiczeniu do tej pory
   const prsByWorkout = useMemo(() => {
     const best = {};
@@ -122,6 +122,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
       if (!g) continue;
       setsBy[g] = (setsBy[g] || 0) + (we.sets || []).filter((x) => !x.is_warmup).length;
     }
+    const nSets = vis.reduce((n, we) => n + (we.sets || []).filter((x) => !x.is_warmup).length, 0);
     const groupsDone = Object.keys(setsBy).sort((a, b) => setsBy[b] - setsBy[a]).map(group);
     const visIds = new Set(vis.map((we) => we.exercise_id));
     const prs = (prsByWorkout[w.id] || []).filter((s) => visIds.has(s.exercise_id));
@@ -191,8 +192,15 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
             {groupsDone.join(' · ')}
           </div>
           <div className="mute small">
-            {w.duration_min ? `${w.duration_min} min · ` : ''}{t('objętość')} {fmt(visibleVolume(w, me.id), 0)} kg
-            {w.visibility === 'selected' ? ` · ${t('dla wybranych')}` : ''} · <span className="open-hint">{t('szczegóły ›')}</span>
+            {[
+              w.duration_min ? `${w.duration_min}\u00A0min` : null,
+              `${vis.length}\u00A0${tp(vis.length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`,
+              `${nSets}\u00A0${tp(nSets, 'seria', 'serie', 'serii')}`,
+              `${fmt(visibleVolume(w, me.id), 0)}\u00A0kg`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            {w.visibility === 'selected' ? ` · ${t('dla wybranych')}` : ''}
           </div>
           {prs.map((s, i) => (
             <div key={i} className="small pr-line">

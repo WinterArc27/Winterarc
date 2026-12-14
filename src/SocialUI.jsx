@@ -199,8 +199,11 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
           maxLength={500}
           aria-label={t('Treść komentarza')}
         />
-        <label className="btn small icon-btn" aria-label={t('Odpowiedz zdjęciem')} title={t('Odpowiedz zdjęciem')}>
-          📷
+        <label className="btn small icon-btn cam-btn" aria-label={t('Odpowiedz zdjęciem')} title={t('Odpowiedz zdjęciem')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" />
+            <circle cx="12" cy="13" r="3.5" />
+          </svg>
           <input
             type="file"
             accept="image/*"

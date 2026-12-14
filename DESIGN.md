@@ -1,124 +1,377 @@
 # BEYOND: system projektowy
 
-Jedno źródło zasad wyglądu i działania aplikacji. Wzór to aplikacja Stronger: ciemno, dużo powietrza, duże liczby, obsługa jedną ręką na siłowni. Nowy ekran albo element powstaje z tego, co jest niżej. Jeśli czegoś tu brakuje, najpierw dopisz zasadę, potem buduj.
+Jedno źródło zasad wyglądu i działania aplikacji. **Każda zmiana wyglądu i każdy nowy element powstaje według tego pliku** (patrz „0. Jak stosować”). Jeśli czegoś tu brakuje, najpierw dopisz zasadę, potem buduj.
 
-## 1. Design tokens
+Plik ma 5 części, o które prosił właściciel:
+1. **Design System**: zasady ogólne, charakter, głos.
+2. **Design Tokens**: kolory, odstępy, czcionki, zaokrąglenia, ruch, warstwy.
+3. **UI Guidelines**: reguły wyglądu.
+4. **UX Guidelines**: zasady wygody.
+5. **Component Library**: gotowe elementy z wymiarami i stanami.
 
-Wszystkie w `:root` w `src/styles.css`. Kolory akcentu wylicza `src/theme.js` z wyboru w Profilu. W CSS nie wpisujemy liczb ani kolorów na sztywno, tylko `var(--…)`.
+---
 
-### Kolory
+## 0. Jak stosować (obowiązkowe przy każdej zmianie)
+
+Przed zmianą: przeczytaj części 2–5 dotyczące tego, co zmieniasz. Po zmianie, a przed commitem, przejdź tę listę. Każde „nie” = popraw przed wysłaniem.
+
+1. **Tokeny:** w nowym CSS nie ma liczb ani kolorów na sztywno (odstęp, zaokrąglenie, rozmiar tekstu, kolor = `var(--…)`). Wyjątki: wymiary grafik, 1 px obramowania, wartości w `max()`/`calc()` wynikające z tokenów.
+2. **Komponent:** użyłem istniejącego elementu z części 5 albo go rozszerzyłem. Nowy element = dopisany do części 5.
+3. **Jeden rząd = jedna wysokość:** elementy obok siebie (pole + przyciski, chipy, kafelki) mają tę samą wysokość, zaokrąglenie i styl obramowania.
+4. **Wyśrodkowanie:** ikona w przycisku jest na środku w pionie i poziomie (`inline-flex` + `align-items/justify-content: center`, SVG `display: block`).
+5. **Nic nie wystaje** poza swoje miejsce (pasek, kartę, okno, ekran).
+6. **Emoji tylko w treści społecznościowej** (🔥 💪 🏆 👋 🎉). Przyciski i interfejs = ikony SVG (część 3.5).
+7. **Tekst:** przez `t()` z wpisem w `src/en2.js`; liczba i jednostka nierozdzielne (twarda spacja); brak sierot.
+8. **Dotyk:** wszystko klikalne ma co najmniej 44×44 px (albo powiększony obszar kliknięcia).
+9. **Stany:** są wciśnięty, wyłączony, wybrany, pusty, ładowanie i błąd (część 3.7).
+10. **Motywy:** wygląda dobrze w ciemnym i jasnym motywie oraz z dowolnym akcentem (np. brązowym, nie tylko limonkowym).
+11. **iPhone:** pola mają 16 px, klawiatura nie zasłania pola, `prefers-reduced-motion` wyłącza animacje.
+12. **Dokumentacja:** nowe zasady i elementy dopisane tutaj; skrót zmiany w `CLAUDE.md`.
+
+---
+
+## 1. Design System (zasady ogólne)
+
+**Charakter:** siłownia nocą. Ciemno, mocno, konkretnie. Wzór to Stronger (układ i wygoda), ale nic z niego nie kopiujemy.
+
+**Zasady nadrzędne (w kolejności ważności):**
+1. **Szybkość na siłowni:** zapis serii jedną ręką, między seriami, w kilka sekund.
+2. **Liczby są najważniejsze:** ciężar, powtórzenia, wynik. Duże, czytelne, równej szerokości.
+3. **Jeden akcent:** kolor akcentu wskazuje główne działanie i najważniejszą rzecz. Reszta jest neutralna.
+4. **Spokój:** mało ramek, dużo powietrza, głębia przez jasność warstw, nie przez cienie.
+5. **Uczciwość:** szacunki opisane jako szacunki; maszyna nie udaje wolnego ciężaru.
+6. **Ekipa:** rywalizacja i motywacja widoczne, ale prywatne rzeczy (waga, plan, zdjęcia sylwetki) tylko dla właściciela.
+
+**Głos (teksty w aplikacji):**
+- Po polsku, krótko, na „ty”: „Zapisz”, „Zacznij”, „Dodaj serię”.
+- Przyciski = czasownik w trybie rozkazującym. Etykiety = rzeczownik. Bez kropek na końcu etykiet i przycisków.
+- Liczba z jednostką: „80 kg”, „12 powt.”, „3 tyg.”. Przecinek dziesiętny: „67,5 kg”.
+- Błąd mówi, co się stało i co zrobić: „Nie udało się zapisać. Sprawdź internet i spróbuj jeszcze raz.”
+- Pusty stan = jedno zdanie zachęty + działanie: „Zapisz pierwszy trening, a zobaczysz tu progres.”
+- Bez żargonu programistycznego; skróty siłowe (RIR, RPE, 1RM) mają „?” z wyjaśnieniem.
+
+---
+
+## 2. Design Tokens
+
+Wszystkie w `:root` w `src/styles.css`. Kolory akcentu (`--lime*`, `--accent-*`, `--on-accent`) wylicza `src/theme.js` z wyboru w Profilu, więc **nigdy nie zakładamy, że akcent jest limonkowy**. Jasny motyw nadpisuje te same nazwy w `:root[data-theme='light']`.
+
+### 2.1 Kolory
 
 | Token | Ciemny | Do czego |
 |---|---|---|
-| `--bg` | `#090909` | tło aplikacji |
-| `--card` / `--card-solid` | `#1c1c1e` | karty, wiersze list, kafelki |
-| `--fill`, `--fill-2`, `--fill-3`, `--fill-4` | biel 4 / 6 / 8 / 16% | pola, przyciski drugorzędne, stany wciśnięcia |
-| `--line` | biel 8% | obramowania kart i pól |
+| `--bg` | `#090909` | tło aplikacji (z poświatą akcentu u góry w `.app`) |
+| `--card` / `--card-solid` | `#1c1c1e` | karty, wiersze list, kafelki, okna menu |
+| `--fill` | biel 4% | tło drugorzędne (chipy, segmenty) |
+| `--fill-2` | biel 6% | pola wpisywania, przyciski ikon |
+| `--fill-3` | biel 8% | pola informacyjne w kartach, paski postępu |
+| `--fill-4` | biel 16% | stan wciśnięcia, suwaki |
+| `--line` | biel 8% | obramowania kart, pól, przycisków |
 | `--text` | `#f3f3ee` | tekst główny |
-| `--mute` | `#8f8f88` | opisy, podpisy, podpowiedzi |
-| `--lime` | akcent (domyślnie `#b6ff2e`) | główne działanie, zaznaczenie, wyróżnione liczby |
-| `--lime-soft`, `--line-lime`, `--accent-glow` | akcent 14 / 40 / 30% | tło wybranego, obwódka wybranego, poświata |
+| `--mute` | `#8f8f88` | opisy, podpisy, jednostki, podpowiedzi |
+| `--lime` | akcent | główne działanie, wybrane, najważniejsza liczba |
+| `--lime-soft` | akcent 14% | tło wybranego elementu |
+| `--line-lime` | akcent 40% | obwódka wybranego elementu |
+| `--accent-glow` | akcent 30% | poświata przycisku głównego |
 | `--accent-text` | akcent czytelny na tle | napisy w kolorze akcentu |
-| `--on-accent` | `#0b0b0b` | tekst na przycisku w kolorze akcentu |
-| `--danger` | `#ff6b5c` | usuwanie, regres, pominięty dzień |
+| `--on-accent` | `#0b0b0b` | tekst i ikona na tle akcentu |
+| `--danger` | `#ff6b5c` | usuwanie, błąd, regres, pominięty dzień |
 | `--done` | `#2fbf71` | zrobione, progres |
 | `--gold` | `#d6b66f` | rekord, cały tydzień zrobiony, 1. miejsce |
 
-Kolory poziomów siły (Nowicjusz → Bóg) są stałe, opisane w `CLAUDE.md`, i służą tylko do sylwetki, poziomów i wyników 0–100.
+Kolory stałe właściciela, używane tylko w swoich miejscach:
+- **Poziomy siły:** Nowicjusz `#48DDE0`, Średniozaawansowany `#B5E853`, Zaawansowany `#FF8A5B`, Pro `#F052A5`, Bóg `#D6B66F`. Tylko sylwetka, poziomy i wynik 0–100.
+- **Regeneracja:** `#008000` gotowe, `#FFFF00` prawie, `#8B0000` regeneruje.
+- **Kolory treningów w planie:** wybiera użytkownik.
 
-### Odstępy (`--sp-*`)
-
-`2 · 4 · 6 · 8 · 10 · 12 · 16 · 20 · 24 · 32` px = `--sp-1` … `--sp-10`.
-
-- W środku elementu (ikona–tekst, liczba–jednostka): `--sp-2` … `--sp-3`.
-- Między wierszami listy: `--sp-4`. Między kartami: `--sp-5`.
-- Wcięcie karty: 14–16 px. Margines ekranu: 16 px (`.content`).
-- Nad nagłówkiem sekcji większy odstęp niż pod nim (nagłówek należy do treści pod nim).
-
-### Zaokrąglenia (`--r-*`)
-
-`--r-xs` 4 (znaczniki, paski) · `--r-sm` 8 (małe przyciski, miniatury) · `--r-md` 12 (pola, wiersze list, przyciski) · `--r-lg` 16 (karty) · `--r-xl` 20 (kafelki, okna) · `--r-pill` (chipy, odznaki). Element w środku ma mniejsze zaokrąglenie niż jego karta.
-
-### Tekst (`--fs-*`)
+### 2.2 Odstępy (`--sp-*`)
 
 | Token | px | Do czego |
 |---|---|---|
-| `--fs-2xs` | 11 | drobne etykiety, znaczniki |
-| `--fs-xs` | 12 | podpisy pod liczbami, legenda |
-| `--fs-sm` | 13 | opisy, tekst `.mute.small` |
+| `--sp-1` | 2 | drobne przesunięcia |
+| `--sp-2` | 4 | ikona ↔ tekst w małych elementach |
+| `--sp-3` | 6 | elementy w jednym rzędzie (pole + przyciski) |
+| `--sp-4` | 8 | wiersze listy, chipy |
+| `--sp-5` | 10 | karty pod sobą |
+| `--sp-6` | 12 | kolumny w karcie, sekcje w karcie |
+| `--sp-7` | 16 | margines ekranu, wcięcie karty, odstęp pod zakładkami |
+| `--sp-8` | 20 | nad nagłówkiem sekcji |
+| `--sp-9` | 24 | duże przerwy między blokami ekranu |
+| `--sp-10` | 32 | koniec ekranu, puste stany |
+
+Zasady:
+- Bliżej = bardziej powiązane. Nagłówek sekcji ma większy odstęp nad sobą niż pod sobą.
+- Odstęp w środku elementu jest mniejszy niż odstęp między elementami.
+
+### 2.3 Zaokrąglenia (`--r-*`)
+
+| Token | px | Do czego |
+|---|---|---|
+| `--r-xs` | 4 | paski postępu, małe znaczniki |
+| `--r-sm` | 8 | miniatury, małe przyciski ikon w treści |
+| `--r-md` | 12 | pola, przyciski, wiersze list, pola informacyjne |
+| `--r-lg` | 16 | karty, przycisk „+” |
+| `--r-xl` | 20 | kafelki partii, duże okna |
+| `--r-pill` | 999 | chipy, etykiety stanu, znaczniki w jednej linijce |
+
+Zasady:
+- Element w środku ma mniejsze zaokrąglenie niż jego karta.
+- Pigułka (`--r-pill`) tylko dla tekstu w jednej linijce. Tekst, który może się zawinąć, ma `--r-md`.
+
+### 2.4 Typografia
+
+Czcionki:
+- `--display` (Barlow Condensed): nagłówki, liczby, wyniki, nazwy treningów, znaczniki („REKORD”).
+- `--body` (Barlow): cała reszta.
+
+| Token | px | Do czego |
+|---|---|---|
+| `--fs-2xs` | 11 | drobne etykiety, znaczniki A1/2:1 |
+| `--fs-xs` | 12 | podpisy pod liczbami, legenda, etykiety stanu |
+| `--fs-sm` | 13 | opisy, `.mute.small` |
 | `--fs-md` | 14 | tekst w kartach, chipy, notatki |
 | `--fs-base` | 15 | przyciski, wiersze list |
 | `--fs-input` | 16 | pola wpisywania (mniej = iPhone powiększa stronę) |
 | `--fs-lg` | 18 | tytuły kart |
 | `--fs-xl` | 22 | liczby w statystykach |
 | `--fs-2xl` | 24 | nagłówki sekcji |
-| `--fs-3xl` | 30 | duże liczby i wyniki |
+| `--fs-3xl` | 30 | nagłówki okien, duże wyniki |
 
-Czcionki: `--display` (Barlow Condensed) na nagłówki, liczby i wyniki; `--body` (Barlow) na resztę. Liczby zawsze cyframi równej szerokości (`tabular-nums`).
+Większe niż 30 px tylko dla liczb-bohaterów (np. nazwa treningu w karcie planu 38 px, nagłówek ekranu).
 
-### Ruch, cienie, warstwy
+Zasady:
+- Liczby: `font-variant-numeric: tabular-nums` (kolumny się nie przesuwają).
+- Nagłówki: `text-wrap: balance`. Akapity: `text-wrap: pretty`.
+- `typo()` w `t()` dodaje twarde spacje po jednoliterowych słowach, między liczbą a jednostką i przed półpauzą.
+- Waga czcionki: 500 zwykły tekst, 600 etykiety, 700–800 nagłówki i liczby. Nie więcej niż 3 rozmiary tekstu w jednej karcie.
 
-- `--t-fast` 0,1 s (wciśnięcie), `--t-base` 0,18 s (pojawienie się), `--ease`. Animacja tylko w odpowiedzi na działanie; przy `prefers-reduced-motion` wyłączona.
-- `--shadow-1`, `--shadow-2`: w ciemnym motywie głębię robi jaśniejsza karta, nie cień.
-- `--z-nav` 20, `--z-modal` 100, `--z-toast` 200.
+### 2.5 Ruch, cienie, warstwy
 
-## 2. UI Guidelines (wygląd)
+**Ruch:**
+- `--t-fast` 0,1 s: wciśnięcie.
+- `--t-base` 0,18 s: pojawienie się, zmiana stanu.
+- Krzywa `--ease`.
+- Animacja tylko w odpowiedzi na działanie. Przy `prefers-reduced-motion` wszystko wyłączone (globalnie w CSS).
 
-1. **Hierarchia przez jasność:** tło `--bg` → karta `--card` → pole `--fill-2`. Każdy poziom wyżej jest trochę jaśniejszy. Nie kładziemy karty na karcie w tym samym kolorze.
-2. **Jeden akcent na ekranie, jedno główne działanie.** Kolor akcentu ma przycisk główny (`.btn.primary`), wybrany element i najważniejsza liczba. Reszta jest neutralna.
-3. **Liczby są bohaterem:** ciężar, powtórzenia i wynik pisane `--display`, duże. Jednostka mniejsza i `--mute`.
-4. **Tekst:** zawsze przez `t()`, który daje twarde spacje (`typo()`). Nagłówki `text-wrap: balance`, akapity `pretty`. Bez wersalików w zdaniach, bez kropki na końcu etykiet.
-5. **Ikony:** obrysowe SVG o grubości 2, w kolorze tekstu; emoji tylko w treściach społecznościowych (🔥 💪 🏆 👋).
-6. **Stany:** wybrany = `--lime-soft` + `--line-lime`; wyłączony = `opacity: 0.45`; błąd = `--danger`; pusty stan = jedno zdanie `--mute` + działanie, jeśli jest.
-7. **Siatka:** jedna kolumna, maks. 520 px szerokości, margines 16 px. Wiersz listy: miniatura/ikona po lewej, treść, wartość albo strzałka po prawej.
-8. **Jasny motyw:** te same tokeny mają jasne wartości w `:root[data-theme='light']`; nowy element musi działać w obu.
+**Cienie:**
+- `--shadow-1` i `--shadow-2`.
+- W ciemnym motywie głębię daje jaśniejsza warstwa, cień tylko pod elementami unoszącymi się (powiadomienie, menu).
 
-9. **Krawędzie:** nic nie wystaje poza swoje miejsce (pasek, kartę, okno). Przycisk „+” siedzi w całości w dolnym pasku, a wyróżnia go kolor akcentu i kształt. Elementy nie kończą się „prawie” równo z krawędzią innego: albo są równo, albo mają odstęp `--sp-4` lub więcej. Tekst zawijany obok znacznika zaczyna się pod tekstem, nie pod znacznikiem (`.pr-line`). Zakładki przewijane w bok wygasają przy krawędzi.
-10. **Pigułka czy prostokąt:** `--r-pill` tylko dla krótkich etykiet w jednej linijce (`white-space: nowrap`). Pole z tekstem, który może się zawinąć (np. partie treningu w karcie planu `.plan-meta`), to jedno pole z zaokrągleniem `--r-md`, bo pełna pigułka przy dwóch linijkach wygląda krzywo.
-11. **Etykieta stanu mniejsza niż to, czego dotyczy:** stan („Gotowe”, „Regeneruje”) to mała pigułka w kolorze stanu, nazwa partii lub ćwiczenia zostaje najważniejsza.
-12. **Dwie kolumny w karcie:** gdy obok tytułu jest wolne miejsce, opis idzie w prawą kolumnę (granica na środku, `.feed-sum.split`: w Ekipie nazwa treningu | opis dla ekipy); bez tytułu opis zajmuje całą szerokość.
+**Warstwy:** `--z-nav` 20, `--z-modal` 100, `--z-toast` 200.
 
-## 3. UX Guidelines (wygoda)
+---
 
-1. **Jedna ręka, siłownia:** pola serii i ptaszek co najmniej 44×44 px, ważne przyciski w dolnej połowie ekranu, minimum pisania (podpowiedzi, ptaszek przepisuje wartości).
-2. **Klawiatura:** pola 16 px; przy pisaniu dolny pasek znika, a lista przesuwa się tylko wtedy, gdy pole jest schowane (`src/main.jsx`). Pola liczbowe mają `inputMode="decimal"` / `numeric`.
-3. **Bez utraty danych:** zapis automatyczny tam, gdzie się da; usuwanie i porzucenie zawsze przez `confirmDialog`; nietknięty trening może zniknąć sam.
-4. **Natychmiastowa odpowiedź:** każde stuknięcie daje reakcję (wciśnięcie, zmiana koloru, wibracja przy rekordzie). Ładowanie = szkielet albo przygaszony tekst, nie pusty ekran.
-5. **Wyjaśniaj na miejscu:** krótki opis + „?” (`src/Info.jsx`) zamiast długich tekstów. Pierwsze użycie funkcji = jedna karta „Jak działa…” z „Rozumiem”.
-6. **Przewidywalna nawigacja:** 4 zakładki + „+” na środku; okna zamyka „×” albo strzałka wstecz w tym samym miejscu; powrót wraca tam, skąd się przyszło.
-7. **Uczciwe liczby:** szacunki opisane jako szacunki; maszyna nigdy nie udaje wolnego ciężaru (zasady w `CLAUDE.md`).
-8. **Motywacja bez nachalności:** rekordy, trofea, podium i serie tygodni pokazujemy w chwili sukcesu; każde wyskakujące okno da się wyłączyć w Profilu.
-9. **Prywatność:** waga, plan i zdjęcia sylwetki widzi tylko właściciel; udostępnianie zawsze z wyborem odbiorców.
+## 3. UI Guidelines (wygląd)
 
-## 4. Component Library
+### 3.1 Układ
+- Jedna kolumna, maks. 520 px, margines ekranu 16 px (`.content`).
+- Nagłówek ekranu: logo, tytuł (`--display`, duży), po prawej avatar albo działanie.
+- Kolejność na ekranie: najważniejsze u góry (plan dnia, wynik), potem szczegóły, na końcu rzadkie działania.
+- Dwie kolumny w karcie, gdy obok tytułu jest wolne miejsce: tytuł po lewej, opis po prawej, granica na środku (`.feed-sum.split`). Bez tytułu opis zajmuje całą szerokość.
+- Statystyki: liczba duża (`--display`), pod nią podpis mały `--mute`. W linijce tekstu: „100 min · 9 ćwiczeń · 19 serii · 6059 kg”.
 
-Gotowe elementy. Zanim zrobisz nowy, użyj albo rozszerz istniejący.
+### 3.2 Hierarchia i warstwy
+- Tło `--bg` → karta `--card` → pole `--fill-2`. Każda warstwa wyżej jest trochę jaśniejsza.
+- Nie kładziemy karty na karcie w tym samym kolorze.
+- Na ekranie jest jedno główne działanie (`.btn.primary`). Reszta to przyciski zwykłe.
 
-| Element | Gdzie | Użycie |
+### 3.3 Kolor
+- Akcent tylko dla: głównego przycisku, wybranego elementu, aktywnej zakładki, najważniejszej liczby, linków.
+- Kolory stanu (`--danger`, `--done`, `--gold`) tylko ze znaczeniem, nie do ozdoby.
+- Tekst na kolorowym tle: `--on-accent` na akcencie, biały na ciemnych gradientach planu.
+- Kontrast tekstu co najmniej 4,5:1 (`--mute` na `--card` spełnia; ciemniejszego szarego nie używamy do tekstu).
+
+### 3.4 Krawędzie i wyrównanie
+- **Nic nie wystaje** poza swoje miejsce. Przycisk „+” siedzi w całości w dolnym pasku, wyróżniony kolorem i kształtem.
+- Elementy kończą się albo równo z krawędzią, albo z odstępem co najmniej `--sp-4`. Nigdy „prawie równo”.
+- **Jeden rząd = jedna wysokość** (np. komentarz: pole, aparat i „Wyślij” mają po 44 px, `--r-md` i to samo obramowanie).
+- Tekst zawijany obok znacznika zaczyna się pod tekstem, nie pod znacznikiem (`.pr-line`).
+- Zakładki przewijane w bok wygasają przy krawędzi (maska), zamiast się urywać.
+- Liczby w kolumnach są wyrównane (tabular-nums, równe szerokości kolumn).
+
+### 3.5 Ikony i obrazy
+- Ikony to SVG obrysowe: `viewBox 0 0 24 24`, `fill: none`, `stroke: currentColor`, grubość 1,8–2, końce zaokrąglone.
+- Rozmiar: 22–24 px w pasku i przyciskach, 16–18 px w treści.
+- Ikona w przycisku jest wyśrodkowana (`inline-flex`, `center`, SVG `display: block`).
+- **Emoji nie zastępują ikon w interfejsie** (np. aparat to ikona, nie 📷). Emoji są tylko w treści społecznościowej i w świętowaniu.
+- Miniatury ćwiczeń: biały kwadrat `--r-sm`, 32–44 px. Sylwetki i grafiki właściciela nie są zastępowane rysunkami.
+- Zdjęcia użytkowników: przycięte `object-fit: cover`, klik = podgląd na cały ekran.
+
+### 3.6 Formularze
+- Pole: wysokość 44 px (min.), `--fill-2`, obramowanie `--line`, `--r-md`, tekst 16 px, podpis nad polem (`label.field`).
+- Fokus: obwódka w akcencie (`--lime`) + delikatna poświata `--lime-soft`.
+- Pola liczbowe: `inputMode="decimal"` (kg) albo `numeric` (powtórzenia).
+- Podpowiedź w pustym polu: przygaszony tekst, przerywany obrys.
+- Notatki rosną z tekstem (`src/autoGrow.js`), bez przewijania w środku pola.
+- Wybór z listy: `src/Select.jsx`, nie systemowy `<select>`.
+
+### 3.7 Stany
+
+| Stan | Wygląd |
+|---|---|
+| Wciśnięty | `transform: scale(0.97)` albo `--fill-4`, `--t-fast` |
+| Wybrany | tło `--lime-soft` + obwódka `--line-lime` (chip/zakładka: tło `--lime`, tekst `--on-accent`) |
+| Wyłączony | `opacity: 0.45`, bez reakcji |
+| Fokus (klawiatura) | `outline: 2px solid var(--lime)`, `outline-offset: 2px` |
+| Ładowanie | przygaszony tekst albo „…” w przycisku; nie pusty ekran |
+| Pusty | jedno zdanie `--mute` + działanie, jeśli jest |
+| Błąd | tekst `--danger` (`.err`) pod elementem, co zrobić |
+| Sukces | krótkie powiadomienie (`.pr-toast`) albo zmiana koloru na `--done` |
+
+Etykieta stanu jest mniejsza niż to, czego dotyczy (np. „Regeneruje” to mała pigułka, nazwa partii zostaje najważniejsza).
+
+### 3.8 Wykresy i dane
+- Linia w kolorze akcentu, siatka `--chart-grid`, opisy `--chart-text`.
+- Zawsze podpisany okres (suwak 1–12 mies.) i jednostka.
+- Pierwszy i ostatni punkt opisane (Start · Teraz). Zmiana: + zielona, − czerwona, 0 szara.
+
+### 3.9 Motywy
+- Każdy element korzysta z tokenów, więc działa w ciemnym, jasnym i z każdym akcentem.
+- Nowy kolor = nowy token w obu motywach.
+
+---
+
+## 4. UX Guidelines (wygoda)
+
+### 4.1 Siłownia i jedna ręka
+- Elementy klikalne co najmniej 44×44 px. Pola serii i ptaszek duże.
+- Główne działania w dolnej połowie ekranu. „+” zawsze w pasku.
+- Minimum pisania: podpowiedzi, ptaszek przepisuje wartości, plan wypełnia ćwiczenia.
+
+### 4.2 Nawigacja
+- 4 zakładki + „+” na środku dolnego paska. Aktywna zakładka w akcencie z kreską u góry.
+- Okno zamyka „Zamknij”/„×” w prawym górnym rogu albo przeciągnięcie w dół (podgląd zdjęcia).
+- Powrót wraca tam, skąd się przyszło (np. z edycji treningu do ekranu ćwiczenia).
+- Klik w kartę = szczegóły; cała karta jest klikalna, nie tylko napis.
+
+### 4.3 Klawiatura (iPhone)
+- Pola 16 px, `maximum-scale=1` (bez powiększania strony).
+- Przy pisaniu dolny pasek znika, aplikacja zajmuje część nad klawiaturą, a lista przesuwa się tylko wtedy, gdy pole jest schowane (`src/main.jsx`). Ekran nie skacze.
+- Strzałki nad klawiaturą przechodzą między polami serii.
+
+### 4.4 Dane i bezpieczeństwo
+- Zapis automatyczny tam, gdzie się da (profil, plan).
+- Usuwanie i porzucanie zawsze przez `confirmDialog` z opisem skutków.
+- Nietknięty trening może zniknąć sam; trening z danymi nigdy.
+- Niekompletna seria przy zapisie = okienko z listą, co jest niekompletne.
+
+### 4.5 Informacja zwrotna
+- Każde stuknięcie daje reakcję (wciśnięcie, zmiana koloru).
+- Rekord: powiadomienie u góry + wibracja. Nowe trofeum: okno po treningu (do wyłączenia).
+- Błąd sieci: komunikat i możliwość ponowienia; obrazki próbują się wczytać ponownie same.
+
+### 4.6 Wyjaśnianie
+- Krótki opis + „?” (`src/Info.jsx`) zamiast długich tekstów.
+- Pierwsze użycie funkcji: jedna karta „Jak działa…” z „Rozumiem”, potem nigdy więcej.
+- Liczby szacunkowe opisane jako szacunek.
+
+### 4.7 Motywacja bez nachalności
+- Sukcesy pokazujemy w chwili, gdy się zdarzają (rekord, trofeum, podium, seria tygodni).
+- Każde wyskakujące okno da się wyłączyć w Profilu.
+- Porównania z ekipą uczciwe (wyrównanie płci, siła względem wagi).
+
+### 4.8 Prywatność
+- Waga, plan, zdjęcia sylwetki: tylko właściciel.
+- Udostępnianie zawsze z wyborem odbiorców; domyślne ustawienie widoczne przed zapisem.
+
+### 4.9 Wydajność
+- Obrazki z pamięcią podręczną (tydzień), bez leniwego ładowania w listach na iPhonie.
+- Dane pobierane raz i liczone w aplikacji; pobieranie dodatkowe tylko, gdy jest coś nowego.
+
+---
+
+## 5. Component Library
+
+Przed zrobieniem nowego elementu użyj albo rozszerz jeden z tych.
+
+### 5.1 Przyciski
+
+| Wariant | Klasa | Wygląd | Kiedy |
+|---|---|---|---|
+| Zwykły | `.btn` | `--fill`, obramowanie `--line`, `--r-md`, 12×16 px, 15 px | działania drugorzędne |
+| Główny | `.btn.primary` | tło `--lime`, tekst `--on-accent`, 700 | jedno na ekranie |
+| Niebezpieczny | `.btn.danger` | tekst `--danger`, przezroczysty | usuń, porzuć |
+| Mały | `.btn.small` | 7×12 px, 13,5 px | w kartach, w rzędzie z innymi |
+| Na całą szerokość | `.btn.block` | 100% | główne działanie karty/okna |
+| Link | `button.link` | bez tła, akcent | „Zobacz więcej”, „Kto?” |
+| Ikona | `.icon-btn` / `.cf-cam` | kwadrat, ikona SVG na środku | aparat, udostępnij, ⋯ |
+| „+” w pasku | `.nav .fab` | 52×52, `--r-lg`, akcent, w całości w pasku | nowy trening |
+
+Stany: wciśnięty `scale(0.97)`, wyłączony `opacity: 0.45`, fokus obwódka akcentu.
+
+### 5.2 Karty i wiersze
+
+| Element | Klasa | Wygląd |
 |---|---|---|
-| Przycisk | `.btn`, `.btn.primary`, `.btn.block`, `.btn.danger`, `button.link` | główne działanie = `primary`, reszta zwykły |
-| Karta | `.card`, `.card.hot` | grupa treści; `hot` = wyróżniona lewym paskiem |
-| Wiersz listy | `.list-item` (`.picked`) | ćwiczenie, osoba, trening; cały wiersz klikalny |
-| Nagłówek sekcji | `.section-title` (`.with-icon`) | tytuł grupy, kolor akcentu |
-| Chip | `.chip` (`.on`), `.chips` | filtry, szybki wybór, przewijane w bok |
-| Zakładki / przełącznik | `.tabs`, `.seg` | 2–4 widoki jednego ekranu |
-| Pole | `input`, `textarea.note`, `label.field` | podpis nad polem, 16 px; notatka rośnie sama (`src/autoGrow.js`) |
-| Lista wyboru | `src/Select.jsx` | zamiast systemowego `<select>` |
-| Potwierdzenie | `confirmDialog`, `askSwap` w `src/Confirm.jsx` | usuwanie, porzucanie, wybór z 2–3 opcji |
-| Okno | `.modal` | pełny ekran od dołu, wysokość widocznej części |
-| Podpowiedź | `src/Info.jsx` | opis + „?” |
+| Karta | `.card` | `--card`, `--line`, `--r-lg`, 14×16 px, odstęp `--sp-5` |
+| Karta wyróżniona | `.card.hot` | lewy pasek akcentu (np. własny trening w Ekipie) |
+| Karta planu | `.card.plan-card` | gradient w kolorze treningu, tytuł 38 px wersalikami, pole partii `.plan-meta` (`--r-md`) |
+| Wiersz listy | `.list-item` | `--card`, `--r-md`, 13×14 px, odstęp `--sp-4`; miniatura po lewej, wartość po prawej |
+| Wiersz progresu | `.list-item.prog-row` | nazwa, start, szac. max, mini-wykres |
+| Karta w Ekipie | `.card` + `.feed-sum` | avatar + imię + data; nazwa \| opis; partie; 4 statystyki; rekordy `.pr-line`; reakcje; komentarz |
+
+### 5.3 Wybór i przełączanie
+
+| Element | Klasa | Kiedy |
+|---|---|---|
+| Chip | `.chip` (`.on`), w `.chips` | filtry, szybki wybór; pigułka, przewijane w bok |
+| Zakładki | `.tabs` (`.scroll`) | 2–5 widoków ekranu; przewijane wygasają przy krawędzi |
+| Przełącznik segmentowy | `.seg` | 2–4 opcje jednej wartości (np. Tydzień/Miesiąc) |
+| Kafelki partii | `.group-tile` | filtr partii z grafiką, 100×114 px |
+| Lista wyboru | `src/Select.jsx` | wiele opcji, zamiast `<select>` |
+| Suwak | `input[type=range]` / suwak z dwiema gałkami | okres, zakres powtórzeń |
+
+### 5.4 Pola
+
+| Element | Klasa | Uwagi |
+|---|---|---|
+| Pole | `input`, `label.field` | 16 px, 44 px wysokości, podpis nad polem |
+| Notatka | `textarea.note` | 14 px, rośnie z tekstem |
+| Pole serii | w `Workout.jsx` | duże cyfry `--display`, podpowiedź przygaszona |
+| Komentarz | `.comment-form` | pole + aparat `.cf-cam` + „Wyślij”, wszystko 44 px i `--r-md` |
+
+### 5.5 Okna i komunikaty
+
+| Element | Gdzie | Kiedy |
+|---|---|---|
+| Okno | `.modal`, `.modal-head`, `.modal-body` | pełny ekran, wysokość widocznej części, „Zamknij” po prawej |
+| Potwierdzenie | `confirmDialog`, `askSwap` (`src/Confirm.jsx`) | usuwanie, porzucanie, wybór 2–3 opcji |
+| Panel od dołu | lista reakcji „Kto?” | krótka lista bez opuszczania ekranu |
+| Powiadomienie | `.pr-toast` | sukces u góry, sam znika po ok. 2,6 s, klik zamyka |
+| Podpowiedź „?” | `src/Info.jsx` | wyjaśnienie pojęcia |
+| Karta „Jak działa” | jednorazowa, z „Rozumiem” | pierwsze użycie funkcji |
+
+### 5.6 Znaczniki
+
+| Element | Klasa | Wygląd |
+|---|---|---|
+| Rekord | `.badge` w `.pr-line` | akcent, `--display` 800, `--r-sm` |
+| Nowy w ekipie | `.new-pill` | pigułka z obwódką akcentu, bez zawijania |
+| Stan regeneracji | `.recov-tag` | mała pigułka w kolorze stanu |
+| Superseria / bloczki | A1, 2:1 | małe znaczniki przy nazwie |
+
+### 5.7 Grafika i dane
+
+| Element | Plik | Kiedy |
+|---|---|---|
 | Avatar | `src/Avatar.jsx` | zdjęcie profilowe w kółku |
-| Miniatura ćwiczenia | `src/ExThumb.jsx` | biały kwadrat 32–44 px |
-| Ikona partii | `src/GroupIcon.jsx` | wycinek sylwetki z podświetloną partią |
+| Miniatura ćwiczenia | `src/ExThumb.jsx` | lista, trening, plan, Ekipa |
+| Ikona partii | `src/GroupIcon.jsx` | nagłówki partii, filtr |
 | Sylwetka | `src/Figure.jsx`, `src/MiniFigure.jsx` | poziomy siły, trenowane partie |
-| Medal | `src/Medal.jsx` | trofea (4 kształty × 4 poziomy) |
-| Mini-wykres | `src/Spark.jsx` | trend w wierszu listy |
+| Medal | `src/Medal.jsx` | trofea |
+| Wykres | `src/Chart.jsx` | historia wyniku, masa ciała |
+| Mini-wykres | `src/Spark.jsx` | trend w wierszu |
 | Podgląd zdjęcia | `src/Lightbox.jsx` | pełny ekran, szczypanie, w dół = zamknij |
-| Powiadomienie | `.pr-toast` | krótki sukces u góry, sam znika |
-| Znacznik | `.new-pill`, znaczniki A1/2:1 | krótka informacja przy nazwie |
+| Kalendarz / lata | `Calendar`, `YearsGrid` (`src/SocialUI.jsx`) | aktywność w czasie |
 
-## 5. Zasady zmian
+---
 
-- Nowy CSS: tylko tokeny. Brakuje wartości → dodaj token tutaj i w `:root`, nie wpisuj liczby.
-- Nowy tekst: `t()` + wpis w `src/en2.js`.
-- Każda zmiana wyglądu: sprawdzić ciemny i jasny motyw, iPhone z klawiaturą, `prefers-reduced-motion`.
+## 6. Historia ustaleń z właścicielem (stosować zawsze)
+
+- Przycisk „+” w całości w pasku, wyróżniony kolorem i kształtem; nic nie wystaje.
+- Partie w karcie planu: jedno pole `--r-md` (nie pigułka), od największej liczby serii.
+- Ekipa: nazwa treningu | opis dla ekipy; pod spodem partie od największej liczby serii; 4 statystyki zamiast „szczegóły”.
+- Aparat w komentarzu: ikona SVG, wyśrodkowana, przycisk jak reszta rzędu.
+- Notatki bez przewijania, rosną z tekstem, 14 px.
+- Etykiety stanu małe; nazwy najważniejsze.
+- Karty `#1c1c1e`, delikatna poświata akcentu na tle.

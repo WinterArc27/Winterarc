@@ -88,6 +88,55 @@ body {
   overflow-wrap: break-word;
   hyphens: manual;
 }
+/* zachowanie jak w aplikacji: bez opóźnienia i powiększania przy podwójnym stuknięciu, bez zaznaczania napisów na przyciskach */
+html {
+  touch-action: manipulation;
+}
+button,
+.chip,
+.btn,
+nav {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+img {
+  -webkit-user-drag: none;
+}
+::selection {
+  background: var(--lime-soft);
+}
+::placeholder {
+  color: var(--mute);
+  opacity: 1;
+}
+/* iOS nie powiększa strony przy wpisywaniu, gdy pole ma co najmniej 16 px */
+textarea {
+  font-size: max(16px, 1em);
+}
+/* lekkie wciśnięcie dla przycisków bez własnej reakcji */
+.chip,
+.pl-row,
+.linklike {
+  transition: transform 0.1s, opacity 0.15s;
+}
+.chip:active,
+.pl-row:active,
+.linklike:active {
+  transform: scale(0.97);
+}
+button:disabled {
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 /* nagłówki i tytuły: wiersze równej długości */
 h1, h2, h3, h4, .section-title, .modal-head, .card-title {
   text-wrap: balance;
@@ -1310,7 +1359,7 @@ select option {
 .comment-form input {
   flex: 1;
   padding: 9px 12px;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .mute-link {
@@ -1408,7 +1457,7 @@ textarea.note {
   border-radius: 10px;
   color: var(--text);
   font-family: var(--body);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.35;
 }
 
@@ -2819,7 +2868,7 @@ body:has(.modal) .content {
   background: var(--fill);
   color: var(--text);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.4;
   resize: vertical;
 }

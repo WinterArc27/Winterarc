@@ -38,7 +38,7 @@ const Ctx = createContext(null);
 
 // Nazwa ćwiczenia w bieżącym języku także poza komponentami z hookiem (zmiana języka odświeża całą aplikację).
 let CURRENT = readLang() || 'pl';
-export const exLabel = (ex) => (CURRENT === 'en' && ex?.name_en ? ex.name_en : ex?.name || '');
+export const exLabel = (ex) => typo(CURRENT === 'en' && ex?.name_en ? ex.name_en : ex?.name || '');
 
 // Nazwa partii mięśni i sprzętu w bieżącym języku poza komponentami (klucze w bazie zostają polskie).
 export const grLabel = (g) => (CURRENT === 'en' ? GROUP_EN[g] || g : g);
@@ -91,7 +91,7 @@ export function I18nProvider({ children }) {
       const f = PLURAL_EN[one];
       return f ? (n === 1 ? f[0] : f[1]) : one;
     };
-    const exName = (ex) => (en && ex?.name_en ? ex.name_en : ex?.name || '');
+    const exName = (ex) => typo(en && ex?.name_en ? ex.name_en : ex?.name || '');
     const group = (g) => (en ? GROUP_EN[g] || g : g);
     const equip = (e) => (en ? EQUIP_EN[e] || e : e);
     // względny czas: dziś, wczoraj, 3 dni temu, 2 tyg. temu

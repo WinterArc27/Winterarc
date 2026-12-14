@@ -111,8 +111,13 @@ img {
   opacity: 1;
 }
 /* iOS nie powiększa strony przy wpisywaniu, gdy pole ma co najmniej 16 px */
-textarea {
-  font-size: max(16px, 1em);
+/* przy otwartej klawiaturze: aplikacja tylko w widocznej części ekranu, bez dolnego paska */
+html.kb .app {
+  top: var(--vv-top, 0px);
+  height: var(--vv-h, 100%);
+}
+html.kb .nav {
+  display: none;
 }
 /* lekkie wciśnięcie dla przycisków bez własnej reakcji */
 .chip,
@@ -1449,16 +1454,18 @@ select option {
 
 textarea.note {
   width: 100%;
-  min-height: 40px;
+  min-height: 38px;
   margin: 0 0 10px;
   padding: 9px 12px;
-  resize: vertical;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
   background: var(--fill);
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--text);
   font-family: var(--body);
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.35;
 }
 

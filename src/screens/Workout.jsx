@@ -12,6 +12,7 @@ import { hintOf } from '../prefill';
 import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight, defaultRatio, e1rm, effKg } from '../lib';
 import { useI18n, exLabel } from '../i18n';
 import ExThumb from '../ExThumb.jsx';
+import { autoGrow } from '../autoGrow';
 
 const pad = (n) => String(n).padStart(2, '0');
 const mmss = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
@@ -1012,6 +1013,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           <textarea
             className="note"
             rows={1}
+            ref={autoGrow}
             value={it.note || ''}
             onChange={(e) => setItem(i, { note: e.target.value })}
             placeholder={t('Notatka (np. ustawienie siedzenia, jak poszło)')}

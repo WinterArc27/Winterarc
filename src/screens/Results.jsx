@@ -22,6 +22,9 @@ import Chevron from '../Chevron';
 import Skeleton from '../Skeleton';
 import Empty from '../Empty';
 
+// ostatnio wczytane wpisy wagi: powrót do Wyników pokazuje wynik od razu (i tak odświeżamy w tle)
+let weightsMemo = null;
+
 export default function Results({ me, onProfileSaved, reopen = null, onReopened }) {
   const { t } = useI18n();
   const [data, setData] = useState(null);
@@ -344,7 +347,10 @@ function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReo
   const { t } = useI18n();
   const [uid, setUid] = useState(me.id);
   const [tab, setTab] = useState('cwiczenia');
-  const [weights, setWeights] = useState([]); // własne wpisy wagi (tylko dla mnie)
+  // własne wpisy wagi (tylko dla mnie); null = jeszcze się wczytują. Wynik liczymy dopiero z nimi,
+  // inaczej najpierw pokazywał się wynik z wagą z profilu (np. 80), a po chwili poprawny (79).
+  const [weightsRaw, setWeightsRaw] = useState(weightsMemo);
+  const weights = weightsRaw || [];
   const person = profiles.find((p) => p.id === uid);
   const isMe = uid === me.id;
 
@@ -353,7 +359,10 @@ function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReo
       .from('body_weights')
       .select('id,day,weight_kg,note')
       .order('day')
-      .then(({ data }) => setWeights(data || []));
+      .then(({ data }) => {
+        weightsMemo = data || [];
+        setWeightsRaw(weightsMemo);
+      });
   useEffect(() => {
     loadWeights();
   }, []);
@@ -374,7 +383,11 @@ function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReo
         />
       </div>
 
-      <BodyMap me={me} workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} reopen={isMe ? reopen : null} onReopened={onReopened} />
+      {isMe && !weightsRaw ? (
+        <div className="card bm-wait" aria-busy="true" />
+      ) : (
+        <BodyMap me={me} workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} reopen={isMe ? reopen : null} onReopened={onReopened} />
+      )}
 
       <TrainingSplit workouts={workouts} uid={uid} />
 

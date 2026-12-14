@@ -4595,3 +4595,8 @@ button.card:active,
 :has(> .unit) {
   white-space: nowrap;
 }
+
+/* miejsce na sylwetkę, zanim wczytają się wpisy wagi (bez skoku wyniku i układu) */
+.bm-wait {
+  min-height: 420px;
+}

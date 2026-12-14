@@ -4078,8 +4078,8 @@ body {
 .group-tile .gt-all { display: flex; justify-content: center; gap: var(--sp-2); padding-top: var(--sp-3); }
 .group-tile .gt-all .mini-fig { width: 43px; height: auto; }
 .group-tile .gt-label { position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; font-weight: 700; font-size: var(--fs-md); z-index: 1; }
-.group-tile.on { border-color: var(--lime); background: linear-gradient(to bottom, var(--card), color-mix(in srgb, var(--lime) 22%, var(--card))); }
-.group-tile.on .gt-img::after { background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--lime) 22%, var(--card))); }
+.group-tile.on { border-color: var(--line-lime); background: linear-gradient(to bottom, var(--card), color-mix(in srgb, var(--lime) 10%, var(--card))); }
+.group-tile.on .gt-img::after { background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--lime) 10%, var(--card))); }
 .group-tile.on .gt-label { color: var(--accent-text); }
 
 /* okno z podium po zakończeniu wyzwania */

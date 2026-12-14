@@ -66,8 +66,8 @@ export default function Exercises({ me, pick = false, onPick }) {
       <div className="group-tiles">
         <button className={`group-tile ${group === '' ? 'on' : ''}`} onClick={() => setGroup('')}>
           <span className="gt-img gt-all">
-            <MiniFigure side="front" sex={me?.sex} groups={BODY} color={group === '' ? undefined : '#9c9c9c'} />
-            <MiniFigure side="back" sex={me?.sex} groups={BODY} color={group === '' ? undefined : '#9c9c9c'} />
+            <MiniFigure side="front" sex={me?.sex} groups={BODY} color={group === '' ? '#d0d0cc' : '#9c9c9c'} />
+            <MiniFigure side="back" sex={me?.sex} groups={BODY} color={group === '' ? '#d0d0cc' : '#9c9c9c'} />
           </span>
           <span className="gt-label">{t('Wszystkie')}</span>
         </button>

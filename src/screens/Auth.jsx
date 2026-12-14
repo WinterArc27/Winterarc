@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase, setRemember, getRemember } from '../supabase';
 import { useI18n } from '../i18n';
+import { shakeLast } from '../shake';
 
 export default function Auth() {
   const { t } = useI18n();
@@ -32,6 +33,7 @@ export default function Auth() {
     }
     setBusy(false);
     if (error) {
+      shakeLast();
       // zły kod zaproszenia kończy się błędem w bazie
       setErr(
         error.message.includes('Database error')

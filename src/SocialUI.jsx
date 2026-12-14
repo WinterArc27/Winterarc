@@ -10,6 +10,7 @@ import { fitJpeg } from './Avatar';
 import { confirmDialog } from './Confirm';
 import { useI18n } from './i18n';
 import ExThumb from './ExThumb.jsx';
+import { shakeLast } from './shake';
 
 // ---------- reakcje (ogień, mięsień) ----------
 export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
@@ -139,12 +140,19 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
 
   async function send(e, photoPath = null) {
     e?.preventDefault?.();
-    if ((!text.trim() && !photoPath) || busy) return;
+    if (busy) return;
+    if (!text.trim() && !photoPath) {
+      shakeLast();
+      return setErr(t('Wpisz komentarz.'));
+    }
     setBusy(true);
     setErr('');
     const { data, error } = await addComment({ workoutId, weId, meId: me.id, body: text, photoPath });
     setBusy(false);
-    if (error) return setErr(t('Nie udało się dodać komentarza.'));
+    if (error) {
+      shakeLast();
+      return setErr(t('Nie udało się dodać komentarza.'));
+    }
     setComments([...comments, data]);
     setText('');
   }
@@ -214,7 +222,7 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
             }}
           />
         </label>
-        <button className="btn small primary" disabled={busy || !text.trim()}>
+        <button className="btn small primary" disabled={busy}>
           {busy ? '…' : t('Wyślij')}
         </button>
       </form>

@@ -555,4 +555,8 @@ export const EN2 = {
   "{n} treningi w pierwszym tygodniu": "{n} workouts in your first week",
   "Nowy w ekipie 👋": "New to the crew 👋",
   'Dodaj przynajmniej jedno ćwiczenie.': 'Add at least one exercise.',
+  'Wpisz nazwę ćwiczenia.': 'Enter the exercise name.',
+  'Wpisz komentarz.': 'Write a comment.',
+  'Ten trening nie ma ćwiczeń. Dodaj je w „Edytuj plan”.': 'This workout has no exercises. Add them in “Edit plan”.',
+  'Zaznacz co najmniej 2 ćwiczenia.': 'Select at least 2 exercises.',
 };

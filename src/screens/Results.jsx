@@ -17,6 +17,7 @@ import { LEVELS, groupLevels, progressScore, rankScore, levelOfScore, RANK_TOP, 
 import ExThumb from '../ExThumb.jsx';
 import TrainingSplit from '../TrainingSplit.jsx';
 import Trophies from '../Trophies.jsx';
+import { shakeLast } from '../shake';
 
 export default function Results({ me, onProfileSaved, reopen = null, onReopened }) {
   const { t } = useI18n();
@@ -732,8 +733,14 @@ function WeightLog({ me, person, workouts, weights, reload, onProfileSaved }) {
   async function save(e) {
     e.preventDefault();
     const v = parseNum(kg);
-    if (!v && !note.trim() && !photo) return setMsg(t('Wpisz wagę albo notatkę.'));
-    if (v && (v <= 20 || v >= 400)) return setMsg(t('Podaj wagę w kilogramach, np. 82,5.'));
+    if (!v && !note.trim() && !photo) {
+      shakeLast();
+      return setMsg(t('Wpisz wagę albo notatkę.'));
+    }
+    if (v && (v <= 20 || v >= 400)) {
+      shakeLast();
+      return setMsg(t('Podaj wagę w kilogramach, np. 82,5.'));
+    }
     setBusy(true);
     setMsg('');
     if (v || note.trim()) {

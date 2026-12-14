@@ -12,8 +12,8 @@ import { hintOf } from '../prefill';
 import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight, defaultRatio, e1rm, effKg } from '../lib';
 import { useI18n, exLabel } from '../i18n';
 import ExThumb from '../ExThumb.jsx';
-import { shake } from '../shake';
 import { autoGrow } from '../autoGrow';
+import { shake, shakeLast } from '../shake';
 
 const pad = (n) => String(n).padStart(2, '0');
 const mmss = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
@@ -235,6 +235,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const { t, exName } = useI18n();
   const ssOrder = (list) => [...new Set(list.map((x) => x.group).filter((g) => g != null))];
   const [pulleyFor, setPulleyFor] = useState(null); // indeks ćwiczenia z otwartym oknem układu bloczków
+  const [superErr, setSuperErr] = useState(false);
   const [pickSuper, setPickSuper] = useState(null); // null albo kolejność wybranych ćwiczeń do superserii (indeksy)
   const cardRefs = useRef([]);
   // nowe zdjęcia do wgrania po zapisie: klucz 'workout' albo klucz ćwiczenia → { blob, url }
@@ -751,6 +752,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     });
     if (error) {
       setSaving(false);
+      shake(finishRef.current);
       setErr(t('Nie udało się zapisać zmian:') + ' ' + error.message);
       return;
     }
@@ -773,6 +775,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     // sprzątamy niedokończony zapis (serie i ćwiczenia usuną się kaskadowo)
     if (workoutId) await supabase.from('workouts').delete().eq('id', workoutId);
     setSaving(false);
+    shake(finishRef.current);
     setErr(t('Nie udało się zapisać:') + ' ' + error.message);
   }
 
@@ -1215,7 +1218,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         {t('+ Dodaj ćwiczenie')}
       </button>
       {items.filter((x) => x.group == null).length > 1 && (
-        <button className="btn block" onClick={() => setPickSuper([])} style={{ marginBottom: 'var(--sp-5)' }}>
+        <button className="btn block" onClick={() => (setSuperErr(false), setPickSuper([]))} style={{ marginBottom: 'var(--sp-5)' }}>
           {t('Połącz w superserię')}
         </button>
       )}
@@ -1323,7 +1326,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
               )
             )}
             </div>
-            <button className="btn primary block" style={{ marginTop: 'var(--sp-5)', flex: 'none' }} disabled={pickSuper.length < 2} onClick={() => makeSuperset(pickSuper)}>
+            {superErr && pickSuper.length < 2 && <p className="err">{t('Zaznacz co najmniej 2 ćwiczenia.')}</p>}
+            <button className="btn primary block" style={{ marginTop: 'var(--sp-5)', flex: 'none' }} onClick={() => (pickSuper.length < 2 ? (shakeLast(), setSuperErr(true)) : makeSuperset(pickSuper))}>
               {t('Gotowe')}
             </button>
           </div>

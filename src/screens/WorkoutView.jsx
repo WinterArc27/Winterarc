@@ -6,6 +6,7 @@ import { LEVELS, groupLevels, overallLevel } from '../levels';
 import { weightAt } from '../BodyMap';
 import Figure from '../Figure';
 import ExThumb from '../ExThumb.jsx';
+import { shakeLast } from '../shake';
 
 const fmtDay = (iso) => new Date(iso).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -53,10 +54,16 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
     const old = new Date(view.w.started_at);
     const [y, m, d] = day.split('-').map(Number);
     const next = new Date(y, m - 1, d, old.getHours(), old.getMinutes(), old.getSeconds());
-    if (next.getTime() > Date.now()) return setErr(t('Data nie może być z przyszłości.'));
+    if (next.getTime() > Date.now()) {
+      shakeLast();
+      return setErr(t('Data nie może być z przyszłości.'));
+    }
     setErr('');
     const { error } = await supabase.from('workouts').update({ started_at: next.toISOString() }).eq('id', view.w.id);
-    if (error) return setErr(t('Nie udało się zmienić daty:') + ' ' + error.message);
+    if (error) {
+      shakeLast();
+      return setErr(t('Nie udało się zmienić daty:') + ' ' + error.message);
+    }
     setEditDate(false);
     setReload((n) => n + 1);
   }

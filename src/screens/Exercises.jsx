@@ -10,6 +10,7 @@ import { useI18n } from '../i18n';
 import ExThumb from '../ExThumb.jsx';
 import GroupIcon from '../GroupIcon.jsx';
 import MiniFigure from '../MiniFigure.jsx';
+import { shakeLast } from '../shake';
 
 // Lista ćwiczeń z filtrem po partii mięśni i sprzęcie.
 // Tryb wyboru (pick): kliknięcie ćwiczenia wywołuje onPick(ćwiczenie).
@@ -45,8 +46,13 @@ export default function Exercises({ me, pick = false, onPick }) {
   async function addCustom(e) {
     e.preventDefault();
     setErr('');
+    if (!form.name.trim()) {
+      shakeLast();
+      return setErr(t('Wpisz nazwę ćwiczenia.'));
+    }
     const { error } = await supabase.from('exercises').insert({ ...form, name: form.name.trim(), owner_id: me.id });
     if (error) {
+      shakeLast();
       setErr(error.message);
       return;
     }
@@ -127,7 +133,7 @@ export default function Exercises({ me, pick = false, onPick }) {
         <form className="card" onSubmit={addCustom}>
           <label className="field">
             {t('Nazwa')}
-            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </label>
           <div className="field">
             {t('Partia mięśni')}

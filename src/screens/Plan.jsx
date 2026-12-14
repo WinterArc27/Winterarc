@@ -7,6 +7,7 @@ import Exercises from './Exercises';
 import { lastByExercise, recentByExercise, hintOf, hintedSets } from '../prefill';
 import { weekIdxOf, rirVal } from './Workout';
 import ExThumb from '../ExThumb.jsx';
+import { shakeLast } from '../shake';
 
 // Własny plan (Start, u góry): kalendarz bieżącego tygodnia z kropkami w kolorach treningów z planu,
 // karta wybranego dnia („Zacznij”) i lista tygodnia. Plan: tabela workout_plans (v18),
@@ -334,9 +335,12 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
                   style={{ marginTop: 'var(--sp-6)' }}
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (!(selPlan.exercises || []).length) {
+                      shakeLast();
+                      return setErr(t('Ten trening nie ma ćwiczeń. Dodaj je w „Edytuj plan”.'));
+                    }
                     start(selPlan);
                   }}
-                  disabled={!(selPlan.exercises || []).length}
                 >
                   {sel === today ? t('Zacznij dzisiejszy trening') : t('Zacznij ten trening')}
                 </button>

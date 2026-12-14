@@ -76,6 +76,25 @@ body {
   font-size: 16px;
   line-height: 1.35;
   overscroll-behavior: none;
+  /* typografia: kerning i ligatury czcionki, bez powiększania tekstu przy obrocie iPhone'a */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* łamanie wierszy całymi akapitami (bez samotnego słowa w ostatniej linii); starsze iOS ignorują */
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+/* nagłówki i tytuły: wiersze równej długości */
+h1, h2, h3, h4, .section-title, .modal-head, .card-title {
+  text-wrap: balance;
+}
+/* liczby w tabelach, polach i licznikach: cyfry równej szerokości, kolumny się nie „ruszają” */
+input, table, .set-row, .clock, .ex-hist, .rank-row, .lvl-th, .num, .stat, .score {
+  font-variant-numeric: tabular-nums;
 }
 
 .app {

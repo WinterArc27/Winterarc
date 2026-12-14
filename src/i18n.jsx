@@ -7,6 +7,18 @@ import { EN_HOME } from './en_home';
 import { EN_CREW } from './en_crew';
 import { EN_PROFILE } from './en_profile';
 
+// Typografia: twarda spacja (\u00A0) po jednoliterowych spójnikach i przyimkach (a, i, o, u, w, z — „sierotki”)
+// i między liczbą a jednostką, żeby „w” albo „kg” nie zostawały same na końcu/początku wiersza.
+const NB = '\u00A0';
+export function typo(s) {
+  if (typeof s !== 'string' || s.indexOf(' ') < 0) return s;
+  return s
+    .replace(/(?<=^|[\s(„"])([aiouwzAIOUWZ]) /g, `$1${NB}`)
+    .replace(/(\d) (kg|g|pkt|powt\.?|min|km|s|h|%|×|x|dni|dnia|tyg\.?|mies\.?|lat|serii|serie|seria|treningów|treningi|trening)(?=[\s.,;:!?)”]|$)/g, `$1${NB}$2`)
+    .replace(/ ([–—]) /g, `${NB}$1 `);
+}
+
+
 const EN = { ...EN1, ...EN2, ...EN_RESULTS, ...EN_HOME, ...EN_CREW, ...EN_PROFILE };
 
 // Klucz tłumaczenia to polski tekst. Po polsku wyświetla się on sam, po angielsku bierzemy wpis z src/en.js.
@@ -71,7 +83,7 @@ export function I18nProvider({ children }) {
     const t = (key, vars) => {
       let s = en ? EN[key] ?? key : key;
       if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(v);
-      return s;
+      return typo(s);
     };
     // tp(3, 'trening', 'treningi', 'treningów'): polska odmiana, po angielsku liczba pojedyncza/mnoga
     const tp = (n, one, few, many) => {

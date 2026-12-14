@@ -91,6 +91,7 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 - Domyślnie czarne tło, akcent `#b6ff2e`, czcionki Barlow Condensed (nagłówki, liczby) i Barlow.
 - Motyw ciemny/jasny/systemowy i dowolny akcent (`profiles.theme`, `profiles.accent`, `src/theme.js`). Kolory w CSS tylko przez zmienne (`--lime`, `--accent-text`, `--on-accent`, `--fill*`, `--nav-bg`, `--menu-bg`), bez sztywnych kolorów.
 - Aplikacja przypięta do krawędzi ekranu (`.app` z `position: fixed`, wysokość `--app-h`, html/body bez przewijania): dolny pasek zawsze na dole, przewija się tylko `.content`. Na skrócie iPhone'a (`navigator.standalone`) `--app-h` = wysokość całego ekranu (`screen.height`), bo WebKit zaniża wysokość przy `viewport-fit=cover` (o pasek statusu; html/body mają `height: calc(100% + env(safe-area-inset-top))`, inaczej dół był ucięty); `--vv-h` też, chyba że jest otwarta klawiatura (`src/main.jsx`).
+- **Typografia:** `typo()` w `src/i18n.jsx` (wywoływane w każdym `t()`): twarda spacja po jednoliterowych a/i/o/u/w/z, między liczbą a jednostką (kg, pkt, powt., min, km, %, tyg., mies.…) i przed półpauzą; w CSS `text-wrap: pretty` dla tekstu, `balance` dla nagłówków, cyfry równej szerokości (`tabular-nums`) w polach, tabelach i licznikach, kerning, bez powiększania tekstu przy obrocie. Tekst wpisany na sztywno w JSX (bez `t()`) tego nie dostaje.
 - Duże pola serii, obsługa jedną ręką. Animacje tylko w odpowiedzi na działanie, z `prefers-reduced-motion`.
 - Tło ze zdjęciem: `public/bg/start.jpg`, `wyniki.jpg`, `trening.jpg` (jeszcze brak, wtedy czarne).
 

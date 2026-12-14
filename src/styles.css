@@ -1,15 +1,15 @@
 :root {
   /* ciemny motyw (domyślny); kolor akcentu i pochodne ustawia src/theme.js */
   --bg: #090909;
-  --card: rgba(20, 20, 18, 0.86);
-  --card-solid: #141412;
+  --card: rgba(28, 28, 30, 0.9);
+  --card-solid: #1c1c1e;
   --lime: #b6ff2e;
   --lime-soft: rgba(182, 255, 46, 0.14);
   --line-lime: rgba(182, 255, 46, 0.4);
   --accent-glow: rgba(182, 255, 46, 0.3);
   --accent-text: #b6ff2e;
   --on-accent: #0b0b0b;
-  --line: rgba(255, 255, 255, 0.09);
+  --line: rgba(255, 255, 255, 0.08);
   --text: #f3f3ee;
   --mute: #8f8f88;
   --danger: #ff6b5c;
@@ -153,8 +153,9 @@ input, table, .set-row, .clock, .ex-hist, .rank-row, .lvl-th, .num, .stat, .scor
   margin: 0 auto;
   padding-top: env(safe-area-inset-top);
   /* zdjęcie z public/bg/*.jpg pod przyciemnioną warstwą; brak pliku = czarne tło */
-  background: linear-gradient(var(--shade-1), var(--shade-2)), var(--photo) center / cover no-repeat,
-    var(--bg);
+  /* delikatna poświata w kolorze akcentu u góry, żeby czarne tło nie było płaskie */
+  background: radial-gradient(130% 45% at 50% 0%, color-mix(in srgb, var(--lime) 9%, transparent), transparent 70%),
+    linear-gradient(var(--shade-1), var(--shade-2)), var(--photo) center / cover no-repeat, var(--bg);
 }
 
 .app.center {
@@ -757,7 +758,7 @@ label.field select {
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 13px 14px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-family: var(--body);
   font-size: 16px;
   font-weight: 500;
@@ -3944,7 +3945,7 @@ body {
 
 .group-icon { flex: none; display: inline-flex; border-radius: 10px; overflow: hidden; background: var(--card); border: 1px solid var(--line); }
 .group-icon-c { width: 100%; height: 100%; display: block; }
-.section-title.with-icon { display: flex; align-items: center; gap: 12px; font-size: 29px; }
+.section-title.with-icon { display: flex; align-items: center; gap: 12px; font-size: 29px; margin: 18px 0 12px; }
 .chip .group-icon { width: 22px; height: 22px; margin-right: 6px; vertical-align: middle; border-radius: 6px; }
 
 /* wybór partii: duże kafelki z grafiką */

@@ -173,10 +173,13 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
       <div className={`card ${w.user_id === me.id ? 'hot' : ''}`} key={w.id}>
         <div className="tap" onClick={() => onOpen(w)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(w)}>
           {head}
-          {w.name && <div className="wo-title">{w.name}</div>}
-          <div className="mute small" style={{ margin: '4px 0' }}>
-            {exNames.slice(0, 4).join(', ')}
-            {exNames.length > 4 ? ` +${exNames.length - 4}` : ''}
+          {/* nazwa treningu po lewej, ćwiczenia po prawej (granica na środku); bez nazwy ćwiczenia na całą szerokość */}
+          <div className={`feed-sum ${w.name ? 'split' : ''}`}>
+            {w.name && <div className="wo-title">{w.name}</div>}
+            <div className="mute small">
+              {exNames.slice(0, 4).join(', ')}
+              {exNames.length > 4 ? ` +${exNames.length - 4}` : ''}
+            </div>
           </div>
           <div className="mute small">
             {w.duration_min ? `${w.duration_min} min · ` : ''}{t('objętość')} {fmt(visibleVolume(w, me.id), 0)} kg

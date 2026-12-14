@@ -73,7 +73,10 @@ Czcionki: `--display` (Barlow Condensed) na nagłówki, liczby i wyniki; `--body
 7. **Siatka:** jedna kolumna, maks. 520 px szerokości, margines 16 px. Wiersz listy: miniatura/ikona po lewej, treść, wartość albo strzałka po prawej.
 8. **Jasny motyw:** te same tokeny mają jasne wartości w `:root[data-theme='light']`; nowy element musi działać w obu.
 
-9. **Krawędzie:** element nie może kończyć się „prawie” równo z krawędzią innego (np. góra przycisku „+” i góra paska). Albo wyraźnie wystaje (co najmniej 1/4 wysokości, z obwódką w kolorze tła), albo jest w środku z odstępem `--sp-4` lub więcej. Tekst zawijany obok znacznika zaczyna się pod tekstem, nie pod znacznikiem (`.pr-line`). Zakładki przewijane w bok wygasają przy krawędzi zamiast się urywać.
+9. **Krawędzie:** nic nie wystaje poza swoje miejsce (pasek, kartę, okno). Przycisk „+” siedzi w całości w dolnym pasku, a wyróżnia go kolor akcentu i kształt. Elementy nie kończą się „prawie” równo z krawędzią innego: albo są równo, albo mają odstęp `--sp-4` lub więcej. Tekst zawijany obok znacznika zaczyna się pod tekstem, nie pod znacznikiem (`.pr-line`). Zakładki przewijane w bok wygasają przy krawędzi.
+10. **Pigułki tylko na jedną linijkę:** `--r-pill` wyłącznie dla krótkich, niezawijanych etykiet (`white-space: nowrap`). Lista kilku rzeczy = kilka znaczników obok siebie (`.plan-meta .pm-tag`), nie jedna pigułka z tekstem w dwóch linijkach.
+11. **Etykieta stanu mniejsza niż to, czego dotyczy:** stan („Gotowe”, „Regeneruje”) to mała pigułka w kolorze stanu, nazwa partii lub ćwiczenia zostaje najważniejsza.
+12. **Dwie kolumny w karcie:** gdy obok tytułu jest wolne miejsce, opis idzie w prawą kolumnę (granica na środku, `.feed-sum.split`); bez tytułu opis zajmuje całą szerokość.
 
 ## 3. UX Guidelines (wygoda)
 

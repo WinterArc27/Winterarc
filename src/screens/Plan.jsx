@@ -8,6 +8,7 @@ import { lastByExercise, recentByExercise, hintOf, hintedSets } from '../prefill
 import { weekIdxOf, rirVal } from '../rir';
 import ExThumb from '../ExThumb.jsx';
 import { shakeLast } from '../shake';
+import Empty from '../Empty';
 
 // Własny plan (Start, u góry): kalendarz bieżącego tygodnia z kropkami w kolorach treningów z planu,
 // karta wybranego dnia („Zacznij”) i lista tygodnia. Plan: tabela workout_plans (v18),
@@ -557,7 +558,7 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
         </div>
         {ptab === 'week' && (
           <>
-        {weekList((p, d) => toggleDay(p, d)) || <p className="mute">{t('Brak treningów w tym tygodniu. Przypisz dni w zakładce Edycja.')}</p>}
+        {weekList((p, d) => toggleDay(p, d)) || <Empty icon="cal" text={t('Brak treningów w tym tygodniu. Przypisz dni w zakładce Edycja.')} />}
         {sentTo && <p className="mute small">{t('Wysłano do: {name}', { name: sentTo })}</p>}
         {sending && (
           <div className="card">

@@ -8,7 +8,8 @@ import { applyTheme, DEFAULT_ACCENT, ACCENT_PRESETS } from '../theme';
 import ColorWheel from '../ColorWheel';
 import { confirmDialog } from '../Confirm';
 import Info from '../Info';
-import Avatar, { squareJpeg } from '../Avatar';
+import Avatar from '../Avatar';
+import AvatarCrop from '../AvatarCrop';
 import { useI18n } from '../i18n';
 import Chevron from '../Chevron';
 
@@ -69,14 +70,18 @@ export default function Profile({ me, profile, onSaved }) {
   const [uploading, setUploading] = useState(false);
 
   // zdjęcie profilowe: zmniejszamy do 320×320 i wgrywamy do własnego folderu
-  async function uploadAvatar(e) {
+  // wybór pliku otwiera kadrowanie (przesuwanie, przybliżanie), dopiero potem wgrywamy
+  const [cropFile, setCropFile] = useState(null);
+  function pickAvatar(e) {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (file) setCropFile(file);
+  }
+  async function uploadAvatar(blob) {
+    setCropFile(null);
     setUploading(true);
     setMsg('');
     try {
-      const blob = await squareJpeg(file);
       const path = `${me.id}/${Date.now()}.jpg`;
       const { error } = await supabase.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg' });
       if (error) throw error;
@@ -250,13 +255,14 @@ export default function Profile({ me, profile, onSaved }) {
             {tr('Konto')} <Chevron dir={sec === 'Konto' ? 'down' : 'right'} />
           </button>
         </div>
-        <div className="card" style={sec === 'Konto' ? undefined : { display: 'none' }}>
+        <div className="card grouped" style={sec === 'Konto' ? undefined : { display: 'none' }}>
+        {cropFile && <AvatarCrop file={cropFile} onCancel={() => setCropFile(null)} onDone={uploadAvatar} />}
         <div className="avatar-edit">
           <Avatar profile={profile} size={72} />
           <div>
             <label className="btn small">
               {uploading ? tr('Wgrywam…') : profile?.avatar_url ? tr('Zmień zdjęcie') : tr('Dodaj zdjęcie')}
-              <input type="file" accept="image/*" onChange={uploadAvatar} disabled={uploading} hidden />
+              <input type="file" accept="image/*" onChange={pickAvatar} disabled={uploading} hidden />
             </label>
             {profile?.avatar_url && (
               <button type="button" className="linklike small" style={{ marginLeft: 'var(--sp-5)' }} onClick={removeAvatar}>
@@ -313,7 +319,7 @@ export default function Profile({ me, profile, onSaved }) {
             {tr('Trening')} <Chevron dir={sec === 'Trening' ? 'down' : 'right'} />
           </button>
         </div>
-        <div className="card" style={sec === 'Trening' ? undefined : { display: 'none' }}>
+        <div className="card grouped" style={sec === 'Trening' ? undefined : { display: 'none' }}>
         <div className="field">
           {tr('Jak wpisujesz wysiłek serii')}
           <div className="tabs" style={{ marginTop: 'var(--sp-3)' }}>
@@ -475,7 +481,7 @@ export default function Profile({ me, profile, onSaved }) {
             {tr('Wygląd')} <Chevron dir={sec === 'Wygląd' ? 'down' : 'right'} />
           </button>
         </div>
-        <div className="card" style={sec === 'Wygląd' ? undefined : { display: 'none' }}>
+        <div className="card grouped" style={sec === 'Wygląd' ? undefined : { display: 'none' }}>
         <div className="field">
           {tr('Język')}
           <div className="tabs" style={{ marginTop: 'var(--sp-3)' }}>
@@ -584,7 +590,7 @@ export default function Profile({ me, profile, onSaved }) {
             return (
               <button key={p.id} className={`list-item ${p.id === me.id ? 'picked' : ''}`} onClick={() => setPerson(p.id)}>
                 <span className="who">
-                  <Avatar profile={p} size={30} />
+                  <Avatar profile={p} size={32} />
                   {p.id === me.id ? tr('{name} (Ty)', { name: p.name }) : p.name}
                 </span>
                 <span className="mute small">{n > 0 ? `🔥 ${n} ${tr('tyg.')}` : ''} <Chevron /></span>

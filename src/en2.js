@@ -563,4 +563,8 @@ export const EN2 = {
   'Wróć': 'Back',
   'Lista': 'List',
   '{n} ćw. · {d} min': '{n} ex. · {d} min',
+  'Dopasuj zdjęcie': 'Adjust photo',
+  'Przesuń palcem, przybliż dwoma palcami.': 'Drag to move, pinch to zoom.',
+  'Przybliżenie': 'Zoom',
+  'Ustaw zdjęcie': 'Set photo',
 };

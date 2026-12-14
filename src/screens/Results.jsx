@@ -19,6 +19,8 @@ import TrainingSplit from '../TrainingSplit.jsx';
 import Trophies from '../Trophies.jsx';
 import { shakeLast } from '../shake';
 import Chevron from '../Chevron';
+import Skeleton from '../Skeleton';
+import Empty from '../Empty';
 
 export default function Results({ me, onProfileSaved, reopen = null, onReopened }) {
   const { t } = useI18n();
@@ -31,7 +33,7 @@ export default function Results({ me, onProfileSaved, reopen = null, onReopened 
 
   const sess = useMemo(() => (data ? sessions(data.workouts) : []), [data]);
 
-  if (!data) return <p className="mute">{t('Ładuję…')}</p>;
+  if (!data) return <Skeleton />;
   if (data.error) return <p className="err">{t('Błąd:')} {data.error.message}</p>;
 
   const names = Object.fromEntries(data.profiles.map((p) => [p.id, p.name]));
@@ -100,7 +102,7 @@ function Records({ sess, names, me }) {
   });
 
   if (sections.every((x) => x === null)) {
-    return <p className="mute">{t('Brak wyników. Zapisz pierwszy trening, a rekordy pojawią się tutaj.')}</p>;
+    return <Empty icon="chart" text={t('Brak wyników. Zapisz pierwszy trening, a rekordy pojawią się tutaj.')} />;
   }
   return <>{sections}</>;
 }
@@ -300,7 +302,7 @@ function Ranking({ sess, workouts, profiles, me }) {
           <div className={`card ${r.p.id === me.id ? 'hot' : ''} ${i < 3 ? `rank-${i + 1}` : ''}`} key={r.p.id}>
             <div className="row">
               <span className="rank-num">{i + 1}</span>
-              <Avatar profile={r.p} size={34} />
+              <Avatar profile={r.p} size={32} />
               <div style={{ flex: 1 }}>
                 <b>{r.p.name}</b>
                 <div className="mute small">
@@ -521,7 +523,7 @@ function ExerciseProgress({ profiles, workouts, uid, me, person, weights, reopen
           </button>
         ))}
       </div>
-      {list.length === 0 && <p className="mute">{t('Brak treningów z ciężarem w ostatnich 3 miesiącach.')}</p>}
+      {list.length === 0 && <Empty icon="chart" text={t('Brak treningów z ciężarem w ostatnich 3 miesiącach.')} />}
       {(more ? sorted : sorted.slice(0, 3)).map((x) => {
         const dir = x.pct === null ? '' : x.pct > 0.05 ? 'up' : x.pct < -0.05 ? 'down' : '';
         return (

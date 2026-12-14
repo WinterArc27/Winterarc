@@ -408,3 +408,13 @@ Stany: wciśnięty `scale(0.97)`, wyłączony `opacity: 0.45`, fokus obwódka ak
 - Przegląd 14.12.2026: wszystkie odstępy, rozmiary tekstu i zaokrąglenia w CSS i stylach ekranów na tokenach (zostały tylko 1 px, wartości ujemne do wyśrodkowania i wymiary układu > 32 px); małe przyciski mają obszar stuknięcia 44 px; emoji zostały tylko w treści społecznościowej i świętowaniu.
 - **Cienie kafelków (14.12):** karty, kafelki partii i przyciski na całą szerokość mają warstwowy cień (`--elev-card`, `--elev-btn`, `--elev-accent` dla głównego przycisku): ostry blisko + miękki dalej, w ciemnym motywie jasna krawędź u góry (światło z góry). Karta w karcie / w oknie bez cienia. Przyciski obrysowane (danger) bez cienia. Żadnych cieni wpisanych na sztywno.
 - **Wiersz serii (14.12):** nagłówki kolumn małe, wersaliki; numer serii w małym kwadracie 32 px na tle `--fill-3`, bez obrysu; zrobiona seria = tło akcentu 7%, liczby białe (nie limonkowe); nieodhaczony ptaszek na szarym tle, po odhaczeniu pełny akcent; „+ Dodaj serię” na całą szerokość, spokojne tło, tekst w `--accent-text`.
+- **Pakiet 8 ulepszeń (14.12):**
+  1. Nagłówek i pasek dolny rozmyte (`blur(20px) saturate(180%)`), lista przewija się pod nimi; nagłówek dostaje tło i linię dopiero po przewinięciu (`.header.scrolled`). Wysokości `--hdr-h` / `--nav-h` mierzy `App.jsx`. Elementy przyklejone do dołu listy liczą `--nav-h`.
+  2. Jednostka przy liczbie przez `<U>` (`src/Num.jsx`): mniejsza, zwykła czcionka, szara.
+  3. Ładowanie = `<Skeleton>` (szare zarysy kart), nie „Ładuję…”.
+  4. Grupowane listy: kolejne `.list-item` / `.pick-row` łączą się w jeden blok z cienkimi liniami; ustawienia w `.card.grouped` z liniami między polami; nagłówki zwijanych sekcji jako mały szary podpis wersalikami.
+  5. `<CountUp>` tylko dla wyniku 0–100 i statystyk w podsumowaniu treningu (0,5 s, wyłączone przy „ogranicz ruch”).
+  6. Każdy klikalny kafelek lekko się wciska (`scale(0.98)`).
+  7. Pusty stan = `<Empty icon text>`: ikona w kółku + jedno zdanie (+ przycisk).
+  8. Awatary: rozmiary 32 (listy) / 40 (nagłówek, feed) / 72 (profil), cienka obwódka `--line-strong`.
+- **Zdjęcie profilowe (14.12):** po wyborze pliku kadrowanie (`AvatarCrop`): przesuwanie, przybliżanie dwoma palcami / suwakiem / kółkiem, okrągły podgląd, zapis 480×480 JPEG.

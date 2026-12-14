@@ -12,6 +12,7 @@ import { useI18n } from './i18n';
 import ExThumb from './ExThumb.jsx';
 import { shakeLast } from './shake';
 import Chevron from './Chevron';
+import Empty from './Empty';
 
 // ---------- reakcje (ogień, mięsień) ----------
 export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
@@ -536,7 +537,7 @@ export function PersonView({ userId, workouts, profiles, me, reactions, setReact
         {day && <DayList day={day.d} list={day.list} names={names} me={me} onOpen={setOpen} onClose={() => setDay(null)} />}
 
         <div className="section-title">{t('Treningi')}</div>
-        {visible.length === 0 && <p className="mute">{t('Brak udostępnionych treningów.')}</p>}
+        {visible.length === 0 && <Empty icon="people" text={t('Brak udostępnionych treningów.')} />}
         {visible.slice(0, 20).map((w) => (
           <button className="list-item" key={w.id} onClick={() => setOpen(w)}>
             <span>

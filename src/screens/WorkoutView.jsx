@@ -8,6 +8,8 @@ import Figure from '../Figure';
 import ExThumb from '../ExThumb.jsx';
 import { shakeLast } from '../shake';
 import Chevron from '../Chevron';
+import { U } from '../Num';
+import Skeleton from '../Skeleton';
 
 const fmtDay = (iso) => new Date(iso).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -134,7 +136,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
         <Chevron dir="left" /> {t('Wróć')}
       </button>
       {err && <p className="err">{err}</p>}
-      {!data && <p className="mute">{t('Ładuję…')}</p>}
+      {!data && <Skeleton cards={2} />}
       {data && !view && <p className="mute">{t('Nie znaleziono treningu.')}</p>}
       {view && (
         <>
@@ -174,9 +176,9 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
             />
           )}
           <div className="wv-stats">
-            <span>{fmt(view.volume, 0)} kg</span>
-            <span>{view.reps} {t('powt.')}</span>
-            <span>{view.sets} {tp(view.sets, 'seria', 'serie', 'serii')}</span>
+            <span>{fmt(view.volume, 0)}<U>kg</U></span>
+            <span>{view.reps}<U>{t('powt.')}</U></span>
+            <span>{view.sets}<U>{tp(view.sets, 'seria', 'serie', 'serii')}</U></span>
             {view.prs.length > 0 && <span className="wv-pr">{view.prs.length} {view.prs.length === 1 ? t('rekord') : view.prs.length < 5 ? t('rekordy') : t('rekordów')}</span>}
           </div>
 
@@ -228,7 +230,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
                   <div className="right-text">
                     {!p.label && (
                       <>
-                        <b>{fmt(p.now, 1)} kg</b>
+                        <b>{fmt(p.now, 1)}<U>kg</U></b>
                         <div className="wv-pr small">▲ {fmt(p.diff, 1)} kg</div>
                       </>
                     )}

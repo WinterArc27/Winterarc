@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import Onboarding, { onboardKey } from './Onboarding';
 import Auth from './screens/Auth';
@@ -25,6 +25,8 @@ import Avatar from './Avatar';
 import ChallengePodium from './ChallengePodium';
 import { weekStreak } from './socialData';
 import { useI18n, readLang } from './i18n';
+import Skeleton from './Skeleton';
+import Empty from './Empty';
 
 const DRAFT_KEY = 'silownia_draft_v1';
 
@@ -213,6 +215,27 @@ export default function App() {
     setTab('trening');
   };
 
+  // wysokości nagłówka i paska dolnego dla przewijania pod nimi (rozmycie jak w iOS)
+  const appRef = useRef(null);
+  const hdrRef = useRef(null);
+  const navRef = useRef(null);
+  useLayoutEffect(() => {
+    const app = appRef.current;
+    if (!app) return;
+    const set = () => {
+      app.style.setProperty('--hdr-h', `${hdrRef.current?.offsetHeight || 0}px`);
+      app.style.setProperty('--nav-h', `${navRef.current?.offsetHeight || 0}px`);
+    };
+    set();
+    const ro = new ResizeObserver(set);
+    if (hdrRef.current) ro.observe(hdrRef.current);
+    if (navRef.current) ro.observe(navRef.current);
+    return () => ro.disconnect();
+  }, [session?.user?.id]);
+  useEffect(() => {
+    hdrRef.current?.classList.remove('scrolled');
+  }, [tab]);
+
   if (session === undefined) return <div className="app center"><p className="mute">{t('Ładuję…')}</p></div>;
   if (!session) return <div className="app"><Auth /></div>;
 
@@ -235,8 +258,8 @@ export default function App() {
   };
 
   return (
-    <div className="app" style={BG_ON ? { '--photo': `url(/bg/${BG[tab]}.jpg)` } : undefined}>
-      <header className="header">
+    <div className="app" ref={appRef} style={BG_ON ? { '--photo': `url(/bg/${BG[tab]}.jpg)` } : undefined}>
+      <header className="header" ref={hdrRef}>
         <div className="row hdr-left">
           <img className="hdr-logo" src="/logo.jpg" alt="BEYOND" width="40" height="40" />
           <h1>{t(TITLES[tab])}</h1>
@@ -258,8 +281,8 @@ export default function App() {
 
       <WorkoutActionsContext.Provider value={{ onRepeat: (items, name, planId) => startWorkout(items, name, planId), onEdit: editWorkout }}>
       {/* key = zakładka: przy zmianie zakładki lista zaczyna od góry i delikatnie się pojawia */}
-      <main className="content tab-in" key={tab}>
-        <Suspense fallback={<p className="mute">…</p>}>
+      <main className="content tab-in" key={tab} onScroll={(e) => hdrRef.current?.classList.toggle('scrolled', e.currentTarget.scrollTop > 4)}>
+        <Suspense fallback={<Skeleton />}>
         {tab === 'start' && (
           <Home
             me={me}
@@ -309,11 +332,12 @@ export default function App() {
               }}
             />
           ) : (
-            <div className="card center-text">
-              <p>{t('Nie masz trwającego treningu.')}</p>
-              <button className="btn primary" onClick={() => startWorkout([])}>
-                {t('Zacznij trening')}
-              </button>
+            <div className="card">
+              <Empty icon="lift" text={t('Nie masz trwającego treningu.')}>
+                <button className="btn primary" onClick={() => startWorkout([])}>
+                  {t('Zacznij trening')}
+                </button>
+              </Empty>
             </div>
           ))}
         {tab === 'cwiczenia' && <Exercises me={me} />}
@@ -325,7 +349,7 @@ export default function App() {
 
       <ConfirmHost />
       {session?.user?.id && <ChallengePodium uid={session.user.id} enabled={profile ? profile.challenge_podium !== false : false} />}
-      <nav className="nav">
+      <nav className="nav" ref={navRef}>
         <button className={tab === 'start' ? 'on' : ''} onClick={() => setTab('start')}>
           <Icon name="start" />
           {t('Start')}

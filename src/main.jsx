@@ -55,7 +55,9 @@ const centerField = (el) => {
   const b = box.getBoundingClientRect();
   const r = el.getBoundingClientRect();
   // pole widoczne nad klawiaturą = nic nie ruszamy; schowane = przesuwamy listę tak, żeby było na środku
-  const visTop = Math.max(b.top, 0) + 8;
+  // lista przewija się pod rozmytym nagłówkiem: jego wysokość nie jest „widoczną” częścią
+  const hdr = box.matches('.content') ? parseFloat(getComputedStyle(box.closest('.app') || box).getPropertyValue('--hdr-h')) || 0 : 0;
+  const visTop = Math.max(b.top + hdr, 0) + 8;
   const visBottom = Math.min(b.bottom, vv ? vv.height : b.bottom) - 8;
   if (r.top >= visTop && r.bottom <= visBottom) return;
   const delta = r.top + r.height / 2 - (visTop + visBottom) / 2;

@@ -8,6 +8,8 @@ import { canSee, fullView, visibleExercises, visibleVolume, weekStart, addDays, 
 import { Reactions, Comments, ExerciseSets, WorkoutDetail, Calendar, DayList, PersonView, Photo } from '../SocialUI';
 import { useI18n } from '../i18n';
 import ExThumb from '../ExThumb.jsx';
+import Skeleton from '../Skeleton';
+import Empty from '../Empty';
 
 // Ekipa: feed z reakcjami, tydzień, kalendarz, porównanie i wyzwanie miesiąca.
 export default function Crew({ me }) {
@@ -25,7 +27,7 @@ export default function Crew({ me }) {
     fetchComments().then(setComments);
   }, []);
 
-  if (!data) return <p className="mute">{t('Ładuję…')}</p>;
+  if (!data) return <Skeleton />;
   if (data.error) return <p className="err">{t('Błąd:')} {data.error.message}</p>;
 
   const names = Object.fromEntries(data.profiles.map((p) => [p.id, p.name]));
@@ -135,7 +137,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
       <div className="row between">
         {w.user_id === me.id ? (
           <span className="who">
-            <Avatar profile={profilesById[w.user_id]} size={30} />
+            <Avatar profile={profilesById[w.user_id]} size={32} />
             <b>{t('Ty')}</b>
           </span>
         ) : (
@@ -146,7 +148,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
               onPerson(w.user_id);
             }}
           >
-            <Avatar profile={profilesById[w.user_id]} size={30} />
+            <Avatar profile={profilesById[w.user_id]} size={32} />
             <b>{names[w.user_id] || '?'}</b>
             {isNew(profilesById[w.user_id]) && <span className="new-pill">{t('Nowy w ekipie 👋')}</span>}
           </button>
@@ -194,15 +196,22 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
           <div className="mute small" style={{ margin: 'var(--sp-2) 0' }}>
             {groupsDone.join('\u00A0· ')}
           </div>
-          <div className="mute small">
+          <div className="mute small feed-stats">
             {[
-              w.duration_min ? `${w.duration_min}\u00A0min` : null,
-              `${vis.length}\u00A0${tp(vis.length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`,
-              `${nSets}\u00A0${tp(nSets, 'seria', 'serie', 'serii')}`,
-              `${fmt(visibleVolume(w, me.id), 0)}\u00A0kg`,
+              w.duration_min ? [w.duration_min, 'min'] : null,
+              [vis.length, tp(vis.length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')],
+              [nSets, tp(nSets, 'seria', 'serie', 'serii')],
+              [fmt(visibleVolume(w, me.id), 0), 'kg'],
             ]
               .filter(Boolean)
-              .join('\u00A0· ')}
+              .map(([n, u], k) => (
+                <span key={k}>
+                  {k > 0 && '\u00A0· '}
+                  <b>{n}</b>
+                  {'\u00A0'}
+                  {u}
+                </span>
+              ))}
             {w.visibility === 'selected' ? ` · ${t('dla wybranych')}` : ''}
           </div>
           {prs.map((s, i) => (
@@ -242,7 +251,7 @@ function Week({ data, me, onPerson }) {
     <button className={`list-item ${p.id === me.id ? 'picked' : ''}`} onClick={() => onPerson(p.id)}>
       <span className="row">
         <span className="rank-num small-rank">{i + 1}</span>
-        <Avatar profile={p} size={28} />
+        <Avatar profile={p} size={32} />
         {p.id === me.id ? t('Ty') : p.name}
       </span>
       <span className="mute small">{right}</span>
@@ -271,7 +280,7 @@ function Week({ data, me, onPerson }) {
       ))}
 
       <div className="section-title">{t('Największa objętość')}</div>
-      {byVolume.length === 0 && <p className="mute">{t('Brak serii roboczych w tym tygodniu.')}</p>}
+      {byVolume.length === 0 && <Empty icon="lift" small text={t('Brak serii roboczych w tym tygodniu.')} />}
       {byVolume.map((r, i) => (
         <Row
           key={r.p.id}
@@ -288,7 +297,7 @@ function Week({ data, me, onPerson }) {
       <p className="mute small" style={{ marginTop: 0 }}>
         {t('Ile tygodni z rzędu ktoś zrobił choć jeden trening. Bieżący tydzień jeszcze trwa, więc nie przerywa serii.')}
       </p>
-      {streaks.length === 0 && <p className="mute">{t('Nikt jeszcze nie ma serii.')}</p>}
+      {streaks.length === 0 && <Empty icon="cal" small text={t('Nikt jeszcze nie ma serii.')} />}
       {streaks.map((r, i) => (
         <Row key={r.p.id} i={i} p={r.p} right={t('🔥 {n} tyg.', { n: r.n })} />
       ))}
@@ -409,7 +418,7 @@ function Challenge({ data, me, onPerson }) {
         <button key={r.p.id} className={`list-item ${r.p.id === me.id ? 'picked' : ''}`} onClick={() => onPerson(r.p.id)}>
           <span className="row">
             <span className="rank-num small-rank">{r.score > 0 ? i + 1 : '–'}</span>
-            <Avatar profile={r.p} size={28} />
+            <Avatar profile={r.p} size={32} />
             {r.p.id === me.id ? t('Ty') : r.p.name}
           </span>
           <span className="mute small">

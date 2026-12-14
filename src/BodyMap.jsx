@@ -9,6 +9,7 @@ import Info from './Info';
 import { useI18n, tt, exLabel } from './i18n';
 import ExThumb from './ExThumb.jsx';
 import Chevron from './Chevron';
+import { CountUp } from './Num';
 
 export const RANGES = [
   [1, '1 mies.'],
@@ -319,7 +320,7 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, reopen = nu
         <div className="sv-score">
           <Gauge score={score} />
           <div className="sv-num">
-            <b>{score ?? '–'}</b>
+            <b>{score === null || score === undefined ? '–' : <CountUp value={score} format={(v) => String(Math.floor(v))} />}</b>
             <span className="mute small">{t('na 100')}</span>
           </div>
         </div>

@@ -8,6 +8,7 @@ import { weightAt } from './BodyMap';
 import { groupLevels, progressScore, levelOfScore, LEVELS } from './levels';
 import { confirmDialog } from './Confirm';
 import Lightbox from './Lightbox';
+import Empty from './Empty';
 
 // zapis zdjęcia sylwetki z dniem i notatką (z dziennika masy ciała)
 export async function addProgressPhoto(uid, day, note, file) {
@@ -115,7 +116,7 @@ export default function ProgressPhotos({ me, person, workouts, weights, refresh 
             ))}
           </div>
         )}
-        {list?.length === 0 && <p className="mute small">{t('Brak zdjęć. Dodaj pierwsze, za kilka miesięcy zobaczysz różnicę.')}</p>}
+        {list?.length === 0 && <Empty icon="photo" small text={t('Brak zdjęć. Dodaj pierwsze, za kilka miesięcy zobaczysz różnicę.')} />}
       </div>
       {open && urls[open.photo_path] && (
         <Lightbox

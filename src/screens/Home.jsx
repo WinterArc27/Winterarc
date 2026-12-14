@@ -6,6 +6,8 @@ import { OwnWorkoutView, WORKOUT_SELECT } from '../workoutActions';
 import MiniFigure from '../MiniFigure';
 import PlanWeek from './Plan';
 import { useI18n } from '../i18n';
+import { U } from '../Num';
+import Skeleton from '../Skeleton';
 
 export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onProfileSaved }) {
   const { t, tp, group } = useI18n();
@@ -63,7 +65,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onPro
       <div className="section-title">{t('Ostatnie treningi')}</div>
       {err && <p className="err">{err}</p>}
 
-      {list === null && <p className="mute">{t('Ładuję…')}</p>}
+      {list === null && <Skeleton cards={2} />}
       {list && list.length === 0 && (
         <div className="card">
           <p className="mute" style={{ margin: 0 }}>
@@ -104,7 +106,7 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onPro
                   <small>{tp(sets, 'seria', 'serie', 'serii')}</small>
                 </span>
                 <span>
-                  <b>{fmt(volume, 0)} kg</b>
+                  <b>{fmt(volume, 0)}<U>kg</U></b>
                   <small>{t('objętość')}</small>
                 </span>
               </span>

@@ -76,7 +76,7 @@ Czcionki: `--display` (Barlow Condensed) na nagłówki, liczby i wyniki; `--body
 9. **Krawędzie:** nic nie wystaje poza swoje miejsce (pasek, kartę, okno). Przycisk „+” siedzi w całości w dolnym pasku, a wyróżnia go kolor akcentu i kształt. Elementy nie kończą się „prawie” równo z krawędzią innego: albo są równo, albo mają odstęp `--sp-4` lub więcej. Tekst zawijany obok znacznika zaczyna się pod tekstem, nie pod znacznikiem (`.pr-line`). Zakładki przewijane w bok wygasają przy krawędzi.
 10. **Pigułka czy prostokąt:** `--r-pill` tylko dla krótkich etykiet w jednej linijce (`white-space: nowrap`). Pole z tekstem, który może się zawinąć (np. partie treningu w karcie planu `.plan-meta`), to jedno pole z zaokrągleniem `--r-md`, bo pełna pigułka przy dwóch linijkach wygląda krzywo.
 11. **Etykieta stanu mniejsza niż to, czego dotyczy:** stan („Gotowe”, „Regeneruje”) to mała pigułka w kolorze stanu, nazwa partii lub ćwiczenia zostaje najważniejsza.
-12. **Dwie kolumny w karcie:** gdy obok tytułu jest wolne miejsce, opis idzie w prawą kolumnę (granica na środku, `.feed-sum.split`); bez tytułu opis zajmuje całą szerokość.
+12. **Dwie kolumny w karcie:** gdy obok tytułu jest wolne miejsce, opis idzie w prawą kolumnę (granica na środku, `.feed-sum.split`: w Ekipie nazwa treningu | opis dla ekipy); bez tytułu opis zajmuje całą szerokość.
 
 ## 3. UX Guidelines (wygoda)
 

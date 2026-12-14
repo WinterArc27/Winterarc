@@ -4151,7 +4151,13 @@ body {
 .starter-dots i.on { background: var(--lime); }
 .card.starter.ok .starter-dots i.on { background: var(--gold); }
 
-/* Ekipa: nazwa treningu po lewej, ćwiczenia po prawej, granica na środku */
+/* Ekipa: nazwa treningu po lewej, opis dla ekipy po prawej, granica na środku */
+.feed-note {
+  font-size: var(--fs-md);
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .feed-sum {
   margin: var(--sp-2) 0;
 }
@@ -4159,7 +4165,7 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--sp-6);
-  align-items: start;
+  align-items: baseline;
 }
 .feed-sum.split .wo-title {
   margin: 0;

@@ -10,7 +10,6 @@ import { volumeOfW } from '../socialData';
 import { useI18n, exLabel } from '../i18n';
 import Info from '../Info';
 import ExThumb from '../ExThumb.jsx';
-import { CountUp } from '../Num';
 
 const WEEK = 7 * 864e5;
 
@@ -145,19 +144,19 @@ export default function Summary({ me, workoutId, onClose }) {
         )}
         <div className="detail-stats">
           <div>
-            <div className="stat">{view.w.duration_min ? <CountUp value={view.w.duration_min} /> : '–'}</div>
+            <div className="stat">{view.w.duration_min || '–'}</div>
             <div className="mute small">{t('min')}</div>
           </div>
           <div>
-            <div className="stat"><CountUp value={view.rows.length} /></div>
+            <div className="stat">{view.rows.length}</div>
             <div className="mute small">{tp(view.rows.length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}</div>
           </div>
           <div>
-            <div className="stat"><CountUp value={view.sets} /></div>
+            <div className="stat">{view.sets}</div>
             <div className="mute small">{tp(view.sets, 'seria', 'serie', 'serii')}</div>
           </div>
           <div>
-            <div className="stat"><CountUp value={view.volume} format={(v) => fmt(v, 0)} /></div>
+            <div className="stat">{fmt(view.volume, 0)}</div>
             <div className="mute small">{t('kg objętości')}</div>
           </div>
         </div>

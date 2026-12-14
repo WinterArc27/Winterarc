@@ -87,7 +87,7 @@ export default function Crew({ me }) {
 
 // ---------- feed: udostępnione treningi z reakcjami ----------
 function Feed({ data, me, names, reactions, setReactions, comments, setComments, onOpen, onPerson }) {
-  const { t, exName } = useI18n();
+  const { t, exName, group } = useI18n();
   // rekordy: najlepszy szacowany max danej osoby w danym ćwiczeniu do tej pory
   const prsByWorkout = useMemo(() => {
     const best = {};
@@ -115,7 +115,14 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
     // Pokazujemy od razu całe ćwiczenie (serie, notatka), z reakcjami i komentarzami, bez wchodzenia.
     const exercisePost = partial || (w.user_id === me.id && w.visibility === 'private');
     const vis = visibleExercises(w, me.id).filter((we) => !exercisePost || we.shared_to_crew);
-    const exNames = vis.map((we) => exName(we.exercises)).filter(Boolean);
+    // trenowane partie, od największej liczby serii roboczych
+    const setsBy = {};
+    for (const we of vis) {
+      const g = we.exercises?.muscle_group;
+      if (!g) continue;
+      setsBy[g] = (setsBy[g] || 0) + (we.sets || []).filter((x) => !x.is_warmup).length;
+    }
+    const groupsDone = Object.keys(setsBy).sort((a, b) => setsBy[b] - setsBy[a]).map(group);
     const visIds = new Set(vis.map((we) => we.exercise_id));
     const prs = (prsByWorkout[w.id] || []).filter((s) => visIds.has(s.exercise_id));
     const cProps = { comments, setComments, ownerId: w.user_id, me, names, limit: 2 };
@@ -181,8 +188,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
             </div>
           )}
           <div className="mute small" style={{ margin: '4px 0' }}>
-            {exNames.slice(0, 4).join(', ')}
-            {exNames.length > 4 ? ` +${exNames.length - 4}` : ''}
+            {groupsDone.join(' · ')}
           </div>
           <div className="mute small">
             {w.duration_min ? `${w.duration_min} min · ` : ''}{t('objętość')} {fmt(visibleVolume(w, me.id), 0)} kg

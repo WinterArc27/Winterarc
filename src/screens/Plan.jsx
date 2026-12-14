@@ -69,7 +69,15 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
   }, [me.id, reload, days]);
 
   const planFor = (d) => (plans || []).find((p) => (p.weekdays || []).includes(isoDay(d)));
-  const groupsOf = (p) => [...new Set((p.exercises || []).map((e) => exMap[e.id]?.muscle_group).filter(Boolean))];
+  // partie treningu z planu, od największej liczby serii
+  const groupsOf = (p) => {
+    const by = {};
+    for (const e of p.exercises || []) {
+      const g = exMap[e.id]?.muscle_group;
+      if (g) by[g] = (by[g] || 0) + (Number(e.sets) || 1);
+    }
+    return Object.keys(by).sort((a, b) => by[b] - by[a]);
+  };
 
   // start treningu z planu: ćwiczenia z planu, serie z podpowiedziami z ostatniego razu
   async function start(p) {

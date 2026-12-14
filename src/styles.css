@@ -349,7 +349,9 @@ table,
   display: flex;
   align-items: flex-end;
   justify-content: space-around;
-  padding: var(--sp-3) var(--sp-3) calc(var(--sp-4) + env(safe-area-inset-bottom));
+  /* dół: przyciski tak nisko, żeby kreska iPhone’a była na środku między nimi a krawędzią ekranu
+     (kreska ok. 8 px nad krawędzią, 5 px wysoka → przyciski kończą się ok. 21 px nad krawędzią) */
+  padding: var(--sp-3) var(--sp-3) max(var(--sp-4), calc(env(safe-area-inset-bottom) - 13px));
   background: var(--nav-bg);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);

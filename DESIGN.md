@@ -418,3 +418,4 @@ Stany: wciśnięty `scale(0.97)`, wyłączony `opacity: 0.45`, fokus obwódka ak
   7. Pusty stan = `<Empty icon text>`: ikona w kółku + jedno zdanie (+ przycisk).
   8. Awatary: rozmiary 32 (listy) / 40 (nagłówek, feed) / 72 (profil), cienka obwódka `--line-strong`.
 - **Zdjęcie profilowe (14.12):** po wyborze pliku kadrowanie (`AvatarCrop`): przesuwanie, przybliżanie dwoma palcami / suwakiem / kółkiem, okrągły podgląd, zapis 480×480 JPEG.
+- **Pasek dolny na iPhonie (14.12):** przyciski kończą się tak, żeby kreska iPhone'a była na środku między nimi a dolną krawędzią ekranu (`max(--sp-4, safe-area − 13px)`).

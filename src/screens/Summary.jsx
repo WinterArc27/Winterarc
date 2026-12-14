@@ -125,7 +125,7 @@ export default function Summary({ me, workoutId, onClose }) {
 
   return (
     <>
-      <div className="card hot center-text">
+      <div className="card hot center-text celebrate">
         <div className="lvl-name" style={{ color: 'var(--accent-text)', margin: 'var(--sp-2) 0' }}>
           {t('Trening zakończony')}
         </div>

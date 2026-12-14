@@ -299,7 +299,8 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
         </div>
       ) : (
         <div
-          className="card plan-card clickable"
+          key={sel}
+          className="card plan-card clickable day-in"
           // kolor karty (ten sam gradient): cały tydzień z planu zrobiony = złoty; zrobiony = zielony, zaplanowany i niezrobiony (dziś albo pominięty) = czerwony,
           // dzień wolny = kolor akcentu, przyszły zaplanowany = kolor treningu z planu
           style={{ '--plan': allDone ? 'var(--gold)' : selDone ? 'var(--done)' : selPlan ? (sel <= today ? 'var(--danger)' : selPlan.color) : 'var(--lime)' }}

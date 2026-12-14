@@ -218,7 +218,8 @@ input, table, .set-row, .clock, .ex-hist, .rank-row, .lvl-th, .num, .stat, .scor
   padding-top: env(safe-area-inset-top);
   /* zdjęcie z public/bg/*.jpg pod przyciemnioną warstwą; brak pliku = czarne tło */
   /* delikatna poświata w kolorze akcentu u góry, żeby czarne tło nie było płaskie */
-  background: radial-gradient(130% 45% at 50% 0%, color-mix(in srgb, var(--lime) 9%, transparent), transparent 70%),
+  /* bardzo delikatna, szeroka poświata (bez jasnego środka) */
+  background: radial-gradient(160% 60% at 50% -10%, color-mix(in srgb, var(--lime) 4%, transparent), transparent 75%),
     linear-gradient(var(--shade-1), var(--shade-2)), var(--photo) center / cover no-repeat, var(--bg);
 }
 
@@ -4304,4 +4305,46 @@ body {
   40% { transform: translateX(4px); }
   60% { transform: translateX(-3px); }
   80% { transform: translateX(1.5px); }
+}
+
+/* panel od dołu wysuwa się z dołu ekranu, tło się przyciemnia */
+.sheet-back {
+  animation: fade var(--t-base) var(--ease);
+}
+.sheet {
+  animation: sheet-in var(--t-slow) var(--ease);
+}
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+}
+
+/* podgląd zdjęcia: tło i zdjęcie przenikają (bez transform, bo zdjęcie ma własne powiększanie palcami) */
+.lightbox {
+  animation: fade var(--t-base) var(--ease);
+}
+.lightbox img {
+  animation: zoom-in var(--t-slow) var(--ease);
+}
+@keyframes zoom-in {
+  from { opacity: 0; }
+}
+
+/* plan: inny dzień = karta delikatnie się podmienia */
+.day-in {
+  animation: tab-in var(--t-base) var(--ease);
+}
+
+/* „Trening zakończony”: jedno krótkie świętowanie na wejściu */
+.celebrate {
+  animation: celebrate var(--t-celebrate) var(--ease-spring);
+}
+@keyframes celebrate {
+  from { transform: translateY(10px) scale(0.97); opacity: 0; }
+}
+
+/* zmiana wybranego chipa / zakładki / segmentu: płynna zmiana koloru, bez ruchu */
+.chip,
+.seg button,
+.tabs .chip {
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
 }

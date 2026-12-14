@@ -169,7 +169,7 @@ Nic ponad 500 ms (poza świętowaniem i odliczaniem przerwy). Wyjście szybsze n
 8. **`prefers-reduced-motion`** wyłącza wszystko globalnie.
 9. **Wibracja** (`navigator.vibrate`): krótka (10 ms) przy odhaczeniu serii, dłuższa przy rekordzie; tam, gdzie telefon nie obsługuje, po prostu jej nie ma.
 
-Gotowe animacje: `shake` (błędne działanie, zawsze z komunikatem), `pop` (ptaszek, znacznik), `draw` (kreska ptaszka), `rise` (okno, pasek przerwy, menu), `fade` (tło okna), `tab-in` (zmiana zakładki), `glow` (koniec przerwy), `pr-in`/`pr-pop` (rekord).
+Gotowe animacje: `sheet-in` (panel od dołu wysuwa się z dołu), `zoom-in` (podgląd zdjęcia), `day-in` (karta dnia w planie), `celebrate` („Trening zakończony”, raz), przejścia kolorów chipów i segmentów, `shake` (błędne działanie, zawsze z komunikatem), `pop` (ptaszek, znacznik), `draw` (kreska ptaszka), `rise` (okno, pasek przerwy, menu), `fade` (tło okna), `tab-in` (zmiana zakładki), `glow` (koniec przerwy), `pr-in`/`pr-pop` (rekord).
 
 **Cienie:**
 - `--shadow-1` i `--shadow-2`.
@@ -396,6 +396,8 @@ Stany: wciśnięty `scale(0.97)`, wyłączony `opacity: 0.45`, fokus obwódka ak
 - Etykiety stanu małe; nazwy najważniejsze.
 - Karty `#1c1c1e`, delikatna poświata akcentu na tle.
 - Błędne działanie (np. „Zakończ trening” bez serii albo bez ćwiczeń): przycisk odbija na boki i pojawia się komunikat; przycisk nie jest wyłączany, żeby było wiadomo, czego brakuje.
+- Poświata tła u góry bardzo delikatna (akcent 4%, szeroka, bez jasnego środka).
+- Animacje tylko tam, gdzie coś się pojawia, zmienia albo udało; żadnych animacji przy samym wczytaniu ekranu, pasków postępu „rosnących” na wejściu ani powtarzanych ozdobników.
 - Poświata trenowanych partii (mała sylwetka w kartach treningów, kafelki partii, sylwetka w szczegółach treningu) i poświata przycisku „+” o połowę słabsze niż pierwotnie: akcent ma podkreślać, nie świecić.
 - Odbicie przy błędzie wszędzie, gdzie można coś zrobić źle: zakończenie treningu, zapis edycji, data z przyszłości, waga (pusta albo spoza 20–400 kg), logowanie i rejestracja, nowe ćwiczenie bez nazwy, pusty komentarz, start treningu z planu bez ćwiczeń, superseria z mniej niż 2 ćwiczeniami, błędy zapisu.
 - Odbicie przy błędzie delikatne (maks. 5 px). Wiersz z etykietą stanu i paskiem pod spodem: odstęp `--sp-3` nad paskiem, `--sp-7` między wierszami (regeneracja).

@@ -74,6 +74,8 @@ export default function Crew({ me }) {
         ))}
       </div>
 
+      {/* zmiana zakładki: delikatne pojawienie się treści */}
+      <div className="tab-in" key={view}>
       {view === 'feed' && (
         <Feed data={data} {...shared} comments={comments} setComments={setComments} onOpen={setOpen} onPerson={setPerson} />
       )}
@@ -81,6 +83,7 @@ export default function Crew({ me }) {
       {view === 'kalendarz' && <CrewCalendar data={data} me={me} names={names} onOpen={setOpen} />}
       {view === 'vs' && <Versus data={data} me={me} />}
       {view === 'wyzwanie' && <Challenge data={data} me={me} onPerson={setPerson} />}
+      </div>
     </>
   );
 }

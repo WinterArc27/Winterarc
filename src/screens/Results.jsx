@@ -49,9 +49,11 @@ export default function Results({ me, onProfileSaved, reopen = null, onReopened 
         ))}
       </div>
 
+      <div className="tab-in" key={view}>
       {view === 'rekordy' && <Records sess={sess} names={names} me={me} />}
       {view === 'ranking' && <Ranking sess={sess} workouts={data.workouts} profiles={data.profiles} me={me} />}
       {view === 'progres' && <Progress workouts={data.workouts} profiles={data.profiles} me={me} onProfileSaved={onProfileSaved} reopen={reopen} onReopened={onReopened} />}
+      </div>
     </>
   );
 }

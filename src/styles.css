@@ -232,7 +232,7 @@ table,
   /* delikatna poświata w kolorze akcentu u góry, żeby czarne tło nie było płaskie */
   /* bardzo delikatna, szeroka poświata (bez jasnego środka) */
   background: radial-gradient(160% 60% at 50% -10%, color-mix(in srgb, var(--lime) 4%, transparent), transparent 75%),
-    linear-gradient(var(--shade-1), var(--shade-2)), var(--photo) center / cover no-repeat, var(--bg);
+    linear-gradient(var(--shade-1), var(--shade-2)), var(--photo, none) center / cover no-repeat, var(--bg);
 }
 
 .app.center {

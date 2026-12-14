@@ -92,7 +92,9 @@ const TITLES = {
   profil: 'Profil',
 };
 
-// Zdjęcia tła: wrzuć pliki do public/bg/ (start.jpg, wyniki.jpg, trening.jpg)
+// Zdjęcia tła: wrzuć pliki do public/bg/ (start.jpg, wyniki.jpg, trening.jpg) i ustaw BG_ON = true.
+// Dopóki plików nie ma, tło nie jest pobierane (wcześniej każda zmiana zakładki kończyła się błędem 404).
+const BG_ON = false;
 const BG = {
   start: 'start',
   wyniki: 'wyniki',
@@ -233,7 +235,7 @@ export default function App() {
   };
 
   return (
-    <div className="app" style={{ '--photo': `url(/bg/${BG[tab]}.jpg)` }}>
+    <div className="app" style={BG_ON ? { '--photo': `url(/bg/${BG[tab]}.jpg)` } : undefined}>
       <header className="header">
         <div className="row hdr-left">
           <img className="hdr-logo" src="/logo.jpg" alt="BEYOND" width="40" height="40" />

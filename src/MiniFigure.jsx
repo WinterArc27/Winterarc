@@ -15,7 +15,7 @@ export function load(key) {
         i.onerror = rej;
         i.src = src;
       });
-    cache[key] = Promise.all([img(`/body/${key}.webp`), img(`/body/${key}_map.png`)]).then(([b, m]) => {
+    cache[key] = Promise.all([img(`/body/${key}.webp`), img(`/body/${key}_map.webp`)]).then(([b, m]) => {
       const c = document.createElement('canvas');
       c.width = W;
       c.height = H;
@@ -88,7 +88,7 @@ export default function MiniFigure({ side = 'front', sex, groups = [], color, la
       ctx.save();
       ctx.translate(-cx, -cy);
       ctx.filter = 'blur(9px)';
-      ctx.globalAlpha = 0.85;
+      ctx.globalAlpha = 0.42; // poświata trenowanych partii o połowę słabsza (ustalenie właściciela)
       ctx.drawImage(glow, 0, 0);
       ctx.restore();
       ctx.drawImage(fig, cx, cy, crop ? crop.w : W, crop ? crop.h : H, 0, 0, crop ? crop.w : W, crop ? crop.h : H);

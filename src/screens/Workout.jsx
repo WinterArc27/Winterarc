@@ -9,9 +9,11 @@ import { confirmDialog, askSwap } from '../Confirm';
 import { saveSharing, uploadPhoto } from '../socialData';
 import { fitJpeg } from '../Avatar';
 import { hintOf } from '../prefill';
-import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight, defaultRatio } from '../lib';
+import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight, defaultRatio, e1rm, effKg } from '../lib';
 import { useI18n, exLabel } from '../i18n';
 import ExThumb from '../ExThumb.jsx';
+import { autoGrow } from '../autoGrow';
+import { shake, shakeLast } from '../shake';
 
 const pad = (n) => String(n).padStart(2, '0');
 const mmss = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
@@ -188,24 +190,8 @@ export function weekRirOf(plan, date = new Date()) {
   return rirVal(plan.weeks[n]);
 }
 // wartość tygodnia: liczba (RIR we wszystkich seriach) albo „3/2” (wszystkie serie / ostatnia seria)
-export function rirVal(v) {
-  if (v === null || v === undefined || v === '') return null;
-  const [a, b] = String(v).split('/').map(Number);
-  if (!Number.isFinite(a)) return null;
-  return { all: a, last: Number.isFinite(b) ? b : a };
-}
-// numer bieżącego tygodnia w cyklu (0 = tydzień 1), -1 = cykl jeszcze się nie zaczął
-export function weekIdxOf(plan, date = new Date()) {
-  if (!plan?.start || !plan.weeks?.length) return -1;
-  const mon = (d) => {
-    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
-    return x.getTime();
-  };
-  const [y, m, d] = String(plan.start).split('-').map(Number);
-  const n = Math.round((mon(date) - mon(new Date(y, m - 1, d))) / (7 * 864e5));
-  return n < 0 ? -1 : n % plan.weeks.length;
-}
+export { rirVal, weekIdxOf } from '../rir';
+import { rirVal, weekIdxOf } from '../rir';
 
 // seria do zapisu: cardio = wpisany czas, reszta = powtórzenia
 const filledSet = (it, s) => (isCardio(it.exercise) ? parseNum(s.dur) > 0 : parseNum(s.reps) > 0);
@@ -218,12 +204,22 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [now, setNow] = useState(Date.now());
   // przerwa nie trafia do szkicu: to chwilowy stan, nie dane treningu
   const [rest, setRest] = useState(null); // { end, len }
+  // rekord w trakcie treningu: najlepszy szac. max z wcześniejszych treningów (ćwiczenie → kg) i okienko „Rekord!”
+  const bestRef = useRef({});
+  const finishRef = useRef(null);
+  const [pr, setPr] = useState(null); // { name, kg }
+  useEffect(() => {
+    if (!pr) return undefined;
+    const id = setTimeout(() => setPr(null), 2600);
+    return () => clearTimeout(id);
+  }, [pr]);
   const [profiles, setProfiles] = useState([]);
   const [menu, setMenu] = useState(null); // indeks ćwiczenia z otwartym menu ⋯
   const [dragging, setDragging] = useState(null); // indeks przeciąganego ćwiczenia
   const { t, exName } = useI18n();
   const ssOrder = (list) => [...new Set(list.map((x) => x.group).filter((g) => g != null))];
   const [pulleyFor, setPulleyFor] = useState(null); // indeks ćwiczenia z otwartym oknem układu bloczków
+  const [superErr, setSuperErr] = useState(false);
   const [pickSuper, setPickSuper] = useState(null); // null albo kolejność wybranych ćwiczeń do superserii (indeksy)
   const cardRefs = useRef([]);
   // nowe zdjęcia do wgrania po zapisie: klucz 'workout' albo klucz ćwiczenia → { blob, url }
@@ -372,6 +368,44 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     return { lastSets, recent };
   }
 
+  // ptaszek przy serii lepszej niż wszystko wcześniej z tym ćwiczeniem = okienko „Rekord!” od razu, w trakcie treningu
+  const loadOf = (it, w) => {
+    const ex = it.exercise;
+    return isBodyweight(ex) ? (Number(me.bodyWeight) || 0) + w : effKg(w, hasPulley(ex) ? ratioOf(it) : 1);
+  };
+  async function checkRecord(it, set) {
+    const ex = it.exercise;
+    if (!ex?.id) return;
+    const now = e1rm(loadOf(it, parseNum(set.weight)), parseNum(set.reps), set.rpe === '' ? null : set.rpe);
+    if (!now) return;
+    if (bestRef.current[ex.id] === undefined) {
+      let q = supabase
+        .from('workouts')
+        .select('id,workout_exercises!inner(exercise_id,pulley_ratio,sets(weight_kg,reps,rpe,is_warmup))')
+        .eq('user_id', me.id)
+        .eq('workout_exercises.exercise_id', ex.id);
+      if (draft.editingId) q = q.neq('id', draft.editingId);
+      const { data, error } = await q;
+      if (error) return;
+      let best = 0;
+      for (const w of data || [])
+        for (const we of w.workout_exercises || [])
+          for (const x of we.sets || []) {
+            if (x.is_warmup) continue;
+            const load = isBodyweight(ex) ? (Number(me.bodyWeight) || 0) + (Number(x.weight_kg) || 0) : effKg(Number(x.weight_kg) || 0, hasPulley(ex) ? we.pulley_ratio : 1);
+            best = Math.max(best, e1rm(load, x.reps, x.rpe));
+          }
+      // pierwszy raz z tym ćwiczeniem = bez rekordu (nie ma czego bić)
+      bestRef.current[ex.id] = (data || []).length ? best : Infinity;
+    }
+    const prev = bestRef.current[ex.id];
+    if (now > prev * 1.001) {
+      bestRef.current[ex.id] = now;
+      setPr({ name: exName(ex), kg: now });
+      navigator.vibrate?.([30, 40, 30]);
+    }
+  }
+
   const setSetFields = (i, j, patch) =>
     update(items.map((it, a) => (a !== i ? it : { ...it, sets: it.sets.map((s, b) => (b !== j ? s : { ...s, ...patch })) })));
 
@@ -383,6 +417,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const s = items[i].sets[j];
     const next = !s.done;
     const h = shownHint(items[i], j, s) || {};
+    // krótka wibracja przy odhaczeniu (tam, gdzie telefon ją obsługuje)
+    if (next) navigator.vibrate?.(10);
     const patch = next
       ? { done: true, weight: s.weight || h.weight || '', reps: s.reps || h.reps || '', rpe: s.rpe === '' || s.rpe == null ? h.rpe || '' : s.rpe }
       : { done: false };
@@ -394,6 +430,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         return { ...it, sets, open: next && sets.every((x) => x.done) ? false : it.open };
       })
     );
+    if (next && !s.warm && !isCardio(items[i].exercise)) checkRecord(items[i], { ...s, ...patch });
     if (next && me.showRest !== false) {
       const len = s.warm ? 45 : REST_SECONDS;
       setRest({ end: Date.now() + len * 1000, len });
@@ -577,11 +614,17 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   };
 
   async function finish() {
+    if (!items.length) {
+      setErr(t('Dodaj przynajmniej jedno ćwiczenie.'));
+      shake(finishRef.current);
+      return;
+    }
     const valid = items
       .map((it) => ({ ...it, sets: it.sets.filter((s) => filledSet(it, s)) }))
       .filter((it) => it.sets.length > 0);
     if (!valid.length) {
       setErr(t('Wpisz przynajmniej jedną serię z powtórzeniami.'));
+      shake(finishRef.current);
       return;
     }
 
@@ -596,6 +639,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
 
     if (share.on && share.visibility === 'selected' && share.users.length === 0) {
       setErr(t('Wybierz przynajmniej jedną osobę albo udostępnij całej ekipie.'));
+      shake(finishRef.current);
       return;
     }
     setErr('');
@@ -692,6 +736,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     });
     if (error) {
       setSaving(false);
+      shake(finishRef.current);
       setErr(t('Nie udało się zapisać zmian:') + ' ' + error.message);
       return;
     }
@@ -714,6 +759,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     // sprzątamy niedokończony zapis (serie i ćwiczenia usuną się kaskadowo)
     if (workoutId) await supabase.from('workouts').delete().eq('id', workoutId);
     setSaving(false);
+    shake(finishRef.current);
     setErr(t('Nie udało się zapisać:') + ' ' + error.message);
   }
 
@@ -726,6 +772,17 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
 
   return (
     <>
+      {pr &&
+        createPortal(
+          <div className="pr-toast" role="status" aria-live="polite" onClick={() => setPr(null)}>
+            <span className="pr-toast-icon" aria-hidden="true">🏆</span>
+            <span>
+              <b>{t('Rekord!')}</b>
+              <span className="small">{t('{name}: szac. max {kg} kg', { name: pr.name, kg: fmt(pr.kg) })}</span>
+            </span>
+          </div>,
+          document.body
+        )}
       {editing ? (
         <div className="clock">
           <span className="mute">{t('Edycja treningu')}</span>
@@ -750,7 +807,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       {setsMode && !tipSeen && items.some((it) => it.lastSets?.length) && (
         <div className="card first-tip">
           <b>{t('Jak działa podpowiedź')}</b>
-          <p className="small" style={{ margin: '6px 0 10px' }}>
+          <p className="small" style={{ margin: 'var(--sp-3) 0 var(--sp-5)' }}>
             {t('Szare liczby w polach to cel na dziś: ostatnio +1 powtórzenie, najsilniejsza seria na górze. Dodatkowa seria bierze cel z niedawnego treningu, w którym serii było więcej, a jak takiego nie ma, tyle co ostatnio najsłabsza. Ptaszek przepisuje cel do serii, wpisanie liczby go zastępuje. Zegar przy ćwiczeniu pokazuje wartości z poprzedniego treningu.')}
           </p>
           <button
@@ -954,9 +1011,10 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           <textarea
             className="note"
             rows={1}
+            ref={autoGrow}
             value={it.note || ''}
             onChange={(e) => setItem(i, { note: e.target.value })}
-            placeholder={t('Notatka (np. ustawienie siedzenia, jak poszło)')}
+            placeholder={t('Notatka (ustawienia, jak poszło)')}
             aria-label={t('Notatka do ćwiczenia {name}', { name: exName(it.exercise) })}
           />
           {(photos[it.key] || it.photo_path) && (
@@ -1128,11 +1186,11 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           </>
           )}
           {ratioOf(it) > 1 && (
-            <p className="mute small" style={{ margin: '6px 0 0' }}>
+            <p className="mute small" style={{ margin: 'var(--sp-3) 0 0' }}>
               {t('Układ {r}:1: w polu kg wpisujesz ciężar ze stosu, na uchwycie jest idealnie {r} razy mniej.', { r: ratioOf(it) })}
             </p>
           )}
-          <button className="btn small" onClick={() => addSet(i)} style={{ marginTop: 4 }}>
+          <button className="add-set" onClick={() => addSet(i)}>
             {t('+ Dodaj serię')}
           </button>
           </>
@@ -1140,11 +1198,11 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         </div>
       ))}
 
-      <button className="btn block" onClick={() => setPicking(true)} style={{ marginBottom: 10 }}>
+      <button className="btn block" onClick={() => setPicking(true)} style={{ marginBottom: 'var(--sp-5)' }}>
         {t('+ Dodaj ćwiczenie')}
       </button>
       {items.filter((x) => x.group == null).length > 1 && (
-        <button className="btn block" onClick={() => setPickSuper([])} style={{ marginBottom: 10 }}>
+        <button className="btn block" onClick={() => (setSuperErr(false), setPickSuper([]))} style={{ marginBottom: 'var(--sp-5)' }}>
           {t('Połącz w superserię')}
         </button>
       )}
@@ -1163,10 +1221,10 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
 
       {err && <p className="err">{err}</p>}
 
-      <button className="btn primary block" onClick={finish} disabled={saving || items.length === 0}>
+      <button ref={finishRef} className="btn primary block" onClick={finish} disabled={saving}>
         {saving ? t('Zapisuję…') : editing ? t('Zapisz zmiany') : t('Zakończ trening')}
       </button>
-      <button className="btn danger block" onClick={cancel} style={{ marginTop: 8 }}>
+      <button className="btn danger block" onClick={cancel} style={{ marginTop: 'var(--sp-4)' }}>
         {editing ? t('Anuluj edycję') : t('Porzuć trening')}
       </button>
 
@@ -1204,13 +1262,13 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         return (
           <div className="dialog-back" onClick={() => setPulleyFor(null)}>
             <div className="dialog pulley-box" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Układ bloczków')}>
-              <div className="row between" style={{ marginBottom: 10 }}>
+              <div className="row between" style={{ marginBottom: 'var(--sp-5)' }}>
                 <b>{t('Układ bloczków')}</b>
                 <button className="btn small" onClick={() => setPulleyFor(null)}>
                   {t('Gotowe')}
                 </button>
               </div>
-              <div className="chips" style={{ margin: '0 0 10px' }}>
+              <div className="chips" style={{ margin: '0 0 var(--sp-5)' }}>
                 {RATIOS.map((n) => (
                   <button key={n} className={`chip ${ratioOf(it) === n ? 'on' : ''}`} onClick={() => setItem(pulleyFor, { ratio: n })}>
                     {n}:1
@@ -1228,13 +1286,13 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       {pickSuper !== null && createPortal(
         <div className="sheet-back" onClick={() => setPickSuper(null)}>
           <div className="sheet sheet-col" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Superseria')}>
-            <div className="row between" style={{ marginBottom: 6 }}>
+            <div className="row between" style={{ marginBottom: 'var(--sp-3)' }}>
               <h3 style={{ margin: 0 }}>{t('Superseria')}</h3>
               <button className="btn small" onClick={() => setPickSuper(null)}>
                 {t('Anuluj')}
               </button>
             </div>
-            <p className="mute small" style={{ margin: '0 0 10px' }}>
+            <p className="mute small" style={{ margin: '0 0 var(--sp-5)' }}>
               {t('Wybierz co najmniej dwa ćwiczenia w kolejności, w jakiej je wykonujesz. Kolejność możesz potem zmienić w menu ⋯.')}
             </p>
             <div className="sheet-list">
@@ -1252,7 +1310,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
               )
             )}
             </div>
-            <button className="btn primary block" style={{ marginTop: 10, flex: 'none' }} disabled={pickSuper.length < 2} onClick={() => makeSuperset(pickSuper)}>
+            {superErr && pickSuper.length < 2 && <p className="err">{t('Zaznacz co najmniej 2 ćwiczenia.')}</p>}
+            <button className="btn primary block" style={{ marginTop: 'var(--sp-5)', flex: 'none' }} onClick={() => (pickSuper.length < 2 ? (shakeLast(), setSuperErr(true)) : makeSuperset(pickSuper))}>
               {t('Gotowe')}
             </button>
           </div>

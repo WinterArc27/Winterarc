@@ -76,7 +76,7 @@ export default function TrainingSplit({ workouts, uid }) {
             {t('Twój zwykły udział')}
           </div>
         )}
-        <div className="mute small" style={{ marginTop: 6 }}>{t('Udział serii roboczych z ostatnich 4 tygodni.')}</div>
+        <div className="mute small" style={{ marginTop: 'var(--sp-3)' }}>{t('Udział serii roboczych z ostatnich 4 tygodni.')}</div>
       </div>
     </>
   );

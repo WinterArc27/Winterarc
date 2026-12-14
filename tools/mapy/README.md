@@ -17,3 +17,6 @@ Uruchomienie z katalogu repozytorium (Python z numpy, scipy, scikit-image, Pillo
 
 Po każdej zmianie map uruchom też `python3 tools/mapy/hd.py`: robi wersje 3× większe w `public/body/hd/`
 (obrazek gładko powiększony i lekko wyostrzony, mapa z wygładzonymi granicami). Aplikacja wyświetla wersje HD.
+
+
+Aplikacja wczytuje mapy jako bezstratny WebP: `public/body/hd/*_map.webp` (robi `hd.py`) i `public/body/{front,back,wfront,wback}2_map.webp` (mała sylwetka; po zmianie map: `python3 -c "from PIL import Image; Image.open('X_map.png').save('X_map.webp', lossless=True, exact=True, quality=100)"`). PNG w `public/body/` zostają jako źródło.

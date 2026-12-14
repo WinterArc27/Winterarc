@@ -77,7 +77,7 @@ export default function Onboarding({ me, profile, onDone }) {
         </div>
         {steps[step]}
         {err && <p className="err">{err}</p>}
-        <div className="row between" style={{ marginTop: 18 }}>
+        <div className="row between" style={{ marginTop: 'var(--sp-8)' }}>
           <button className="btn" onClick={close}>
             {t('Pomiń')}
           </button>

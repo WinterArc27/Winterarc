@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase, setRemember, getRemember } from '../supabase';
 import { useI18n } from '../i18n';
+import { shakeLast } from '../shake';
 
 export default function Auth() {
   const { t } = useI18n();
@@ -32,6 +33,7 @@ export default function Auth() {
     }
     setBusy(false);
     if (error) {
+      shakeLast();
       // zły kod zaproszenia kończy się błędem w bazie
       setErr(
         error.message.includes('Database error')
@@ -44,7 +46,7 @@ export default function Auth() {
   return (
     <div className="content" style={{ paddingTop: 48 }}>
       <h1 className="brand">BEYOND</h1>
-      <p className="mute center-text" style={{ marginTop: 10 }}>
+      <p className="mute center-text" style={{ marginTop: 'var(--sp-5)' }}>
         {t('Treningi i progres ekipy.')}
       </p>
 
@@ -85,7 +87,7 @@ export default function Auth() {
             <input value={f.code} onChange={set('code')} required autoCapitalize="off" />
           </label>
         )}
-        <label className="row small" style={{ marginBottom: 14 }}>
+        <label className="row small" style={{ marginBottom: 'var(--sp-7)' }}>
           <input
             type="checkbox"
             checked={remember}

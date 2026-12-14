@@ -1,9 +1,21 @@
-import { supabase } from './supabase';
+import { supabase, writes } from './supabase';
 import { e1rm, setLoad, tagRatio } from './lib';
 
 // Pobiera treningi całej ekipy i profile. Dla ~12 osób to małe dane,
 // więc całą resztę (rekordy, ranking, wykresy) liczymy w przeglądarce.
-export async function fetchAll() {
+// Pamięć podręczna: ten sam wynik przez 20 s, o ile w międzyczasie nic nie zapisano (zmiana zakładki nie pobiera wszystkiego od nowa).
+let cache = null; // { at, n, p }
+export function fetchAll() {
+  if (cache && cache.n === writes.n && Date.now() - cache.at < 20000) return cache.p;
+  const p = load();
+  cache = { at: Date.now(), n: writes.n, p };
+  p.then((r) => {
+    if (r.error && cache?.p === p) cache = null; // błąd nie zostaje w pamięci
+  });
+  return p;
+}
+
+async function load() {
   const [w, p] = await Promise.all([
     supabase
       .from('workouts')
@@ -12,7 +24,7 @@ export async function fetchAll() {
       )
       .order('started_at', { ascending: false })
       .limit(1000),
-    supabase.from('profiles').select('id,name,body_weight_kg,weight_hidden,sex,avatar_url,badge_showcase'),
+    supabase.from('profiles').select('id,name,body_weight_kg,weight_hidden,sex,avatar_url,badge_showcase,created_at'),
   ]);
   // masa ciała osoby (z profilu) przy każdym treningu: potrzebna do ćwiczeń z masą ciała
   const bwOf = Object.fromEntries((p.data || []).map((x) => [x.id, Number(x.body_weight_kg) || 0]));

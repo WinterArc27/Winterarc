@@ -45,6 +45,7 @@ for f in sorted(glob.glob('public/body/*_map.png')):
     spec = np.exp(-((dn - 0.72) ** 2) / 0.03) * np.clip(light * 0.5 + 0.5, 0, 1) * 0.18
     shade = np.clip(0.78 + 0.42 * np.sqrt(dn) + 0.22 * light * rim + spec, 0.2, 1.45)
     out[..., 1] = np.where(on, np.round(shade / 1.5 * 255), 0).astype(np.uint8)
-    Image.fromarray(out).save(f'public/body/hd/{key}_map.png', optimize=True)
+    # bezstratny WebP z exact=True: piksele (też pod przezroczystością) identyczne jak w PNG, plik ok. 40% mniejszy
+    Image.fromarray(out).save(f'public/body/hd/{key}_map.webp', lossless=True, exact=True, quality=100, method=6)
     print(key, end=' ')
 print()

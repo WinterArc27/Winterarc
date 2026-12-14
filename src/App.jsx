@@ -1,21 +1,32 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import Onboarding, { onboardKey } from './Onboarding';
 import Auth from './screens/Auth';
 import Home from './screens/Home';
 import { WorkoutActionsContext } from './workoutActions';
-import Workout from './screens/Workout';
-import Exercises from './screens/Exercises';
-import Results from './screens/Results';
-import Crew from './screens/Crew';
-import Profile from './screens/Profile';
-import Summary from './screens/Summary';
+const Workout = lazy(() => import('./screens/Workout'));
+const Exercises = lazy(() => import('./screens/Exercises'));
+const Results = lazy(() => import('./screens/Results'));
+const Crew = lazy(() => import('./screens/Crew'));
+const Profile = lazy(() => import('./screens/Profile'));
+const Summary = lazy(() => import('./screens/Summary'));
+// ekrany poza Startem ładują się osobno (szybszy start); po starcie dociągane w tle, więc zmiana zakładki jest natychmiastowa
+const preload = () => {
+  import('./screens/Workout');
+  import('./screens/Exercises');
+  import('./screens/Results');
+  import('./screens/Crew');
+  import('./screens/Profile');
+  import('./screens/Summary');
+};
 import { applyTheme } from './theme';
 import { ConfirmHost, confirmDialog } from './Confirm';
 import Avatar from './Avatar';
 import ChallengePodium from './ChallengePodium';
 import { weekStreak } from './socialData';
 import { useI18n, readLang } from './i18n';
+import Skeleton from './Skeleton';
+import Empty from './Empty';
 
 const DRAFT_KEY = 'silownia_draft_v1';
 
@@ -83,7 +94,9 @@ const TITLES = {
   profil: 'Profil',
 };
 
-// Zdjęcia tła: wrzuć pliki do public/bg/ (start.jpg, wyniki.jpg, trening.jpg)
+// Zdjęcia tła: wrzuć pliki do public/bg/ (start.jpg, wyniki.jpg, trening.jpg) i ustaw BG_ON = true.
+// Dopóki plików nie ma, tło nie jest pobierane (wcześniej każda zmiana zakładki kończyła się błędem 404).
+const BG_ON = false;
 const BG = {
   start: 'start',
   wyniki: 'wyniki',
@@ -123,6 +136,13 @@ export default function App() {
   useEffect(() => {
     if (session?.user) loadProfile(session.user.id);
     else setProfile(null);
+  }, [session?.user?.id]);
+
+  // po zalogowaniu, gdy telefon ma chwilę wolnego: dociągnij pozostałe ekrany w tle
+  useEffect(() => {
+    if (!session?.user) return;
+    const id = setTimeout(preload, 1500);
+    return () => clearTimeout(id);
   }, [session?.user?.id]);
 
   // motyw i kolor akcentu z profilu
@@ -195,6 +215,27 @@ export default function App() {
     setTab('trening');
   };
 
+  // wysokości nagłówka i paska dolnego dla przewijania pod nimi (rozmycie jak w iOS)
+  const appRef = useRef(null);
+  const hdrRef = useRef(null);
+  const navRef = useRef(null);
+  useLayoutEffect(() => {
+    const app = appRef.current;
+    if (!app) return;
+    const set = () => {
+      app.style.setProperty('--hdr-h', `${hdrRef.current?.offsetHeight || 0}px`);
+      app.style.setProperty('--nav-h', `${navRef.current?.offsetHeight || 0}px`);
+    };
+    set();
+    const ro = new ResizeObserver(set);
+    if (hdrRef.current) ro.observe(hdrRef.current);
+    if (navRef.current) ro.observe(navRef.current);
+    return () => ro.disconnect();
+  }, [session?.user?.id]);
+  useEffect(() => {
+    hdrRef.current?.classList.remove('scrolled');
+  }, [tab]);
+
   if (session === undefined) return <div className="app center"><p className="mute">{t('Ładuję…')}</p></div>;
   if (!session) return <div className="app"><Auth /></div>;
 
@@ -207,6 +248,7 @@ export default function App() {
     suggest: profile?.suggest_weight !== false,
     tipMode: profile?.tip_mode || 'sets',
     bodyWeight: profile?.body_weight_kg || null,
+    createdAt: profile?.created_at || null,
     plateStep: Number(profile?.plate_step) || 2.5,
     defaultRange: profile?.default_range || '6-12',
     rirPlanOn: profile?.rir_plan_on === true,
@@ -216,8 +258,8 @@ export default function App() {
   };
 
   return (
-    <div className="app" style={{ '--photo': `url(/bg/${BG[tab]}.jpg)` }}>
-      <header className="header">
+    <div className="app" ref={appRef} style={BG_ON ? { '--photo': `url(/bg/${BG[tab]}.jpg)` } : undefined}>
+      <header className="header" ref={hdrRef}>
         <div className="row hdr-left">
           <img className="hdr-logo" src="/logo.jpg" alt="BEYOND" width="40" height="40" />
           <h1>{t(TITLES[tab])}</h1>
@@ -238,7 +280,9 @@ export default function App() {
       </header>
 
       <WorkoutActionsContext.Provider value={{ onRepeat: (items, name, planId) => startWorkout(items, name, planId), onEdit: editWorkout }}>
-      <main className="content">
+      {/* key = zakładka: przy zmianie zakładki lista zaczyna od góry i delikatnie się pojawia */}
+      <main className="content tab-in" key={tab} onScroll={(e) => hdrRef.current?.classList.toggle('scrolled', e.currentTarget.scrollTop > 4)}>
+        <Suspense fallback={<Skeleton />}>
         {tab === 'start' && (
           <Home
             me={me}
@@ -288,22 +332,24 @@ export default function App() {
               }}
             />
           ) : (
-            <div className="card center-text">
-              <p>{t('Nie masz trwającego treningu.')}</p>
-              <button className="btn primary" onClick={() => startWorkout([])}>
-                {t('Zacznij trening')}
-              </button>
+            <div className="card">
+              <Empty icon="lift" text={t('Nie masz trwającego treningu.')}>
+                <button className="btn primary" onClick={() => startWorkout([])}>
+                  {t('Zacznij trening')}
+                </button>
+              </Empty>
             </div>
           ))}
         {tab === 'cwiczenia' && <Exercises me={me} />}
         {tab === 'ekipa' && <Crew me={me} />}
         {tab === 'profil' && <Profile me={me} profile={profile} onSaved={() => loadProfile(me.id)} />}
+        </Suspense>
       </main>
       </WorkoutActionsContext.Provider>
 
       <ConfirmHost />
       {session?.user?.id && <ChallengePodium uid={session.user.id} enabled={profile ? profile.challenge_podium !== false : false} />}
-      <nav className="nav">
+      <nav className="nav" ref={navRef}>
         <button className={tab === 'start' ? 'on' : ''} onClick={() => setTab('start')}>
           <Icon name="start" />
           {t('Start')}

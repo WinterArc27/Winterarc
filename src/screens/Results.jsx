@@ -17,6 +17,13 @@ import { LEVELS, groupLevels, progressScore, rankScore, levelOfScore, RANK_TOP, 
 import ExThumb from '../ExThumb.jsx';
 import TrainingSplit from '../TrainingSplit.jsx';
 import Trophies from '../Trophies.jsx';
+import { shakeLast } from '../shake';
+import Chevron from '../Chevron';
+import Skeleton from '../Skeleton';
+import Empty from '../Empty';
+
+// ostatnio wczytane wpisy wagi: powrót do Wyników pokazuje wynik od razu (i tak odświeżamy w tle)
+let weightsMemo = null;
 
 export default function Results({ me, onProfileSaved, reopen = null, onReopened }) {
   const { t } = useI18n();
@@ -29,7 +36,7 @@ export default function Results({ me, onProfileSaved, reopen = null, onReopened 
 
   const sess = useMemo(() => (data ? sessions(data.workouts) : []), [data]);
 
-  if (!data) return <p className="mute">{t('Ładuję…')}</p>;
+  if (!data) return <Skeleton />;
   if (data.error) return <p className="err">{t('Błąd:')} {data.error.message}</p>;
 
   const names = Object.fromEntries(data.profiles.map((p) => [p.id, p.name]));
@@ -48,9 +55,11 @@ export default function Results({ me, onProfileSaved, reopen = null, onReopened 
         ))}
       </div>
 
+      <div className="tab-in" key={view}>
       {view === 'rekordy' && <Records sess={sess} names={names} me={me} />}
       {view === 'ranking' && <Ranking sess={sess} workouts={data.workouts} profiles={data.profiles} me={me} />}
       {view === 'progres' && <Progress workouts={data.workouts} profiles={data.profiles} me={me} onProfileSaved={onProfileSaved} reopen={reopen} onReopened={onReopened} />}
+      </div>
     </>
   );
 }
@@ -77,7 +86,7 @@ function Records({ sess, names, me }) {
         {rows.map((o) => (
           <div className="card" key={o.name}>
             <div className="ex-row-t"><ExThumb ex={o} size={36} /><b>{exName(o)}</b></div>
-            <div className="small" style={{ marginTop: 4 }}>
+            <div className="small" style={{ marginTop: 'var(--sp-2)' }}>
               {t('Rekord ekipy:')}{' '}
               <span style={{ color: 'var(--accent-text)' }}>
                 {fmt(o.top.best.w)} kg × {o.top.best.r}{rpeLabel(o.top.best.rpe, me.effortMode)}
@@ -96,7 +105,7 @@ function Records({ sess, names, me }) {
   });
 
   if (sections.every((x) => x === null)) {
-    return <p className="mute">{t('Brak wyników. Zapisz pierwszy trening, a rekordy pojawią się tutaj.')}</p>;
+    return <Empty icon="chart" text={t('Brak wyników. Zapisz pierwszy trening, a rekordy pojawią się tutaj.')} />;
   }
   return <>{sections}</>;
 }
@@ -252,28 +261,28 @@ function Ranking({ sess, workouts, profiles, me }) {
               </button>
             ))}
           </div>
-          <Info short={t('Minuty cardio w wybranym okresie')} style={{ marginBottom: 10 }}>
+          <Info short={t('Minuty cardio w wybranym okresie')} style={{ marginBottom: 'var(--sp-5)' }}>
             {t('Suma minut ze wszystkich serii cardio: dziś, w tym tygodniu (od poniedziałku), w tym miesiącu albo w tym roku. Każdy rodzaj cardio liczy się tak samo. Strzałka porównuje z poprzednim takim okresem.')}
           </Info>
         </>
       ) : raw && general ? (
-        <Info short={t('Surowa siła 0–100: same kg, pierwszeństwo wolnych ciężarów')} style={{ marginBottom: 10 }}>
+        <Info short={t('Surowa siła 0–100: same kg, pierwszeństwo wolnych ciężarów')} style={{ marginBottom: 'var(--sp-5)' }}>
           {t('Te same normy co w poziomie zaawansowania, ale każdy jest liczony tak, jakby ważył 80 kg, i w partii liczą się wolne ciężary (wyciągi i maszyny tylko wtedy, gdy w tej partii nie ma żadnych wolnych ciężarów). Wygrywa ten, kto podnosi najwięcej, niezależnie od swojej wagi. Liczy się 6 najlepszych partii, od 4 partii z wynikiem. Wyrównanie płci zostaje. Ikoną obok kategorii wrócisz do siły względem wagi. Strzałka porównuje z wynikiem sprzed 30 dni.')}
         </Info>
       ) : kgMode ? (
-        <Info short={lifts.length === 1 ? t('{lift}: szacowany max w kg', { lift: t(LIFT_SHORT[lifts[0]]) }) : t('Trójbój: suma szacowanych maksów w kg')} style={{ marginBottom: 10 }}>
+        <Info short={lifts.length === 1 ? t('{lift}: szacowany max w kg', { lift: t(LIFT_SHORT[lifts[0]]) }) : t('Trójbój: suma szacowanych maksów w kg')} style={{ marginBottom: 'var(--sp-5)' }}>
           {t('Surowa siła: szacowany max w kilogramach, bez dzielenia przez masę ciała (z zapasem powtórzeń i wyrównaniem płci). Ikoną obok kategorii wrócisz do siły względem wagi. Strzałka porównuje z wynikiem sprzed 30 dni.')}
         </Info>
       ) : general ? (
-        <Info short={t('Wynik 0–100 z poziomu zaawansowania')} style={{ marginBottom: 10 }}>
+        <Info short={t('Wynik 0–100 z poziomu zaawansowania')} style={{ marginBottom: 'var(--sp-5)' }}>
           {t('Średni wynik 0–100 z 6 najlepszych partii mięśni (słabsze partie nie obniżają wyniku): w każdej partii najlepsze ćwiczenie porównane z normami siły (Strength Level) względem masy ciała, z wyrównaniem płci. Ranking od 4 partii z wynikiem. Strzałka porównuje z wynikiem sprzed 30 dni.')}
         </Info>
       ) : lifts.length === 1 ? (
-        <Info short={t('{lift} ÷ masa ciała', { lift: t(LIFT_SHORT[lifts[0]]) })} style={{ marginBottom: 10 }}>
+        <Info short={t('{lift} ÷ masa ciała', { lift: t(LIFT_SHORT[lifts[0]]) })} style={{ marginBottom: 'var(--sp-5)' }}>
           {t('Szacowany max z tego boju podzielony przez masę ciała, z zapasem powtórzeń (RIR) i wyrównaniem płci jak w trójboju. Strzałka porównuje z wynikiem sprzed 30 dni.')}
         </Info>
       ) : (
-      <Info short={t('Trójbój ÷ masa ciała')} style={{ marginBottom: 10 }}>
+      <Info short={t('Trójbój ÷ masa ciała')} style={{ marginBottom: 'var(--sp-5)' }}>
         {t('Suma szacowanych maksów z wyciskania leżąc, przysiadu i martwego ciągu, podzielona przez masę ciała. Max uwzględnia zapas powtórzeń (RIR), więc wynik jest taki sam niezależnie od tego, czy wpisujesz RPE, czy RIR. Wyniki kobiet są mnożone (wyciskanie ×1,85, przysiad ×1,5, martwy ×1,48), bo przy tej samej masie ciała trudniej im zbudować siłę. Strzałka porównuje z wynikiem sprzed 30 dni.')}
       </Info>
       )}
@@ -296,7 +305,7 @@ function Ranking({ sess, workouts, profiles, me }) {
           <div className={`card ${r.p.id === me.id ? 'hot' : ''} ${i < 3 ? `rank-${i + 1}` : ''}`} key={r.p.id}>
             <div className="row">
               <span className="rank-num">{i + 1}</span>
-              <Avatar profile={r.p} size={34} />
+              <Avatar profile={r.p} size={32} />
               <div style={{ flex: 1 }}>
                 <b>{r.p.name}</b>
                 <div className="mute small">
@@ -338,7 +347,10 @@ function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReo
   const { t } = useI18n();
   const [uid, setUid] = useState(me.id);
   const [tab, setTab] = useState('cwiczenia');
-  const [weights, setWeights] = useState([]); // własne wpisy wagi (tylko dla mnie)
+  // własne wpisy wagi (tylko dla mnie); null = jeszcze się wczytują. Wynik liczymy dopiero z nimi,
+  // inaczej najpierw pokazywał się wynik z wagą z profilu (np. 80), a po chwili poprawny (79).
+  const [weightsRaw, setWeightsRaw] = useState(weightsMemo);
+  const weights = weightsRaw || [];
   const person = profiles.find((p) => p.id === uid);
   const isMe = uid === me.id;
 
@@ -347,7 +359,10 @@ function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReo
       .from('body_weights')
       .select('id,day,weight_kg,note')
       .order('day')
-      .then(({ data }) => setWeights(data || []));
+      .then(({ data }) => {
+        weightsMemo = data || [];
+        setWeightsRaw(weightsMemo);
+      });
   useEffect(() => {
     loadWeights();
   }, []);
@@ -368,12 +383,16 @@ function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReo
         />
       </div>
 
-      <BodyMap me={me} workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} reopen={isMe ? reopen : null} onReopened={onReopened} />
+      {isMe && !weightsRaw ? (
+        <div className="card bm-wait" aria-busy="true" />
+      ) : (
+        <BodyMap me={me} workouts={workouts} uid={uid} person={person} weights={isMe ? weights : []} isMe={isMe} reopen={isMe ? reopen : null} onReopened={onReopened} />
+      )}
 
       <TrainingSplit workouts={workouts} uid={uid} />
 
       {isMe && (
-        <div className="tabs" style={{ marginTop: 4 }}>
+        <div className="tabs" style={{ marginTop: 'var(--sp-2)' }}>
           {[
             ['cwiczenia', 'Ćwiczenia'],
             ['waga', 'Masa ciała'],
@@ -502,7 +521,7 @@ function ExerciseProgress({ profiles, workouts, uid, me, person, weights, reopen
   return (
     <>
       <div className="section-title">{t('Progres ćwiczeń · 3 mies.')}</div>
-      <Info short={t('Zmiana maksa w 3 mies.')} style={{ marginBottom: 10 }}>
+      <Info short={t('Zmiana maksa w 3 mies.')} style={{ marginBottom: 'var(--sp-5)' }}>
         {t('Zmiana szacowanego maksa od pierwszego do ostatniego treningu z ostatnich 3 miesięcy. Kliknij ćwiczenie, żeby zobaczyć wykres.')}
       </Info>
       <div className="tabs">
@@ -517,7 +536,7 @@ function ExerciseProgress({ profiles, workouts, uid, me, person, weights, reopen
           </button>
         ))}
       </div>
-      {list.length === 0 && <p className="mute">{t('Brak treningów z ciężarem w ostatnich 3 miesiącach.')}</p>}
+      {list.length === 0 && <Empty icon="chart" text={t('Brak treningów z ciężarem w ostatnich 3 miesiącach.')} />}
       {(more ? sorted : sorted.slice(0, 3)).map((x) => {
         const dir = x.pct === null ? '' : x.pct > 0.05 ? 'up' : x.pct < -0.05 ? 'down' : '';
         return (
@@ -546,7 +565,8 @@ function ExerciseProgress({ profiles, workouts, uid, me, person, weights, reopen
             </span>
             <span className="prog-side">
               <span className="prog-val">
-                <b>{fmt(x.last, 1)}</b> <span className="mute small">{t('kg szac. max')}</span>
+                <b>{fmt(x.last, 1)}{'\u00A0'}<small>kg</small></b>
+                <span className="mute prog-cap">{t('szac. max')}</span>
               </span>
               <span className="prog-spark">
                 {x.pct === null ? (
@@ -563,7 +583,7 @@ function ExerciseProgress({ profiles, workouts, uid, me, person, weights, reopen
         );
       })}
       {list.length > 3 && (
-        <button className="btn small block" onClick={() => setMore(!more)} style={{ marginTop: 4 }}>
+        <button className="btn small block" onClick={() => setMore(!more)} style={{ marginTop: 'var(--sp-2)' }}>
           {more ? t('Pokaż mniej') : `${t('Pokaż więcej')} (${list.length - 3})`}
         </button>
       )}
@@ -571,7 +591,7 @@ function ExerciseProgress({ profiles, workouts, uid, me, person, weights, reopen
       {tips && (
         <div className="dialog-back" onClick={() => setTips(null)}>
           <div className="dialog" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Plateau')}>
-            <div className="row between" style={{ marginBottom: 8 }}>
+            <div className="row between" style={{ marginBottom: 'var(--sp-4)' }}>
               <b>{exName(tips)}</b>
               <button className="btn small" onClick={() => setTips(null)}>
                 {t('Gotowe')}
@@ -580,7 +600,7 @@ function ExerciseProgress({ profiles, workouts, uid, me, person, weights, reopen
             <p className="mute small" style={{ marginTop: 0 }}>
               {t('Szacowany max nie wzrósł od ok. 6 tygodni. Co możesz spróbować:')}
             </p>
-            <ul className="small" style={{ paddingLeft: 18, margin: 0, lineHeight: 1.5 }}>
+            <ul className="small" style={{ paddingLeft: 'var(--sp-8)', margin: 0, lineHeight: 1.5 }}>
               <li>{t('Zmień zakres powtórzeń, np. z 8–10 na 4–6 albo odwrotnie, na 3–4 tygodnie.')}</li>
               <li>{t('Zrób lżejszy tydzień (deload): ok. 60% ciężaru albo połowa serii, potem wróć.')}</li>
               <li>{t('Zmień wariant ćwiczenia, np. hantle zamiast sztangi, inny kąt albo chwyt.')}</li>
@@ -609,7 +629,7 @@ function ExerciseProgress({ profiles, workouts, uid, me, person, weights, reopen
         <div className="card">
           <b style={{ textTransform: 'capitalize' }}>{day.d.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</b>
           {day.l.map((w) => (
-            <div key={w.id} className="mute small" style={{ marginTop: 4 }}>
+            <div key={w.id} className="mute small" style={{ marginTop: 'var(--sp-2)' }}>
               {w.name || [...new Set((w.workout_exercises || []).map((e) => e.exercises?.muscle_group).filter(Boolean))].join(', ') || t('Trening')}
               {w.duration_min ? ` · ${w.duration_min} ${t('min')}` : ''}
             </div>
@@ -640,10 +660,10 @@ function ExerciseDetail({ name, rowsAll, me, person, weights, onBack }) {
 
   return (
     <>
-      <div className="row between" style={{ margin: '14px 0 8px' }}>
+      <div className="row between" style={{ margin: 'var(--sp-7) 0 var(--sp-4)' }}>
         <b style={{ fontSize: 18 }}>{exName(rowsAll.find((r) => r.name === name) || { name })}</b>
         <button className="btn small" onClick={onBack}>
-          {t('‹ Lista')}
+          <Chevron dir="left" /> {t('Lista')}
         </button>
       </div>
 
@@ -664,7 +684,7 @@ function ExerciseDetail({ name, rowsAll, me, person, weights, onBack }) {
       </div>
 
       <div className="card">
-        <div className="row between" style={{ marginBottom: 6 }}>
+        <div className="row between" style={{ marginBottom: 'var(--sp-3)' }}>
           <span className="mute small">{canBw ? t('Szacowany max ÷ masa ciała') : t('Szacowany max na jedno powtórzenie')}</span>
           {pts.length >= 2 && (
             <span className={`small ${last >= first ? 'up' : 'down'}`}>
@@ -732,8 +752,14 @@ function WeightLog({ me, person, workouts, weights, reload, onProfileSaved }) {
   async function save(e) {
     e.preventDefault();
     const v = parseNum(kg);
-    if (!v && !note.trim() && !photo) return setMsg(t('Wpisz wagę albo notatkę.'));
-    if (v && (v <= 20 || v >= 400)) return setMsg(t('Podaj wagę w kilogramach, np. 82,5.'));
+    if (!v && !note.trim() && !photo) {
+      shakeLast();
+      return setMsg(t('Wpisz wagę albo notatkę.'));
+    }
+    if (v && (v <= 20 || v >= 400)) {
+      shakeLast();
+      return setMsg(t('Podaj wagę w kilogramach, np. 82,5.'));
+    }
     setBusy(true);
     setMsg('');
     if (v || note.trim()) {
@@ -831,7 +857,7 @@ function WeightLog({ me, person, workouts, weights, reload, onProfileSaved }) {
           </span>
         </label>
         {photo && (
-          <p className="mute small" style={{ margin: '-4px 0 8px' }}>
+          <p className="mute small" style={{ margin: 'calc(-1 * var(--sp-2)) 0 var(--sp-4)' }}>
             {t('Zdjęcie zapisze się razem z wpisem.')}{' '}
             <button type="button" className="link" onClick={() => setPhoto(null)}>
               {t('Usuń')}
@@ -842,13 +868,13 @@ function WeightLog({ me, person, workouts, weights, reload, onProfileSaved }) {
         <button className="btn primary block" disabled={busy}>
           {busy ? t('Zapisuję…') : t('Zapisz')}
         </button>
-        <p className="mute small" style={{ margin: '8px 0 0' }}>
+        <p className="mute small" style={{ margin: 'var(--sp-4) 0 0' }}>
           {t('Waga jest widoczna tylko dla ciebie. Najnowszy wpis służy do wyliczania poziomu i rankingu.')}
         </p>
       </form>
 
       <div className="card">
-        <label className="field" style={{ marginBottom: 6 }}>
+        <label className="field" style={{ marginBottom: 'var(--sp-3)' }}>
           {t('Okres:')} <b style={{ color: 'var(--text)' }}>{range === 1 ? t('ostatni miesiąc') : t('ostatnie {m}', { m: monthsLabel(range) })}</b>
           <input
             type="range"
@@ -883,7 +909,7 @@ function WeightLog({ me, person, workouts, weights, reload, onProfileSaved }) {
           </div>
         </div>
         {perWeek !== null && (
-          <p className="mute small" style={{ margin: '4px 0 8px' }}>
+          <p className="mute small" style={{ margin: 'var(--sp-2) 0 var(--sp-4)' }}>
             {Math.abs(perWeek) < 0.05
               ? t('Waga stabilna.')
               : t(perWeek > 0 ? 'Przybierasz średnio {v} kg na tydzień (liczone z linii trendu wszystkich wpisów w okresie).' : 'Chudniesz średnio {v} kg na tydzień (liczone z linii trendu wszystkich wpisów w okresie).', { v: fmt(Math.abs(perWeek), 2) })}

@@ -8,8 +8,10 @@ import { applyTheme, DEFAULT_ACCENT, ACCENT_PRESETS } from '../theme';
 import ColorWheel from '../ColorWheel';
 import { confirmDialog } from '../Confirm';
 import Info from '../Info';
-import Avatar, { squareJpeg } from '../Avatar';
+import Avatar from '../Avatar';
+import AvatarCrop from '../AvatarCrop';
 import { useI18n } from '../i18n';
+import Chevron from '../Chevron';
 
 // pole do wpisania własnego koloru HEX (np. #b6ff2e); zapisuje dopiero poprawny kod
 function HexInput({ value, onChange }) {
@@ -68,14 +70,18 @@ export default function Profile({ me, profile, onSaved }) {
   const [uploading, setUploading] = useState(false);
 
   // zdjęcie profilowe: zmniejszamy do 320×320 i wgrywamy do własnego folderu
-  async function uploadAvatar(e) {
+  // wybór pliku otwiera kadrowanie (przesuwanie, przybliżanie), dopiero potem wgrywamy
+  const [cropFile, setCropFile] = useState(null);
+  function pickAvatar(e) {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (file) setCropFile(file);
+  }
+  async function uploadAvatar(blob) {
+    setCropFile(null);
     setUploading(true);
     setMsg('');
     try {
-      const blob = await squareJpeg(file);
       const path = `${me.id}/${Date.now()}.jpg`;
       const { error } = await supabase.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg' });
       if (error) throw error;
@@ -246,23 +252,24 @@ export default function Profile({ me, profile, onSaved }) {
       <form onSubmit={(e) => e.preventDefault()}>
         <div className="section-title">
           <button type="button" className="sec-toggle" onClick={() => setSec(sec === 'Konto' ? '' : 'Konto')} aria-expanded={sec === 'Konto'}>
-            {tr('Konto')} <span>{sec === 'Konto' ? '▾' : '▸'}</span>
+            {tr('Konto')} <Chevron dir={sec === 'Konto' ? 'down' : 'right'} />
           </button>
         </div>
-        <div className="card" style={sec === 'Konto' ? undefined : { display: 'none' }}>
+        <div className="card grouped" style={sec === 'Konto' ? undefined : { display: 'none' }}>
+        {cropFile && <AvatarCrop file={cropFile} onCancel={() => setCropFile(null)} onDone={uploadAvatar} />}
         <div className="avatar-edit">
           <Avatar profile={profile} size={72} />
           <div>
             <label className="btn small">
               {uploading ? tr('Wgrywam…') : profile?.avatar_url ? tr('Zmień zdjęcie') : tr('Dodaj zdjęcie')}
-              <input type="file" accept="image/*" onChange={uploadAvatar} disabled={uploading} hidden />
+              <input type="file" accept="image/*" onChange={pickAvatar} disabled={uploading} hidden />
             </label>
             {profile?.avatar_url && (
-              <button type="button" className="linklike small" style={{ marginLeft: 10 }} onClick={removeAvatar}>
+              <button type="button" className="linklike small" style={{ marginLeft: 'var(--sp-5)' }} onClick={removeAvatar}>
                 {tr('usuń')}
               </button>
             )}
-            <div className="mute small" style={{ marginTop: 6 }}>
+            <div className="mute small" style={{ marginTop: 'var(--sp-3)' }}>
               {tr('Widoczne dla ekipy.')}
             </div>
           </div>
@@ -278,7 +285,7 @@ export default function Profile({ me, profile, onSaved }) {
         <p className="mute small" style={{ marginTop: 0 }}>
           {tr('Waga nie jest pokazywana innym. Służy tylko do wyliczenia poziomu i rankingu.')}
         </p>
-        <div className="row" style={{ gap: 10 }}>
+        <div className="row" style={{ gap: 'var(--sp-5)' }}>
           <label className="field" style={{ flex: 1 }}>
             {tr('Wzrost (cm)')}
             <input inputMode="numeric" value={height} onChange={(e) => setHeight(e.target.value)} placeholder={tr('np. 180')} />
@@ -290,7 +297,7 @@ export default function Profile({ me, profile, onSaved }) {
         </div>
         <div className="field">
           {tr('Płeć (do wyrównania rankingów)')}
-          <div className="tabs" style={{ marginTop: 6 }}>
+          <div className="tabs" style={{ marginTop: 'var(--sp-3)' }}>
             {[
               ['m', 'Mężczyzna'],
               ['k', 'Kobieta'],
@@ -309,13 +316,13 @@ export default function Profile({ me, profile, onSaved }) {
 
         <div className="section-title">
           <button type="button" className="sec-toggle" onClick={() => setSec(sec === 'Trening' ? '' : 'Trening')} aria-expanded={sec === 'Trening'}>
-            {tr('Trening')} <span>{sec === 'Trening' ? '▾' : '▸'}</span>
+            {tr('Trening')} <Chevron dir={sec === 'Trening' ? 'down' : 'right'} />
           </button>
         </div>
-        <div className="card" style={sec === 'Trening' ? undefined : { display: 'none' }}>
+        <div className="card grouped" style={sec === 'Trening' ? undefined : { display: 'none' }}>
         <div className="field">
           {tr('Jak wpisujesz wysiłek serii')}
-          <div className="tabs" style={{ marginTop: 6 }}>
+          <div className="tabs" style={{ marginTop: 'var(--sp-3)' }}>
             {[
               ['rpe', 'RPE (6–10)'],
               ['rir', 'RIR (0–4)'],
@@ -325,13 +332,13 @@ export default function Profile({ me, profile, onSaved }) {
               </button>
             ))}
           </div>
-          <Info short={tr('Co to RPE i RIR?')} style={{ marginTop: 6 }}>
+          <Info short={tr('Co to RPE i RIR?')} style={{ marginTop: 'var(--sp-3)' }}>
             {tr('RIR = ile powtórzeń zostało w zapasie (0 = nie dałbyś rady zrobić ani jednego więcej). RPE = to samo od drugiej strony, w skali do 10: RPE 10 = RIR 0, RPE 8 = RIR 2. Seria bez wpisanego wysiłku liczy się jak RIR 0.')}
           </Info>
         </div>
         <div className="field">
           {tr('Sposób wpisywania')}
-          <div className="tabs" style={{ marginTop: 6 }}>
+          <div className="tabs" style={{ marginTop: 'var(--sp-3)' }}>
             {[
               ['select', 'Wybór z listy'],
               ['manual', 'Wpisuję ręcznie'],
@@ -347,7 +354,7 @@ export default function Profile({ me, profile, onSaved }) {
         </p>
         <div className="field" style={{ marginBottom: 0 }}>
           {tr('Odliczanie przerwy po odhaczeniu serii')}
-          <div className="tabs" style={{ marginTop: 6 }}>
+          <div className="tabs" style={{ marginTop: 'var(--sp-3)' }}>
             {[
               [true, 'Pokazuj'],
               [false, 'Nie pokazuj'],
@@ -362,9 +369,9 @@ export default function Profile({ me, profile, onSaved }) {
           ['Podpowiedź ciężaru na dziś', suggest, setSuggest, 'Podpowiada na podstawie ostatniego razu. Podpowiedź jest przygaszona w pustych polach; ptaszek ją przepisuje, wpisanie zastępuje.'],
           ['Wykrywanie plateau', plateau, setPlateau, 'Na liście progresu znacznik przy ćwiczeniu, w którym szacowany max nie wzrósł od ok. 6 tygodni (co najmniej 4 treningi).'],
         ].filter(([label]) => adv || label.startsWith('Podpowiedź')).map(([label, val, setVal, hint]) => (
-          <div className="field" style={{ margin: '14px 0 0' }} key={label}>
+          <div className="field" style={{ margin: 'var(--sp-7) 0 0' }} key={label}>
             {tr(label)}
-            <div className="tabs" style={{ marginTop: 6 }}>
+            <div className="tabs" style={{ marginTop: 'var(--sp-3)' }}>
               {[
                 [true, 'Włączone'],
                 [false, 'Wyłączone'],
@@ -379,7 +386,7 @@ export default function Profile({ me, profile, onSaved }) {
               <div className="sub-opts">
                 <div>
                   {tr('Rodzaj podpowiedzi')}
-                  <div className="tabs" style={{ marginTop: 6 }}>
+                  <div className="tabs" style={{ marginTop: 'var(--sp-3)' }}>
                     {[
                       ['sets', 'Cała seria'],
                       ['tip', 'Tylko ciężar'],
@@ -393,9 +400,9 @@ export default function Profile({ me, profile, onSaved }) {
                     {tr(tipMode === 'sets' ? 'W każdej serii podpowiedź ciężaru i powtórzeń: ostatnio +1 powtórzenie, z uwzględnieniem planowanego RIR i zakresu powtórzeń.' : 'Jedna linijka nad seriami: „Spróbuj X kg” albo „Zostań przy X kg”.')}
                   </span>
                 </div>
-                <div style={{ marginTop: 10 }}>
+                <div style={{ marginTop: 'var(--sp-5)' }}>
                   {tr('Talerzyki na sztangę')}
-                  <div className="tabs" style={{ marginTop: 6, flexWrap: 'wrap' }}>
+                  <div className="tabs" style={{ marginTop: 'var(--sp-3)', flexWrap: 'wrap' }}>
                     {[
                       [2.5, 'Standardowe: co 2,5 kg (1,25 na stronę)'],
                       [1, 'Z małymi talerzykami (para 0,5 kg i para 1 kg)'],
@@ -407,7 +414,7 @@ export default function Profile({ me, profile, onSaved }) {
                   </div>
                   <span className="mute small">{tr('Domyślnie podpowiedź skacze co 2,5 kg. Z małymi talerzykami (jedna para 0,5 kg i jedna para 1 kg) może dołożyć także 1 albo 2 kg, więc dobiera ciężar dokładniej. Dotyczy tylko sztangi i hantli.')}</span>
                 </div>
-                <div style={{ marginTop: 10 }}>
+                <div style={{ marginTop: 'var(--sp-5)' }}>
                   <div className="row between">
                     <span>{tr('Zakres powtórzeń')}</span>
                     <b>{defRange.replace('-', '–')}</b>
@@ -424,9 +431,9 @@ export default function Profile({ me, profile, onSaved }) {
                 {[
                   ['Planowany RIR w tygodniach', rirPlanOn, setRirPlanOn, 'W oknie planu ustawiasz RIR na kolejne tygodnie cyklu (np. 3, 2, 1, lżejszy). Podpowiedź liczy ciężar pod RIR z bieżącego tygodnia.'],
                 ].map(([l2, v2, set2, h2]) => (
-                  <div key={l2} style={{ marginTop: 10 }}>
+                  <div key={l2} style={{ marginTop: 'var(--sp-5)' }}>
                     {tr(l2)}
-                    <div className="tabs" style={{ marginTop: 6 }}>
+                    <div className="tabs" style={{ marginTop: 'var(--sp-3)' }}>
                       {[
                         [true, 'Włączone'],
                         [false, 'Wyłączone'],
@@ -443,14 +450,14 @@ export default function Profile({ me, profile, onSaved }) {
             )}
           </div>
         ))}
-        <button type="button" className="btn small" style={{ marginTop: 14 }} onClick={() => setAdv(!adv)} aria-expanded={adv}>
-          {adv ? '▾' : '▸'} {tr('Zaawansowane')}
+        <button type="button" className="btn small" style={{ marginTop: 'var(--sp-7)' }} onClick={() => setAdv(!adv)} aria-expanded={adv}>
+          <Chevron dir={adv ? 'down' : 'right'} /> {tr('Zaawansowane')}
         </button>
-        {!adv && <span className="mute small" style={{ display: 'block', marginTop: 4 }}>{tr('Rodzaj podpowiedzi, zakres powtórzeń, planowany RIR, plateau, cel cardio.')}</span>}
+        {!adv && <span className="mute small" style={{ display: 'block', marginTop: 'var(--sp-2)' }}>{tr('Rodzaj podpowiedzi, zakres powtórzeń, planowany RIR, plateau, cel cardio.')}</span>}
         {adv && (
-        <div className="field" style={{ margin: '14px 0 0' }}>
+        <div className="field" style={{ margin: 'var(--sp-7) 0 0' }}>
           {tr('Tygodniowy cel cardio')}
-          <div className="tabs" style={{ marginTop: 6 }}>
+          <div className="tabs" style={{ marginTop: 'var(--sp-3)' }}>
             <button type="button" className={`chip ${cardioGoal ? 'on' : ''}`} onClick={() => setCardioGoal(cardioGoal || '150')}>
               {tr('Włączone')}
             </button>
@@ -459,7 +466,7 @@ export default function Profile({ me, profile, onSaved }) {
             </button>
           </div>
           {cardioGoal !== '' && (
-            <label className="row" style={{ gap: 8, marginTop: 8 }}>
+            <label className="row" style={{ gap: 'var(--sp-4)', marginTop: 'var(--sp-4)' }}>
               <input inputMode="numeric" value={cardioGoal} onChange={(e) => setCardioGoal(e.target.value.replace(/\D/g, '') || '0')} style={{ width: 90 }} aria-label={tr('Minut tygodniowo')} />
               <span className="mute small">{tr('min tygodniowo (WHO zaleca 150)')}</span>
             </label>
@@ -471,13 +478,13 @@ export default function Profile({ me, profile, onSaved }) {
 
         <div className="section-title">
           <button type="button" className="sec-toggle" onClick={() => setSec(sec === 'Wygląd' ? '' : 'Wygląd')} aria-expanded={sec === 'Wygląd'}>
-            {tr('Wygląd')} <span>{sec === 'Wygląd' ? '▾' : '▸'}</span>
+            {tr('Wygląd')} <Chevron dir={sec === 'Wygląd' ? 'down' : 'right'} />
           </button>
         </div>
-        <div className="card" style={sec === 'Wygląd' ? undefined : { display: 'none' }}>
+        <div className="card grouped" style={sec === 'Wygląd' ? undefined : { display: 'none' }}>
         <div className="field">
           {tr('Język')}
-          <div className="tabs" style={{ marginTop: 6 }}>
+          <div className="tabs" style={{ marginTop: 'var(--sp-3)' }}>
             <button type="button" className={`chip ${lang === 'pl' ? 'on' : ''}`} onClick={() => pickLang('pl')}>
               Polski
             </button>
@@ -488,7 +495,7 @@ export default function Profile({ me, profile, onSaved }) {
         </div>
         <div className="field">
           {tr('Motyw')}
-          <div className="tabs" style={{ marginTop: 6 }}>
+          <div className="tabs" style={{ marginTop: 'var(--sp-3)' }}>
             {[
               ['dark', 'Ciemny'],
               ['light', 'Jasny'],
@@ -502,7 +509,7 @@ export default function Profile({ me, profile, onSaved }) {
         </div>
         <div className="field">
           {tr('Podium po zakończeniu wyzwania')}
-          <div className="tabs" style={{ marginTop: 6 }}>
+          <div className="tabs" style={{ marginTop: 'var(--sp-3)' }}>
             {[
               [true, 'Włączone'],
               [false, 'Wyłączone'],
@@ -516,7 +523,7 @@ export default function Profile({ me, profile, onSaved }) {
         </div>
         <div className="field">
           {tr('Okno „Nowe trofeum” po treningu')}
-          <div className="tabs" style={{ marginTop: 6 }}>
+          <div className="tabs" style={{ marginTop: 'var(--sp-3)' }}>
             {[
               [true, 'Włączone'],
               [false, 'Wyłączone'],
@@ -530,7 +537,7 @@ export default function Profile({ me, profile, onSaved }) {
         </div>
         <div className="field">
           {tr('Kolor akcentu')}
-          <div className="swatches" style={{ marginTop: 6 }}>
+          <div className="swatches" style={{ marginTop: 'var(--sp-3)' }}>
             {ACCENT_PRESETS.map((c) => (
               <button
                 type="button"
@@ -555,7 +562,7 @@ export default function Profile({ me, profile, onSaved }) {
               <ColorWheel value={accent} onChange={setAccent} />
             </div>
           )}
-          <div className="mute small hex-row" style={{ marginTop: 6 }}>
+          <div className="mute small hex-row" style={{ marginTop: 'var(--sp-3)' }}>
             <HexInput value={accent} onChange={setAccent} />
             {accent.toLowerCase() !== DEFAULT_ACCENT && (
               <>
@@ -583,10 +590,10 @@ export default function Profile({ me, profile, onSaved }) {
             return (
               <button key={p.id} className={`list-item ${p.id === me.id ? 'picked' : ''}`} onClick={() => setPerson(p.id)}>
                 <span className="who">
-                  <Avatar profile={p} size={30} />
+                  <Avatar profile={p} size={32} />
                   {p.id === me.id ? tr('{name} (Ty)', { name: p.name }) : p.name}
                 </span>
-                <span className="mute small">{n > 0 ? `🔥 ${n} ${tr('tyg.')} ›` : '›'}</span>
+                <span className="mute small">{n > 0 ? `🔥 ${n} ${tr('tyg.')}` : ''} <Chevron /></span>
               </button>
             );
           })}

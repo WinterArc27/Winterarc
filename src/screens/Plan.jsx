@@ -5,8 +5,10 @@ import { useI18n } from '../i18n';
 import { confirmDialog } from '../Confirm';
 import Exercises from './Exercises';
 import { lastByExercise, recentByExercise, hintOf, hintedSets } from '../prefill';
-import { weekIdxOf, rirVal } from './Workout';
+import { weekIdxOf, rirVal } from '../rir';
 import ExThumb from '../ExThumb.jsx';
+import { shakeLast } from '../shake';
+import Empty from '../Empty';
 
 // Własny plan (Start, u góry): kalendarz bieżącego tygodnia z kropkami w kolorach treningów z planu,
 // karta wybranego dnia („Zacznij”) i lista tygodnia. Plan: tabela workout_plans (v18),
@@ -69,7 +71,15 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
   }, [me.id, reload, days]);
 
   const planFor = (d) => (plans || []).find((p) => (p.weekdays || []).includes(isoDay(d)));
-  const groupsOf = (p) => [...new Set((p.exercises || []).map((e) => exMap[e.id]?.muscle_group).filter(Boolean))];
+  // partie treningu z planu, od największej liczby serii
+  const groupsOf = (p) => {
+    const by = {};
+    for (const e of p.exercises || []) {
+      const g = exMap[e.id]?.muscle_group;
+      if (g) by[g] = (by[g] || 0) + (Number(e.sets) || 1);
+    }
+    return Object.keys(by).sort((a, b) => by[b] - by[a]);
+  };
 
   // start treningu z planu: ćwiczenia z planu, serie z podpowiedziami z ostatniego razu
   async function start(p) {
@@ -195,7 +205,7 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
   const weekList = (removeDay) =>
     planned.length > 0 && (
       <div className="card plan-list">
-        <div className="row between" style={{ marginBottom: 6 }}>
+        <div className="row between" style={{ marginBottom: 'var(--sp-3)' }}>
           <b>{t('Ten tydzień')}</b>
           <span className="plan-count">
             {doneCount}/{planned.length}
@@ -281,7 +291,7 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
       {plans.length === 0 ? (
         <div className="card plan-card empty">
           <b>{t('Twój plan')}</b>
-          <p className="mute small" style={{ margin: '4px 0 10px' }}>
+          <p className="mute small" style={{ margin: 'var(--sp-2) 0 var(--sp-5)' }}>
             {t('Przypisz treningi do dni tygodnia, a tutaj zobaczysz, co masz zaplanowane na dziś.')}
           </p>
           <button className="btn primary" onClick={() => setEditing(true)}>
@@ -290,7 +300,8 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
         </div>
       ) : (
         <div
-          className="card plan-card clickable"
+          key={sel}
+          className="card plan-card clickable day-in"
           // kolor karty (ten sam gradient): cały tydzień z planu zrobiony = złoty; zrobiony = zielony, zaplanowany i niezrobiony (dziś albo pominięty) = czerwony,
           // dzień wolny = kolor akcentu, przyszły zaplanowany = kolor treningu z planu
           style={{ '--plan': allDone ? 'var(--gold)' : selDone ? 'var(--done)' : selPlan ? (sel <= today ? 'var(--danger)' : selPlan.color) : 'var(--lime)' }}
@@ -316,19 +327,22 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
                 {countEl}
               </div>
               <div className="plan-meta">
-                {[...groupsOf(selPlan).map(group), `${(selPlan.exercises || []).length} ${tp((selPlan.exercises || []).length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`].join(' · ')}
+                {[...groupsOf(selPlan).map(group), `${(selPlan.exercises || []).length}\u00A0${tp((selPlan.exercises || []).length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`].join('\u00A0· ')}
               </div>
               {selDone ? (
                 <div className="plan-done">{t('✓ Zrobione')}</div>
               ) : (
                 <button
                   className="btn primary block"
-                  style={{ marginTop: 12 }}
+                  style={{ marginTop: 'var(--sp-6)' }}
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (!(selPlan.exercises || []).length) {
+                      shakeLast();
+                      return setErr(t('Ten trening nie ma ćwiczeń. Dodaj je w „Edytuj plan”.'));
+                    }
                     start(selPlan);
                   }}
-                  disabled={!(selPlan.exercises || []).length}
                 >
                   {sel === today ? t('Zacznij dzisiejszy trening') : t('Zacznij ten trening')}
                 </button>
@@ -516,7 +530,7 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
   return (
     <div className="modal">
       <div className="modal-head">
-        <span className="row" style={{ gap: 8 }}>
+        <span className="row" style={{ gap: 'var(--sp-4)' }}>
           {t('Mój plan')}
           {plans.length > 0 && (
             <button className="icon-btn share-plan" onClick={openSend} aria-label={t('Wyślij plan znajomemu')} title={t('Wyślij plan znajomemu')}>
@@ -532,7 +546,7 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
       </div>
       <div className="modal-body">
         {err && <p className="err">{err}</p>}
-        <div className="seg" style={{ marginBottom: 12 }}>
+        <div className="seg" style={{ marginBottom: 'var(--sp-6)' }}>
           {[
             ['week', t('Tydzień')],
             ['edit', t('Edycja')],
@@ -544,11 +558,11 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
         </div>
         {ptab === 'week' && (
           <>
-        {weekList((p, d) => toggleDay(p, d)) || <p className="mute">{t('Brak treningów w tym tygodniu. Przypisz dni w zakładce Edycja.')}</p>}
+        {weekList((p, d) => toggleDay(p, d)) || <Empty icon="cal" text={t('Brak treningów w tym tygodniu. Przypisz dni w zakładce Edycja.')} />}
         {sentTo && <p className="mute small">{t('Wysłano do: {name}', { name: sentTo })}</p>}
         {sending && (
           <div className="card">
-            <div className="row between" style={{ marginBottom: 6 }}>
+            <div className="row between" style={{ marginBottom: 'var(--sp-3)' }}>
               <b>{t('Komu wysłać plan?')}</b>
               <button className="btn small" onClick={() => setSending(null)}>
                 {t('Anuluj')}
@@ -569,7 +583,7 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
         {plans.length === 0 && <p className="mute">{t('Dodaj pierwszy trening do planu: od zera albo z ostatniego treningu.')}</p>}
         {plans.map((p) => (
           <div className="card pe-card" key={p.id} style={{ '--plan': p.color }}>
-            <div className="row" style={{ gap: 8 }}>
+            <div className="row" style={{ gap: 'var(--sp-4)' }}>
               <i className="pe-dot" />
               <input
                 className="pe-name"
@@ -652,7 +666,7 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
               )}
               </div>
             ))}
-            <div className="row" style={{ gap: 8, marginTop: 10 }}>
+            <div className="row" style={{ gap: 'var(--sp-4)', marginTop: 'var(--sp-5)' }}>
               <button className="btn small" onClick={() => setPicking(p.id)}>
                 {t('+ Ćwiczenie')}
               </button>
@@ -663,7 +677,7 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
           </div>
         ))}
 
-        <div className="row" style={{ gap: 8, marginTop: 6 }}>
+        <div className="row" style={{ gap: 'var(--sp-4)', marginTop: 'var(--sp-3)' }}>
           <button className="btn primary" style={{ flex: 1 }} onClick={() => create(`${t('Trening')} ${String.fromCharCode(65 + plans.length)}`, [])}>
             {t('+ Nowy trening')}
           </button>
@@ -672,7 +686,7 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
           </button>
         </div>
         {fromRecent && (
-          <div className="card" style={{ marginTop: 10 }}>
+          <div className="card" style={{ marginTop: 'var(--sp-5)' }}>
             {recent.map((w) => {
               const groups = [...new Set((w.workout_exercises || []).map((x) => x.exercises?.muscle_group).filter(Boolean))].map(group);
               return (
@@ -792,7 +806,7 @@ function RirPlan({ me, onSaved, t }) {
   };
   return (
     <div className="card">
-      <div className="row between" style={{ marginBottom: 6 }}>
+      <div className="row between" style={{ marginBottom: 'var(--sp-3)' }}>
         <b>{me.effortMode === 'rir' ? t('Planowany RIR') : t('Planowane RPE')}</b>
         <button className={`chip ${quick ? 'on' : ''}`} onClick={toggleQuick} aria-pressed={quick} title={t('Po wyborze celu od razu przechodzi do następnego tygodnia')}>
           {t('Szybkie ustawianie')}
@@ -821,7 +835,7 @@ function RirPlan({ me, onSaved, t }) {
                 ))}
               </div>
               {k !== curIdx && (
-                <button className="btn small" style={{ marginTop: 6 }} onClick={() => setCurrent(k)}>
+                <button className="btn small" style={{ marginTop: 'var(--sp-3)' }} onClick={() => setCurrent(k)}>
                   {t('Ustaw jako bieżący tydzień')}
                 </button>
               )}

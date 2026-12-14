@@ -7,6 +7,18 @@ import { EN_HOME } from './en_home';
 import { EN_CREW } from './en_crew';
 import { EN_PROFILE } from './en_profile';
 
+// Typografia: twarda spacja (\u00A0) po jednoliterowych spójnikach i przyimkach (a, i, o, u, w, z — „sierotki”)
+// i między liczbą a jednostką, żeby „w” albo „kg” nie zostawały same na końcu/początku wiersza.
+const NB = '\u00A0';
+export function typo(s) {
+  if (typeof s !== 'string' || s.indexOf(' ') < 0) return s;
+  return s
+    .replace(/(?<=^|[\s(„"])([aiouwzAIOUWZ]) /g, `$1${NB}`)
+    .replace(/(\d) (kg|g|pkt|powt\.?|min|km|s|h|%|×|x|dni|dnia|tyg\.?|mies\.?|lat|serii|serie|seria|treningów|treningi|trening)(?=[\s.,;:!?)”]|$)/g, `$1${NB}$2`)
+    .replace(/ ([–—]) /g, `${NB}$1 `);
+}
+
+
 const EN = { ...EN1, ...EN2, ...EN_RESULTS, ...EN_HOME, ...EN_CREW, ...EN_PROFILE };
 
 // Klucz tłumaczenia to polski tekst. Po polsku wyświetla się on sam, po angielsku bierzemy wpis z src/en.js.
@@ -26,11 +38,8 @@ const Ctx = createContext(null);
 
 // Nazwa ćwiczenia w bieżącym języku także poza komponentami z hookiem (zmiana języka odświeża całą aplikację).
 let CURRENT = readLang() || 'pl';
-export const exLabel = (ex) => (CURRENT === 'en' && ex?.name_en ? ex.name_en : ex?.name || '');
+export const exLabel = (ex) => typo(CURRENT === 'en' && ex?.name_en ? ex.name_en : ex?.name || '');
 
-// Nazwa partii mięśni i sprzętu w bieżącym języku poza komponentami (klucze w bazie zostają polskie).
-export const grLabel = (g) => (CURRENT === 'en' ? GROUP_EN[g] || g : g);
-export const eqLabel = (e) => (CURRENT === 'en' ? EQUIP_EN[e] || e : e);
 
 // Tłumaczenie poza komponentami (stałe, funkcje pomocnicze): tt('Polski tekst', { zmienna: 1 }).
 export const tt = (key, vars) => {
@@ -71,7 +80,7 @@ export function I18nProvider({ children }) {
     const t = (key, vars) => {
       let s = en ? EN[key] ?? key : key;
       if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(v);
-      return s;
+      return typo(s);
     };
     // tp(3, 'trening', 'treningi', 'treningów'): polska odmiana, po angielsku liczba pojedyncza/mnoga
     const tp = (n, one, few, many) => {
@@ -79,7 +88,7 @@ export function I18nProvider({ children }) {
       const f = PLURAL_EN[one];
       return f ? (n === 1 ? f[0] : f[1]) : one;
     };
-    const exName = (ex) => (en && ex?.name_en ? ex.name_en : ex?.name || '');
+    const exName = (ex) => typo(en && ex?.name_en ? ex.name_en : ex?.name || '');
     const group = (g) => (en ? GROUP_EN[g] || g : g);
     const equip = (e) => (en ? EQUIP_EN[e] || e : e);
     // względny czas: dziś, wczoraj, 3 dni temu, 2 tyg. temu

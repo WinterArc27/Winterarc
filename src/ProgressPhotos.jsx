@@ -8,6 +8,7 @@ import { weightAt } from './BodyMap';
 import { groupLevels, progressScore, levelOfScore, LEVELS } from './levels';
 import { confirmDialog } from './Confirm';
 import Lightbox from './Lightbox';
+import Empty from './Empty';
 
 // zapis zdjęcia sylwetki z dniem i notatką (z dziennika masy ciała)
 export async function addProgressPhoto(uid, day, note, file) {
@@ -90,7 +91,7 @@ export default function ProgressPhotos({ me, person, workouts, weights, refresh 
         <p className="mute small" style={{ marginTop: 0 }}>{t('Widoczne tylko dla ciebie. Zdjęcie dodasz aparatem w notatce z dnia.')}</p>
         {err && <p className="err">{err}</p>}
         {oldest && (
-          <button className="btn small" style={{ marginTop: 10 }} onClick={() => setCmp(!cmp)}>
+          <button className="btn small" style={{ marginTop: 'var(--sp-5)' }} onClick={() => setCmp(!cmp)}>
             {cmp ? t('Ukryj porównanie') : t('Porównaj pierwsze z ostatnim')}
           </button>
         )}
@@ -115,7 +116,7 @@ export default function ProgressPhotos({ me, person, workouts, weights, refresh 
             ))}
           </div>
         )}
-        {list?.length === 0 && <p className="mute small">{t('Brak zdjęć. Dodaj pierwsze, za kilka miesięcy zobaczysz różnicę.')}</p>}
+        {list?.length === 0 && <Empty icon="photo" small text={t('Brak zdjęć. Dodaj pierwsze, za kilka miesięcy zobaczysz różnicę.')} />}
       </div>
       {open && urls[open.photo_path] && (
         <Lightbox

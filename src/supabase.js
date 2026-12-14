@@ -46,3 +46,27 @@ export const getRemember = () => safe(() => localStorage.getItem(REMEMBER_KEY) !
 export const supabase = createClient(url, key, {
   auth: { storage, persistSession: true, autoRefreshToken: true },
 });
+
+// Licznik zapisów: każdy zapis (insert/update/upsert/delete/rpc) unieważnia pamięć podręczną fetchAll w data.js,
+// więc po zapisie ekrany zawsze pobierają świeże dane, a bez zapisu korzystają z danych sprzed chwili.
+export const writes = { n: 0 };
+const bump = () => {
+  writes.n += 1;
+};
+const origFrom = supabase.from.bind(supabase);
+supabase.from = (table) => {
+  const q = origFrom(table);
+  for (const m of ['insert', 'update', 'upsert', 'delete']) {
+    const f = q[m].bind(q);
+    q[m] = (...a) => {
+      bump();
+      return f(...a);
+    };
+  }
+  return q;
+};
+const origRpc = supabase.rpc.bind(supabase);
+supabase.rpc = (...a) => {
+  bump();
+  return origRpc(...a);
+};

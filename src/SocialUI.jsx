@@ -10,6 +10,9 @@ import { fitJpeg } from './Avatar';
 import { confirmDialog } from './Confirm';
 import { useI18n } from './i18n';
 import ExThumb from './ExThumb.jsx';
+import { shakeLast } from './shake';
+import Chevron from './Chevron';
+import Empty from './Empty';
 
 // ---------- reakcje (ogień, mięsień) ----------
 export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
@@ -59,7 +62,7 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
       {who && createPortal(
         <div className="modal react-sheet" role="dialog" aria-modal="true" onClick={() => setWho(null)}>
           <div className="react-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="row between" style={{ marginBottom: 8 }}>
+            <div className="row between" style={{ marginBottom: 'var(--sp-4)' }}>
               <b>{t('Reakcje')}</b>
               <button className="btn small" onClick={() => setWho(null)}>
                 {t('Zamknij')}
@@ -139,12 +142,19 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
 
   async function send(e, photoPath = null) {
     e?.preventDefault?.();
-    if ((!text.trim() && !photoPath) || busy) return;
+    if (busy) return;
+    if (!text.trim() && !photoPath) {
+      shakeLast();
+      return setErr(t('Wpisz komentarz.'));
+    }
     setBusy(true);
     setErr('');
     const { data, error } = await addComment({ workoutId, weId, meId: me.id, body: text, photoPath });
     setBusy(false);
-    if (error) return setErr(t('Nie udało się dodać komentarza.'));
+    if (error) {
+      shakeLast();
+      return setErr(t('Nie udało się dodać komentarza.'));
+    }
     setComments([...comments, data]);
     setText('');
   }
@@ -199,8 +209,11 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
           maxLength={500}
           aria-label={t('Treść komentarza')}
         />
-        <label className="btn small icon-btn" aria-label={t('Odpowiedz zdjęciem')} title={t('Odpowiedz zdjęciem')}>
-          📷
+        <label className="cf-cam" aria-label={t('Odpowiedz zdjęciem')} title={t('Odpowiedz zdjęciem')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" />
+            <circle cx="12" cy="13" r="3.5" />
+          </svg>
           <input
             type="file"
             accept="image/*"
@@ -211,7 +224,7 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
             }}
           />
         </label>
-        <button className="btn small primary" disabled={busy || !text.trim()}>
+        <button className="btn small primary" disabled={busy}>
           {busy ? '…' : t('Wyślij')}
         </button>
       </form>
@@ -375,9 +388,9 @@ export function Calendar({ workouts, profiles, me, onlyUser = null, onDay, compa
 
   return (
     <div className={`card cal ${compact ? 'compact' : ''}`}>
-      <div className="row between" style={{ marginBottom: 8 }}>
+      <div className="row between" style={{ marginBottom: 'var(--sp-4)' }}>
         <button className="btn small" onClick={() => setOffset(offset - 1)} aria-label={t('Poprzedni miesiąc')}>
-          ‹
+          <Chevron dir="left" />
         </button>
         <b style={{ textTransform: 'capitalize' }}>
           {month.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })}
@@ -388,7 +401,7 @@ export function Calendar({ workouts, profiles, me, onlyUser = null, onDay, compa
           )}
         </b>
         <button className="btn small" onClick={() => setOffset(offset + 1)} disabled={offset >= 0} aria-label={t('Następny miesiąc')}>
-          ›
+          <Chevron />
         </button>
       </div>
       <div className="cal-grid">
@@ -446,7 +459,13 @@ export function DayList({ day, list, names, me, onOpen, onClose }) {
           <button className="list-item" key={w.id} onClick={() => visible && onOpen(w)} disabled={!visible}>
             <span>{w.user_id === me.id ? t('Ty') : names[w.user_id] || '?'}</span>
             <span className="mute small">
-              {visible ? t('{n} ćw. · {d} min ›', { n: (w.workout_exercises || []).length, d: w.duration_min || '–' }) : t('nieudostępniony')}
+              {visible ? (
+                <>
+                  {t('{n} ćw. · {d} min', { n: (w.workout_exercises || []).length, d: w.duration_min || '–' })} <Chevron />
+                </>
+              ) : (
+                t('nieudostępniony')
+              )}
             </span>
           </button>
         );
@@ -518,14 +537,16 @@ export function PersonView({ userId, workouts, profiles, me, reactions, setReact
         {day && <DayList day={day.d} list={day.list} names={names} me={me} onOpen={setOpen} onClose={() => setDay(null)} />}
 
         <div className="section-title">{t('Treningi')}</div>
-        {visible.length === 0 && <p className="mute">{t('Brak udostępnionych treningów.')}</p>}
+        {visible.length === 0 && <Empty icon="people" text={t('Brak udostępnionych treningów.')} />}
         {visible.slice(0, 20).map((w) => (
           <button className="list-item" key={w.id} onClick={() => setOpen(w)}>
             <span>
               {fmtDateLong(w.started_at)}
               <span className="mute small"> · {t('{n} ćw.', { n: (w.workout_exercises || []).length })}</span>
             </span>
-            <span className="mute small">{fmt(visibleVolume(w, me.id), 0)} kg ›</span>
+            <span className="mute small">
+              {fmt(visibleVolume(w, me.id), 0)}&nbsp;kg <Chevron />
+            </span>
           </button>
         ))}
       </div>
@@ -577,7 +598,7 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
           aria-expanded={!folded}
           aria-label={folded ? t('Rozwiń udostępnianie treningu') : t('Zwiń udostępnianie treningu')}
         >
-          {folded ? '▾' : '▴'}
+          <Chevron dir={folded ? 'down' : 'up'} />
         </button>
       </div>
 
@@ -624,7 +645,7 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
         </div>
       )}
       {!folded && on && (
-        <div style={{ marginTop: 10 }}>
+        <div style={{ marginTop: 'var(--sp-5)' }}>
           <div className="tabs">
             <button className={`chip ${visibility === 'crew' ? 'on' : ''}`} onClick={() => set({ visibility: 'crew' })}>
               {t('Cała ekipa')}
@@ -636,7 +657,7 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
           {visibility === 'selected' && (
             <>
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Szukaj osoby…')} aria-label={t('Szukaj osoby')} />
-              <div style={{ marginTop: 8 }}>
+              <div style={{ marginTop: 'var(--sp-4)' }}>
                 {others.length === 0 && <p className="mute small">{t('Nikogo jeszcze nie ma w ekipie.')}</p>}
                 {others.length > 0 && found.length === 0 && <p className="mute small">{t('Nikogo takiego nie ma.')}</p>}
                 {found.map((p) => (
@@ -651,7 +672,7 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
         </div>
       )}
       {!folded && !on && (
-        <p className="mute small" style={{ margin: '6px 0 0' }}>
+        <p className="mute small" style={{ margin: 'var(--sp-3) 0 0' }}>
           {t('Pojedyncze ćwiczenie udostępnisz przez menu ⋯ przy ćwiczeniu. Rankingi i kalendarz liczą wszystkie treningi, także nieudostępnione.')}
         </p>
       )}

@@ -182,7 +182,6 @@ const S = {
   'Wspięcia na palce jednonóż': [101, 123, 152, 187], // ~ 8 / 16 / 27 / 40 powt.
 };
 
-export const STANDARDS = S;
 const BW = 80; // normy podane dla 80 kg masy ciała
 
 // Własne ćwiczenia (spoza listy): normy głównego ćwiczenia partii.

@@ -27,14 +27,15 @@ const contrast = (a, b) => {
 };
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
-const BG = { dark: [9, 9, 9], light: [244, 244, 241] };
+// tło kart (najjaśniejsze, na którym stoi tekst w akcencie), kontrast min. 4,5:1 (czytelny tekst)
+const BG = { dark: [28, 28, 30], light: [255, 255, 255] };
 
 // kolor tekstu w akcencie: przyciemniony/rozjaśniony tak, żeby był czytelny na tle
 function readableAccent(rgb, mode) {
   const bg = BG[mode];
   const target = mode === 'light' ? [0, 0, 0] : [255, 255, 255];
   let c = rgb;
-  for (let t = 0.1; contrast(c, bg) < 3.2 && t <= 1; t += 0.1) c = mix(rgb, target, t);
+  for (let t = 0.1; contrast(c, bg) < 4.5 && t <= 1; t += 0.1) c = mix(rgb, target, t);
   return c;
 }
 

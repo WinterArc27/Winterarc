@@ -74,7 +74,7 @@ export default function ChallengePodium({ uid, enabled = true }) {
     <div className="dialog-back" onClick={close}>
       <div className="dialog podium-dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div className="mute small center-text">{ch.kind === 'week' ? t('Wyzwanie tygodnia zakończone') : t('Wyzwanie miesiąca zakończone')}</div>
-        <h3 className="center-text" style={{ margin: '6px 0 2px' }}>{t(ch.title)}</h3>
+        <h3 className="center-text" style={{ margin: 'var(--sp-3) 0 var(--sp-1)' }}>{t(ch.title)}</h3>
         <div className="mute small center-text" style={{ textTransform: 'capitalize' }}>{range}</div>
         <div className="podium">
           {order.map((o, i) =>
@@ -93,14 +93,14 @@ export default function ChallengePodium({ uid, enabled = true }) {
           )}
         </div>
         {mine > 2 && (
-          <p className="mute small center-text" style={{ margin: '4px 0 0' }}>
+          <p className="mute small center-text" style={{ margin: 'var(--sp-2) 0 0' }}>
             {t('Twoje miejsce: {n}', { n: mine + 1 })} · {fmt(table[mine].score, ch.digits ?? 0)} {t(ch.unit)}
           </p>
         )}
         {mine === -1 && (
-          <p className="mute small center-text" style={{ margin: '4px 0 0' }}>{t('Tym razem bez punktów. Następne wyzwanie już trwa.')}</p>
+          <p className="mute small center-text" style={{ margin: 'var(--sp-2) 0 0' }}>{t('Tym razem bez punktów. Następne wyzwanie już trwa.')}</p>
         )}
-        <div className="dialog-btns" style={{ marginTop: 14 }}>
+        <div className="dialog-btns" style={{ marginTop: 'var(--sp-7)' }}>
           <button className="btn primary" onClick={close} autoFocus>
             {queue.length > 1 ? t('Dalej') : t('Zamknij')}
           </button>

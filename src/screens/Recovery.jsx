@@ -105,7 +105,7 @@ export default function Recovery({ me, refreshKey }) {
 
   return (
     <div className="card">
-      <div className="row between" style={{ marginBottom: 8 }}>
+      <div className="row between" style={{ marginBottom: 'var(--sp-4)' }}>
         <h3>{t('Gotowość do treningu')}</h3>
       </div>
 
@@ -114,10 +114,10 @@ export default function Recovery({ me, refreshKey }) {
           {t('Zapisz pierwszy trening, a zobaczysz tu, które partie są już wypoczęte.')}
         </p>
       ) : (
-        <p className="small" style={{ margin: '0 0 10px' }}>
+        <p className="small" style={{ margin: '0 0 var(--sp-5)' }}>
           {ready.length ? (
             <>
-              {t('Dziś najlepiej:')} <b style={{ color: 'var(--accent-text)' }}>{ready.map(group).join(', ')}</b>
+              {t('Dziś najlepiej:')} <b>{ready.map(group).join(', ')}</b>
             </>
           ) : (
             t('Wszystkie partie jeszcze się regenerują. Dziś lepiej zrobić lżejszy trening albo odpocząć.')
@@ -150,13 +150,13 @@ export default function Recovery({ me, refreshKey }) {
         })}
 
       {trainedAny && sorted.length > 3 && (
-        <button className="btn small block" onClick={() => setAll(!all)} style={{ marginTop: 6 }} aria-expanded={all}>
+        <button className="btn small block" onClick={() => setAll(!all)} style={{ marginTop: 'var(--sp-3)' }} aria-expanded={all}>
           {all ? t('Pokaż mniej') : t('Zobacz więcej ({n})', { n: sorted.length - 3 })}
         </button>
       )}
 
       {trainedAny && (
-        <p className="mute small" style={{ margin: '10px 0 0' }}>
+        <p className="mute small" style={{ margin: 'var(--sp-5) 0 0' }}>
           {t('Szacunek na podstawie czasu od treningu i liczby serii. Nie uwzględnia snu ani stresu, więc traktuj go orientacyjnie.')}
         </p>
       )}

@@ -6,6 +6,10 @@ import { LEVELS, groupLevels, overallLevel } from '../levels';
 import { weightAt } from '../BodyMap';
 import Figure from '../Figure';
 import ExThumb from '../ExThumb.jsx';
+import { shakeLast } from '../shake';
+import Chevron from '../Chevron';
+import { U } from '../Num';
+import Skeleton from '../Skeleton';
 
 const fmtDay = (iso) => new Date(iso).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -53,10 +57,16 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
     const old = new Date(view.w.started_at);
     const [y, m, d] = day.split('-').map(Number);
     const next = new Date(y, m - 1, d, old.getHours(), old.getMinutes(), old.getSeconds());
-    if (next.getTime() > Date.now()) return setErr(t('Data nie może być z przyszłości.'));
+    if (next.getTime() > Date.now()) {
+      shakeLast();
+      return setErr(t('Data nie może być z przyszłości.'));
+    }
     setErr('');
     const { error } = await supabase.from('workouts').update({ started_at: next.toISOString() }).eq('id', view.w.id);
-    if (error) return setErr(t('Nie udało się zmienić daty:') + ' ' + error.message);
+    if (error) {
+      shakeLast();
+      return setErr(t('Nie udało się zmienić daty:') + ' ' + error.message);
+    }
     setEditDate(false);
     setReload((n) => n + 1);
   }
@@ -122,11 +132,11 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
 
   return (
     <>
-      <button className="btn small" onClick={onBack} style={{ marginBottom: 12 }}>
-        {t('‹ Wróć')}
+      <button className="btn small" onClick={onBack} style={{ marginBottom: 'var(--sp-6)' }}>
+        <Chevron dir="left" /> {t('Wróć')}
       </button>
       {err && <p className="err">{err}</p>}
-      {!data && <p className="mute">{t('Ładuję…')}</p>}
+      {!data && <Skeleton cards={2} />}
       {data && !view && <p className="mute">{t('Nie znaleziono treningu.')}</p>}
       {view && (
         <>
@@ -166,9 +176,9 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
             />
           )}
           <div className="wv-stats">
-            <span>{fmt(view.volume, 0)} kg</span>
-            <span>{view.reps} {t('powt.')}</span>
-            <span>{view.sets} {tp(view.sets, 'seria', 'serie', 'serii')}</span>
+            <span>{fmt(view.volume, 0)}<U>kg</U></span>
+            <span>{view.reps}<U>{t('powt.')}</U></span>
+            <span>{view.sets}<U>{tp(view.sets, 'seria', 'serie', 'serii')}</U></span>
             {view.prs.length > 0 && <span className="wv-pr">{view.prs.length} {view.prs.length === 1 ? t('rekord') : view.prs.length < 5 ? t('rekordy') : t('rekordów')}</span>}
           </div>
 
@@ -178,10 +188,10 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
               <>
                 <div className="fig-pair">
                   <div>
-                    <Figure sex={data.profile.sex} level={Math.max(0, view.overall)} side="front" levels={view.levels} />
+                    <Figure sex={data.profile.sex} level={Math.max(0, view.overall)} side="front" levels={view.levels} glow={0.5} />
                   </div>
                   <div>
-                    <Figure sex={data.profile.sex} level={Math.max(0, view.overall)} side="back" levels={view.levels} />
+                    <Figure sex={data.profile.sex} level={Math.max(0, view.overall)} side="back" levels={view.levels} glow={0.5} />
                   </div>
                 </div>
                 <div className="wv-groups">
@@ -220,7 +230,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
                   <div className="right-text">
                     {!p.label && (
                       <>
-                        <b>{fmt(p.now, 1)} kg</b>
+                        <b>{fmt(p.now, 1)}<U>kg</U></b>
                         <div className="wv-pr small">▲ {fmt(p.diff, 1)} kg</div>
                       </>
                     )}

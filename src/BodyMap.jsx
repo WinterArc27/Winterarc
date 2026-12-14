@@ -8,6 +8,7 @@ import { OwnWorkoutView } from './workoutActions';
 import Info from './Info';
 import { useI18n, tt, exLabel } from './i18n';
 import ExThumb from './ExThumb.jsx';
+import Chevron from './Chevron';
 
 export const RANGES = [
   [1, '1 mies.'],
@@ -112,7 +113,7 @@ export default function BodyMap({ me, workouts, uid, person, weights, isMe, star
           </span>
         </div>
         <Scale score={scoreNow} />
-        <p className="mute small center-text" style={{ margin: '8px 0 0' }}>
+        <p className="mute small center-text" style={{ margin: 'var(--sp-4) 0 0' }}>
           {t('Dotknij sylwetki, żeby zobaczyć szczegóły.')}
         </p>
       </div>
@@ -257,15 +258,31 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, reopen = nu
   const allEx = GROUPS.flatMap((g) => Object.values(now[g]?.exs || {}).map((x) => ({ x, g }))).sort((a, b) => b.x.score - a.x.score);
   // Start = pierwszy zarejestrowany wynik każdej partii (stan po dniu, w którym partia dostała pierwszy wynik)
   const start = useMemo(() => {
-    const days = [...new Set(workouts.filter((w) => w.user_id === uid).map((w) => new Date(w.started_at).setHours(24, 0, 0, 0)))].sort((a, b) => a - b);
-    const out = {};
-    for (const d of days) {
-      if (GROUPS.every((g) => out[g])) break;
-      const gl = groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, d);
-      for (const g of GROUPS) if (!out[g] && gl[g]?.best) out[g] = gl[g];
+    const mine = workouts.filter((w) => w.user_id === uid);
+    const dayOf = (w) => new Date(w.started_at).setHours(24, 0, 0, 0);
+    // najpierw tylko dni, w których dana partia pojawiła się pierwszy raz (zwykle kilka obliczeń zamiast jednego na każdy dzień)
+    const firstDay = {};
+    for (const w of mine) {
+      const d = dayOf(w);
+      for (const we of w.workout_exercises || []) {
+        const g = we.exercises?.muscle_group;
+        if (g && (!firstDay[g] || d < firstDay[g])) firstDay[g] = d;
+      }
     }
+    const tryDays = (days, out) => {
+      for (const d of days) {
+        if (GROUPS.every((g) => out[g] || !now[g]?.best)) break;
+        const gl = groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, d);
+        for (const g of GROUPS) if (!out[g] && gl[g]?.best) out[g] = gl[g];
+      }
+    };
+    const out = {};
+    tryDays([...new Set(Object.values(firstDay))].sort((a, b) => a - b), out);
+    // partie bez wyniku w swoim pierwszym dniu (np. seria bez powtórzeń): pozostałe dni po kolei
+    // (tylko partie, które mają wynik dziś; partie bez norm, np. plank, nigdy go nie dostaną)
+    if (GROUPS.some((g) => now[g]?.best && !out[g])) tryDays([...new Set(mine.map(dayOf))].sort((a, b) => a - b), out);
     return out;
-  }, [workouts, uid, bwFn, person?.sex]);
+  }, [workouts, uid, bwFn, person?.sex, now]);
   const lvStart = overallLevel(start);
   // partie, których poziom zmienił się od pierwszego wyniku
   const moved = scored
@@ -283,7 +300,7 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, reopen = nu
       <div className="modal-body sv-body">
         <div className="sv-head">
           <button className="sv-back" onClick={onClose} aria-label={t('Wstecz')}>
-            ‹
+            <Chevron dir="left" size={22} />
           </button>
           <div className="center-text">
             <b>{t('Wynik siły')}</b>
@@ -307,7 +324,7 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, reopen = nu
           </div>
         </div>
         <h2 className="sv-level" style={{ color: lvColor(lv) }}>{lvName(lv)}</h2>
-        <p className="center-text mute small" style={{ margin: '2px 0 0' }}>
+        <p className="center-text mute small" style={{ margin: 'var(--sp-1) 0 0' }}>
           {toNext !== null ? t('{n} pkt do poziomu {lvl}', { n: toNext, lvl: t(LEVELS[lv + 1].name) }) : lv === 4 ? t('Najwyższy poziom') : ''}
         </p>
         <Legend />
@@ -329,7 +346,7 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, reopen = nu
             <span>{t('Dziś')}</span>
           </div>
           {diff !== null && (
-            <p style={{ margin: '8px 0 0' }}>
+            <p style={{ margin: 'var(--sp-4) 0 0' }}>
               {diff > 0
                 ? t('Wzrost o {n} pkt w {m} mies.', { n: diff, m: ago })
                 : diff < 0
@@ -361,7 +378,7 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, reopen = nu
             </div>
           </div>
           <Legend />
-          <p style={{ margin: '10px 0 6px' }}>
+          <p style={{ margin: 'var(--sp-5) 0 var(--sp-3)' }}>
             <b>{ups ? t('Partie z wyższym poziomem od pierwszego wyniku: {n}', { n: ups }) : t('Żadna partia nie zmieniła poziomu od pierwszego wyniku.')}</b>
           </p>
           {moved.map((m) => (
@@ -372,7 +389,7 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, reopen = nu
               </span>
             </div>
           ))}
-          <p className="mute small" style={{ margin: '6px 0 0' }}>{t('Start = pierwszy zapisany wynik każdej partii.')}</p>
+          <p className="mute small" style={{ margin: 'var(--sp-3) 0 0' }}>{t('Start = pierwszy zapisany wynik każdej partii.')}</p>
         </div>
 
         <div className="section-title">{t('Partie')}</div>
@@ -391,7 +408,7 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, reopen = nu
                 </div>
               </div>
               {d !== null && d !== 0 && <span className={`mv-badge ${d > 0 ? 'up' : 'down'}`}>{d > 0 ? `+${d}` : d}</span>}
-              <span className="mute">›</span>
+              <Chevron className="mute" />
             </button>
           );
         })}
@@ -417,7 +434,7 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, reopen = nu
             ))}
           </>
         )}
-        <Info short={t('Jak liczony jest wynik?')} style={{ marginTop: 12 }}>
+        <Info short={t('Jak liczony jest wynik?')} style={{ marginTop: 'var(--sp-6)' }}>
           {t('Kolor partii pokazuje jej poziom: najlepszy szacowany max w tej partii względem masy ciała (z uwzględnieniem RIR i płci). Sylwetka i wynik 0–100 to średnia ze wszystkich partii. Progi są orientacyjne.')}
         </Info>
       </div>
@@ -476,13 +493,13 @@ function MuscleView({ me, g, workouts, uid, person, bwFn, bwNow, now, then, cut,
       <div className="modal-body sv-body">
         <div className="sv-head">
           <button className="sv-back" onClick={onClose} aria-label={t('Wstecz')}>
-            ‹
+            <Chevron dir="left" size={22} />
           </button>
           <span />
           <span style={{ width: 40 }} />
         </div>
         <h1 className="mv-title">{t('{g}: siła', { g: groupName })}</h1>
-        {p.best && <p className="mute small" style={{ margin: '0 0 12px' }}>{t('z ćwiczenia: {e}', { e: exLabel(p.best) })}</p>}
+        {p.best && <p className="mute small" style={{ margin: '0 0 var(--sp-6)' }}>{t('z ćwiczenia: {e}', { e: exLabel(p.best) })}</p>}
         <div className="card mv-card">
           <div className="fig-pair">
             <div>
@@ -552,9 +569,9 @@ function ExRow({ x, g, sex, bwNow, onClick, showGroup = false }) {
         {need && <div className="small accent">{t('{kg} kg na poziom {lvl}', { kg: fmt(Math.ceil(need * 2) / 2, 1), lvl: t(LEVELS[lvl + 1].name) })}</div>}
         {!x.counted && <div className="mute small">{t('Pierwszeństwo ma wolny ciężar')}</div>}
       </div>
-      <span className="row" style={{ gap: 6 }}>
+      <span className="row" style={{ gap: 'var(--sp-3)' }}>
         <Ring score={Math.min(100, Math.floor(x.score))} level={lvl} />
-        <span className="mute">›</span>
+        <Chevron className="mute" />
       </span>
     </button>
   );
@@ -618,9 +635,9 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, back
       <div className="modal-body sv-body">
         <div className="sv-head">
           <button className="sv-back" onClick={onClose} aria-label={t('Wstecz')}>
-            ‹
+            <Chevron dir="left" size={22} />
           </button>
-          <b className="center-text" style={{ flex: 1, padding: '0 8px' }}>
+          <b className="center-text" style={{ flex: 1, padding: '0 var(--sp-4)' }}>
             {exLabel(x)}
           </b>
           <span style={{ width: 40 }} />
@@ -663,7 +680,7 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, back
                 );
               })}
               {nextI < 0 && youRow}
-              <p className="mute small" style={{ margin: '8px 0 0' }}>
+              <p className="mute small" style={{ margin: 'var(--sp-4) 0 0' }}>
                 {nextI >= 0
                   ? t('Do poziomu {lvl} brakuje {n} kg szacowanego maksa.', { lvl: t(LEVELS[nextI + 1].name), n: fmt(Math.max(0.1, (th[nextI] * bwNow) / sf - nowMax), 1) })
                   : t('Najwyższy poziom w tym ćwiczeniu.')}{' '}
@@ -677,13 +694,13 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, back
           <button className="card ex-hist" key={s2.id} onClick={() => me && setOpenW(s2.wid)}>
             <span className="row between">
               <b>{s2.name || t('Trening')}</b>
-              <span className="mute">›</span>
+              <Chevron className="mute" />
             </span>
             <div className="mute small">{fmtDateLong(s2.date)}</div>
-            {s2.wnote && <p className="wo-desc small" style={{ margin: '6px 0 0' }}>{s2.wnote}</p>}
-            {s2.we.note && <p className="note-view small" style={{ margin: '6px 0 0' }}>{s2.we.note}</p>}
+            {s2.wnote && <p className="wo-desc small" style={{ margin: 'var(--sp-3) 0 0' }}>{s2.wnote}</p>}
+            {s2.we.note && <p className="note-view small" style={{ margin: 'var(--sp-3) 0 0' }}>{s2.we.note}</p>}
             {hasPulley(s2.we.exercises) && Number(s2.we.pulley_ratio) > 1 && (
-              <p className="mute small" style={{ margin: '6px 0 0' }}>
+              <p className="mute small" style={{ margin: 'var(--sp-3) 0 0' }}>
                 {t('Układ bloczków {r}:1 · w kg ciężar ze stosu', { r: s2.we.pulley_ratio })}
               </p>
             )}

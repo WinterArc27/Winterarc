@@ -559,4 +559,8 @@ export const EN2 = {
   'Wpisz komentarz.': 'Write a comment.',
   'Ten trening nie ma ćwiczeń. Dodaj je w „Edytuj plan”.': 'This workout has no exercises. Add them in “Edit plan”.',
   'Zaznacz co najmniej 2 ćwiczenia.': 'Select at least 2 exercises.',
+  'szac. max': 'est. max',
+  'Wróć': 'Back',
+  'Lista': 'List',
+  '{n} ćw. · {d} min': '{n} ex. · {d} min',
 };

@@ -7,6 +7,7 @@ import { weightAt } from '../BodyMap';
 import Figure from '../Figure';
 import ExThumb from '../ExThumb.jsx';
 import { shakeLast } from '../shake';
+import Chevron from '../Chevron';
 
 const fmtDay = (iso) => new Date(iso).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -130,7 +131,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
   return (
     <>
       <button className="btn small" onClick={onBack} style={{ marginBottom: 'var(--sp-6)' }}>
-        {t('‹ Wróć')}
+        <Chevron dir="left" /> {t('Wróć')}
       </button>
       {err && <p className="err">{err}</p>}
       {!data && <p className="mute">{t('Ładuję…')}</p>}

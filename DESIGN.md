@@ -213,6 +213,7 @@ Gotowe animacje: `sheet-in` (panel od dołu wysuwa się z dołu), `zoom-in` (pod
 - Ikony to SVG obrysowe: `viewBox 0 0 24 24`, `fill: none`, `stroke: currentColor`, grubość 1,8–2, końce zaokrąglone.
 - Rozmiar: 22–24 px w pasku i przyciskach, 16–18 px w treści.
 - Ikona w przycisku jest wyśrodkowana (`inline-flex`, `center`, SVG `display: block`).
+- **Strzałki tylko jako ikona `Chevron`** (`src/Chevron.jsx`), nigdy znaki ‹ › ▾ ▸ ▴ w tekście (wyglądają różnie na różnych telefonach i tanio). Przy zwijanych sekcjach strzałka obraca się płynnie.
 - **Emoji nie zastępują ikon w interfejsie** (np. aparat to ikona, nie 📷). Emoji są tylko w treści społecznościowej i w świętowaniu.
 - Miniatury ćwiczeń: biały kwadrat `--r-sm`, 32–44 px. Sylwetki i grafiki właściciela nie są zastępowane rysunkami.
 - Zdjęcia użytkowników: przycięte `object-fit: cover`, klik = podgląd na cały ekran.
@@ -396,6 +397,7 @@ Stany: wciśnięty `scale(0.97)`, wyłączony `opacity: 0.45`, fokus obwódka ak
 - Etykiety stanu małe; nazwy najważniejsze.
 - Karty `#1c1c1e`, delikatna poświata akcentu na tle.
 - Błędne działanie (np. „Zakończ trening” bez serii albo bez ćwiczeń): przycisk odbija na boki i pojawia się komunikat; przycisk nie jest wyłączany, żeby było wiadomo, czego brakuje.
+- Przełączniki zakładek (`.tabs`, `.seg`) jak w iOS: wybrana = jaśniejsza neutralna płytka, nie neon. Wybrany chip filtra = stonowany akcent (`--lime-soft`). Małe liczby i procenty zwykłą czcionką (`--body`, 600), wąska czcionka nagłówkowa tylko dla dużych liczb. Jednostka przy dużej liczbie mniejsza i przygaszona, opis („szac. max”) pod liczbą.
 - Akcent tylko dla działań, wybranych elementów i aktywnej zakładki: nagłówki sekcji i liczby w kartach są neutralne (`--text`), znaczek „REKORD” w stonowanym złocie (`--gold`, znaczenie: rekord), paski przewijania ukryte.
 - Poświata tła u góry bardzo delikatna (akcent 4%, szeroka, bez jasnego środka).
 - Animacje tylko tam, gdzie coś się pojawia, zmienia albo udało; żadnych animacji przy samym wczytaniu ekranu, pasków postępu „rosnących” na wejściu ani powtarzanych ozdobników.

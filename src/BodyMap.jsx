@@ -8,6 +8,7 @@ import { OwnWorkoutView } from './workoutActions';
 import Info from './Info';
 import { useI18n, tt, exLabel } from './i18n';
 import ExThumb from './ExThumb.jsx';
+import Chevron from './Chevron';
 
 export const RANGES = [
   [1, '1 mies.'],
@@ -283,7 +284,7 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, reopen = nu
       <div className="modal-body sv-body">
         <div className="sv-head">
           <button className="sv-back" onClick={onClose} aria-label={t('Wstecz')}>
-            ‹
+            <Chevron dir="left" size={22} />
           </button>
           <div className="center-text">
             <b>{t('Wynik siły')}</b>
@@ -391,7 +392,7 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, reopen = nu
                 </div>
               </div>
               {d !== null && d !== 0 && <span className={`mv-badge ${d > 0 ? 'up' : 'down'}`}>{d > 0 ? `+${d}` : d}</span>}
-              <span className="mute">›</span>
+              <Chevron className="mute" />
             </button>
           );
         })}
@@ -476,7 +477,7 @@ function MuscleView({ me, g, workouts, uid, person, bwFn, bwNow, now, then, cut,
       <div className="modal-body sv-body">
         <div className="sv-head">
           <button className="sv-back" onClick={onClose} aria-label={t('Wstecz')}>
-            ‹
+            <Chevron dir="left" size={22} />
           </button>
           <span />
           <span style={{ width: 40 }} />
@@ -554,7 +555,7 @@ function ExRow({ x, g, sex, bwNow, onClick, showGroup = false }) {
       </div>
       <span className="row" style={{ gap: 'var(--sp-3)' }}>
         <Ring score={Math.min(100, Math.floor(x.score))} level={lvl} />
-        <span className="mute">›</span>
+        <Chevron className="mute" />
       </span>
     </button>
   );
@@ -618,7 +619,7 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, back
       <div className="modal-body sv-body">
         <div className="sv-head">
           <button className="sv-back" onClick={onClose} aria-label={t('Wstecz')}>
-            ‹
+            <Chevron dir="left" size={22} />
           </button>
           <b className="center-text" style={{ flex: 1, padding: '0 var(--sp-4)' }}>
             {exLabel(x)}
@@ -677,7 +678,7 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, back
           <button className="card ex-hist" key={s2.id} onClick={() => me && setOpenW(s2.wid)}>
             <span className="row between">
               <b>{s2.name || t('Trening')}</b>
-              <span className="mute">›</span>
+              <Chevron className="mute" />
             </span>
             <div className="mute small">{fmtDateLong(s2.date)}</div>
             {s2.wnote && <p className="wo-desc small" style={{ margin: 'var(--sp-3) 0 0' }}>{s2.wnote}</p>}

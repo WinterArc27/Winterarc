@@ -10,6 +10,7 @@ import { confirmDialog } from '../Confirm';
 import Info from '../Info';
 import Avatar, { squareJpeg } from '../Avatar';
 import { useI18n } from '../i18n';
+import Chevron from '../Chevron';
 
 // pole do wpisania własnego koloru HEX (np. #b6ff2e); zapisuje dopiero poprawny kod
 function HexInput({ value, onChange }) {
@@ -246,7 +247,7 @@ export default function Profile({ me, profile, onSaved }) {
       <form onSubmit={(e) => e.preventDefault()}>
         <div className="section-title">
           <button type="button" className="sec-toggle" onClick={() => setSec(sec === 'Konto' ? '' : 'Konto')} aria-expanded={sec === 'Konto'}>
-            {tr('Konto')} <span>{sec === 'Konto' ? '▾' : '▸'}</span>
+            {tr('Konto')} <Chevron dir={sec === 'Konto' ? 'down' : 'right'} />
           </button>
         </div>
         <div className="card" style={sec === 'Konto' ? undefined : { display: 'none' }}>
@@ -309,7 +310,7 @@ export default function Profile({ me, profile, onSaved }) {
 
         <div className="section-title">
           <button type="button" className="sec-toggle" onClick={() => setSec(sec === 'Trening' ? '' : 'Trening')} aria-expanded={sec === 'Trening'}>
-            {tr('Trening')} <span>{sec === 'Trening' ? '▾' : '▸'}</span>
+            {tr('Trening')} <Chevron dir={sec === 'Trening' ? 'down' : 'right'} />
           </button>
         </div>
         <div className="card" style={sec === 'Trening' ? undefined : { display: 'none' }}>
@@ -444,7 +445,7 @@ export default function Profile({ me, profile, onSaved }) {
           </div>
         ))}
         <button type="button" className="btn small" style={{ marginTop: 'var(--sp-7)' }} onClick={() => setAdv(!adv)} aria-expanded={adv}>
-          {adv ? '▾' : '▸'} {tr('Zaawansowane')}
+          <Chevron dir={adv ? 'down' : 'right'} /> {tr('Zaawansowane')}
         </button>
         {!adv && <span className="mute small" style={{ display: 'block', marginTop: 'var(--sp-2)' }}>{tr('Rodzaj podpowiedzi, zakres powtórzeń, planowany RIR, plateau, cel cardio.')}</span>}
         {adv && (
@@ -471,7 +472,7 @@ export default function Profile({ me, profile, onSaved }) {
 
         <div className="section-title">
           <button type="button" className="sec-toggle" onClick={() => setSec(sec === 'Wygląd' ? '' : 'Wygląd')} aria-expanded={sec === 'Wygląd'}>
-            {tr('Wygląd')} <span>{sec === 'Wygląd' ? '▾' : '▸'}</span>
+            {tr('Wygląd')} <Chevron dir={sec === 'Wygląd' ? 'down' : 'right'} />
           </button>
         </div>
         <div className="card" style={sec === 'Wygląd' ? undefined : { display: 'none' }}>
@@ -586,7 +587,7 @@ export default function Profile({ me, profile, onSaved }) {
                   <Avatar profile={p} size={30} />
                   {p.id === me.id ? tr('{name} (Ty)', { name: p.name }) : p.name}
                 </span>
-                <span className="mute small">{n > 0 ? `🔥 ${n} ${tr('tyg.')} ›` : '›'}</span>
+                <span className="mute small">{n > 0 ? `🔥 ${n} ${tr('tyg.')}` : ''} <Chevron /></span>
               </button>
             );
           })}

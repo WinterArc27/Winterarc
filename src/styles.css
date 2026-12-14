@@ -2517,7 +2517,7 @@ body:has(.modal) .content {
 }
 .prog-main b {
   font-weight: 600;
-  font-size: var(--fs-input);
+  font-size: var(--fs-base);
   line-height: 1.2;
 }
 .prog-side {
@@ -2527,10 +2527,25 @@ body:has(.modal) .content {
   gap: var(--sp-1);
   flex: none;
 }
+.prog-val {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.05;
+}
 .prog-val b {
   font-family: var(--display);
   font-weight: 700;
   font-size: var(--fs-xl);
+  white-space: nowrap;
+}
+.prog-val b small {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--mute);
+}
+.prog-cap {
+  font-size: var(--fs-2xs);
 }
 .prog-spark {
   display: flex;
@@ -4269,3 +4284,25 @@ body {
   display: none;
 }
 :root[data-theme='light'] .badge { color: #7a5c14; }
+
+/* szewron (src/Chevron.jsx): w linii z tekstem, obrót płynny przy zwijaniu sekcji */
+.chev {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--t-base) var(--ease);
+}
+.sv-back .chev,
+.btn .chev {
+  vertical-align: middle;
+}
+.sv-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

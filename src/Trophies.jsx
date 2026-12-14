@@ -7,6 +7,7 @@ import { LEVELS } from './levels';
 import { supabase } from './supabase';
 import { useI18n } from './i18n';
 import { fmt, getLocale } from './lib';
+import Chevron from './Chevron';
 
 const dateText = (ms) => (ms ? new Date(ms).toLocaleDateString(getLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
@@ -111,7 +112,7 @@ function TrophyScreen({ badges, isMe, showcase, setShowcase, onClose }) {
       <div className="modal-body sv-body">
         <div className="sv-head">
           <button className="sv-back" onClick={onClose} aria-label={t('Wstecz')}>
-            ‹
+            <Chevron dir="left" size={22} />
           </button>
           <div className="center-text">
             <b>{t('Trofea')}</b>

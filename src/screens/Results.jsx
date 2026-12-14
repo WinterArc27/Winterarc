@@ -18,6 +18,7 @@ import ExThumb from '../ExThumb.jsx';
 import TrainingSplit from '../TrainingSplit.jsx';
 import Trophies from '../Trophies.jsx';
 import { shakeLast } from '../shake';
+import Chevron from '../Chevron';
 
 export default function Results({ me, onProfileSaved, reopen = null, onReopened }) {
   const { t } = useI18n();
@@ -549,7 +550,8 @@ function ExerciseProgress({ profiles, workouts, uid, me, person, weights, reopen
             </span>
             <span className="prog-side">
               <span className="prog-val">
-                <b>{fmt(x.last, 1)}</b> <span className="mute small">{t('kg szac. max')}</span>
+                <b>{fmt(x.last, 1)}{'\u00A0'}<small>kg</small></b>
+                <span className="mute prog-cap">{t('szac. max')}</span>
               </span>
               <span className="prog-spark">
                 {x.pct === null ? (
@@ -646,7 +648,7 @@ function ExerciseDetail({ name, rowsAll, me, person, weights, onBack }) {
       <div className="row between" style={{ margin: 'var(--sp-7) 0 var(--sp-4)' }}>
         <b style={{ fontSize: 18 }}>{exName(rowsAll.find((r) => r.name === name) || { name })}</b>
         <button className="btn small" onClick={onBack}>
-          {t('‹ Lista')}
+          <Chevron dir="left" /> {t('Lista')}
         </button>
       </div>
 

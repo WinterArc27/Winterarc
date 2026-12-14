@@ -11,6 +11,7 @@ import { confirmDialog } from './Confirm';
 import { useI18n } from './i18n';
 import ExThumb from './ExThumb.jsx';
 import { shakeLast } from './shake';
+import Chevron from './Chevron';
 
 // ---------- reakcje (ogień, mięsień) ----------
 export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
@@ -388,7 +389,7 @@ export function Calendar({ workouts, profiles, me, onlyUser = null, onDay, compa
     <div className={`card cal ${compact ? 'compact' : ''}`}>
       <div className="row between" style={{ marginBottom: 'var(--sp-4)' }}>
         <button className="btn small" onClick={() => setOffset(offset - 1)} aria-label={t('Poprzedni miesiąc')}>
-          ‹
+          <Chevron dir="left" />
         </button>
         <b style={{ textTransform: 'capitalize' }}>
           {month.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })}
@@ -399,7 +400,7 @@ export function Calendar({ workouts, profiles, me, onlyUser = null, onDay, compa
           )}
         </b>
         <button className="btn small" onClick={() => setOffset(offset + 1)} disabled={offset >= 0} aria-label={t('Następny miesiąc')}>
-          ›
+          <Chevron />
         </button>
       </div>
       <div className="cal-grid">
@@ -457,7 +458,13 @@ export function DayList({ day, list, names, me, onOpen, onClose }) {
           <button className="list-item" key={w.id} onClick={() => visible && onOpen(w)} disabled={!visible}>
             <span>{w.user_id === me.id ? t('Ty') : names[w.user_id] || '?'}</span>
             <span className="mute small">
-              {visible ? t('{n} ćw. · {d} min ›', { n: (w.workout_exercises || []).length, d: w.duration_min || '–' }) : t('nieudostępniony')}
+              {visible ? (
+                <>
+                  {t('{n} ćw. · {d} min', { n: (w.workout_exercises || []).length, d: w.duration_min || '–' })} <Chevron />
+                </>
+              ) : (
+                t('nieudostępniony')
+              )}
             </span>
           </button>
         );
@@ -536,7 +543,9 @@ export function PersonView({ userId, workouts, profiles, me, reactions, setReact
               {fmtDateLong(w.started_at)}
               <span className="mute small"> · {t('{n} ćw.', { n: (w.workout_exercises || []).length })}</span>
             </span>
-            <span className="mute small">{fmt(visibleVolume(w, me.id), 0)} kg ›</span>
+            <span className="mute small">
+              {fmt(visibleVolume(w, me.id), 0)}&nbsp;kg <Chevron />
+            </span>
           </button>
         ))}
       </div>
@@ -588,7 +597,7 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
           aria-expanded={!folded}
           aria-label={folded ? t('Rozwiń udostępnianie treningu') : t('Zwiń udostępnianie treningu')}
         >
-          {folded ? '▾' : '▴'}
+          <Chevron dir={folded ? 'down' : 'up'} />
         </button>
       </div>
 

@@ -258,15 +258,31 @@ function StrengthView({ me, workouts, uid, person, bwFn, bwNow, now, reopen = nu
   const allEx = GROUPS.flatMap((g) => Object.values(now[g]?.exs || {}).map((x) => ({ x, g }))).sort((a, b) => b.x.score - a.x.score);
   // Start = pierwszy zarejestrowany wynik każdej partii (stan po dniu, w którym partia dostała pierwszy wynik)
   const start = useMemo(() => {
-    const days = [...new Set(workouts.filter((w) => w.user_id === uid).map((w) => new Date(w.started_at).setHours(24, 0, 0, 0)))].sort((a, b) => a - b);
-    const out = {};
-    for (const d of days) {
-      if (GROUPS.every((g) => out[g])) break;
-      const gl = groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, d);
-      for (const g of GROUPS) if (!out[g] && gl[g]?.best) out[g] = gl[g];
+    const mine = workouts.filter((w) => w.user_id === uid);
+    const dayOf = (w) => new Date(w.started_at).setHours(24, 0, 0, 0);
+    // najpierw tylko dni, w których dana partia pojawiła się pierwszy raz (zwykle kilka obliczeń zamiast jednego na każdy dzień)
+    const firstDay = {};
+    for (const w of mine) {
+      const d = dayOf(w);
+      for (const we of w.workout_exercises || []) {
+        const g = we.exercises?.muscle_group;
+        if (g && (!firstDay[g] || d < firstDay[g])) firstDay[g] = d;
+      }
     }
+    const tryDays = (days, out) => {
+      for (const d of days) {
+        if (GROUPS.every((g) => out[g] || !now[g]?.best)) break;
+        const gl = groupLevels(workouts, uid, bwFn, person?.sex, -Infinity, d);
+        for (const g of GROUPS) if (!out[g] && gl[g]?.best) out[g] = gl[g];
+      }
+    };
+    const out = {};
+    tryDays([...new Set(Object.values(firstDay))].sort((a, b) => a - b), out);
+    // partie bez wyniku w swoim pierwszym dniu (np. seria bez powtórzeń): pozostałe dni po kolei
+    // (tylko partie, które mają wynik dziś; partie bez norm, np. plank, nigdy go nie dostaną)
+    if (GROUPS.some((g) => now[g]?.best && !out[g])) tryDays([...new Set(mine.map(dayOf))].sort((a, b) => a - b), out);
     return out;
-  }, [workouts, uid, bwFn, person?.sex]);
+  }, [workouts, uid, bwFn, person?.sex, now]);
   const lvStart = overallLevel(start);
   // partie, których poziom zmienił się od pierwszego wyniku
   const moved = scored

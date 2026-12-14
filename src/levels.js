@@ -60,8 +60,22 @@ export function groupLevels(workouts, userId, bodyWeight, sex, from = -Infinity,
       }
     }
   }
+  // czasy serii na wolnym ciężarze posortowane: sprawdzenie „czy w ciągu 14 dni była seria na wolnym ciężarze”
+  // wyszukiwaniem binarnym zamiast przeglądania wszystkich serii (to spowalniało ekran „Wynik siły”)
+  for (const g of MUSCLES) freeAt[g].sort((a, b) => a - b);
+  const freeNear = (arr, t) => {
+    let lo = 0;
+    let hi = arr.length;
+    const from = t - TWO_WEEKS;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (arr[mid] <= from) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo < arr.length && arr[lo] < t + TWO_WEEKS;
+  };
   for (const x of sets) {
-    const skipped = x.machine && (freeOnly ? freeAt[x.g].length > 0 : freeAt[x.g].some((tf) => Math.abs(tf - x.t) < TWO_WEEKS));
+    const skipped = x.machine && (freeOnly ? freeAt[x.g].length > 0 : freeNear(freeAt[x.g], x.t));
     const ratio = (x.raw * sexFactor(sex, x.ex?.name, x.g)) / x.bw;
     // ćwiczenia porównujemy wynikiem 0–100 względem ich własnych progów
     const { lvl, next } = levelOf(ratio, x.th);

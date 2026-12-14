@@ -1190,7 +1190,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
               {t('Układ {r}:1: w polu kg wpisujesz ciężar ze stosu, na uchwycie jest idealnie {r} razy mniej.', { r: ratioOf(it) })}
             </p>
           )}
-          <button className="btn small" onClick={() => addSet(i)} style={{ marginTop: 'var(--sp-2)' }}>
+          <button className="add-set" onClick={() => addSet(i)}>
             {t('+ Dodaj serię')}
           </button>
           </>

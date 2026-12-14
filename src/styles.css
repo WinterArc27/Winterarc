@@ -702,8 +702,11 @@ label.field select {
 }
 
 .set-head {
-  margin-bottom: var(--sp-2);
-  font-size: var(--fs-xs);
+  margin-bottom: var(--sp-3);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--mute);
   text-align: center;
 }
@@ -718,7 +721,8 @@ label.field select {
 }
 
 .set-row.done {
-  background: var(--lime-soft);
+  /* zrobiona seria: delikatny odcień akcentu, liczby zostają białe (bez „oliwkowego” tła) */
+  background: color-mix(in srgb, var(--lime) 7%, transparent);
 }
 
 .set-row input {
@@ -732,20 +736,23 @@ label.field select {
 }
 
 .set-row.done input {
-  color: var(--accent-text);
+  color: var(--text);
   border-color: transparent;
   background: transparent;
 }
 
 .setnum {
-  height: 46px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--line);
-  background: transparent;
+  justify-self: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  border: 0;
+  background: var(--fill-3);
   color: var(--mute);
   font-family: var(--body);
-  font-weight: 600;
-  font-size: var(--fs-xl);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .setnum.warm {
@@ -757,8 +764,8 @@ label.field select {
 .check {
   height: 46px;
   border-radius: var(--r-md);
-  border: 1.5px solid var(--line-lime);
-  background: transparent;
+  border: 0;
+  background: var(--fill-3);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -768,12 +775,12 @@ label.field select {
 .check svg {
   width: 24px;
   height: 24px;
-  stroke: var(--lime);
+  stroke: var(--mute);
   fill: none;
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.35;
+  opacity: 0.6;
 }
 
 .check.on {
@@ -791,9 +798,29 @@ label.field select {
   background: none;
   border: 0;
   color: var(--mute);
+  opacity: 0.6;
   font-size: var(--fs-xl);
   padding: 0;
   line-height: 1;
+}
+
+/* „+ Dodaj serię”: cały wiersz, spokojne tło, tekst w kolorze akcentu */
+.add-set {
+  display: block;
+  width: 100%;
+  margin-top: var(--sp-2);
+  padding: var(--sp-5);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+  color: var(--accent-text);
+  font-family: var(--body);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+
+.add-set:active {
+  background: var(--fill-3);
 }
 
 /* pasek przerwy: pojawia się po odhaczeniu serii */
@@ -1267,7 +1294,7 @@ label.field select {
 }
 
 .set-row.done .sel.compact .sel-btn {
-  color: var(--accent-text);
+  color: var(--text);
   border-color: transparent;
   background: transparent;
 }

@@ -136,6 +136,7 @@ Czcionki:
 | `--fs-xl` | 22 | liczby w statystykach |
 | `--fs-2xl` | 24 | nagłówki sekcji |
 | `--fs-3xl` | 30 | nagłówki okien, duże wyniki |
+| `--fs-4xl` … `--fs-8xl` | 34 / 38 / 44 / 52 / 76 | liczby-bohaterowie, nazwa treningu w karcie planu, wyniki na pełnym ekranie |
 
 Większe niż 30 px tylko dla liczb-bohaterów (np. nazwa treningu w karcie planu 38 px, nagłówek ekranu).
 
@@ -159,6 +160,8 @@ Zasady:
 
 **Warstwy:** `--z-nav` 20, `--z-modal` 100, `--z-toast` 200.
 
+**Dodatkowe kolory:** `--warn` / `--warn-soft` / `--warn-line` (ostrzeżenie, np. plateau), `--danger-line` (obwódka przycisku usuwania), `--scrim` (przyciemnienie pod oknem), `--shadow-3` (okna i powiadomienia).
+
 ---
 
 ## 3. UI Guidelines (wygląd)
@@ -179,7 +182,7 @@ Zasady:
 - Akcent tylko dla: głównego przycisku, wybranego elementu, aktywnej zakładki, najważniejszej liczby, linków.
 - Kolory stanu (`--danger`, `--done`, `--gold`) tylko ze znaczeniem, nie do ozdoby.
 - Tekst na kolorowym tle: `--on-accent` na akcencie, biały na ciemnych gradientach planu.
-- Kontrast tekstu co najmniej 4,5:1 (`--mute` na `--card` spełnia; ciemniejszego szarego nie używamy do tekstu).
+- Kontrast tekstu co najmniej 4,5:1 (`--mute` na `--card` spełnia; ciemniejszego szarego nie używamy do tekstu). `--accent-text` liczy `src/theme.js` tak, żeby miał 4,5:1 na karcie przy każdym akcencie (np. ciemny brąz → jasny odcień). Kolory właściciela w napisach (regeneracja) są rozjaśniane tylko w tekście, pasek zostaje w oryginale.
 
 ### 3.4 Krawędzie i wyrównanie
 - **Nic nie wystaje** poza swoje miejsce. Przycisk „+” siedzi w całości w dolnym pasku, wyróżniony kolorem i kształtem.
@@ -375,3 +378,4 @@ Stany: wciśnięty `scale(0.97)`, wyłączony `opacity: 0.45`, fokus obwódka ak
 - Notatki bez przewijania, rosną z tekstem, 14 px.
 - Etykiety stanu małe; nazwy najważniejsze.
 - Karty `#1c1c1e`, delikatna poświata akcentu na tle.
+- Przegląd 14.12.2026: wszystkie odstępy, rozmiary tekstu i zaokrąglenia w CSS i stylach ekranów na tokenach (zostały tylko 1 px, wartości ujemne do wyśrodkowania i wymiary układu > 32 px); małe przyciski mają obszar stuknięcia 44 px; emoji zostały tylko w treści społecznościowej i świętowaniu.

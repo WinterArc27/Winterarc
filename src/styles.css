@@ -495,7 +495,15 @@ input, table, .set-row, .clock, .ex-hist, .rank-row, .lvl-th, .num, .stat, .scor
   background: transparent;
 }
 
+.btn.small::after {
+  /* obszar stuknięcia co najmniej 44 px bez powiększania przycisku */
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+
 .btn.small {
+  position: relative;
   padding: var(--sp-4) var(--sp-6);
   font-size: var(--fs-sm);
   border-radius: var(--r-md);
@@ -1937,7 +1945,7 @@ textarea.note:focus {
 }
 
 .recov-tag.ok {
-  color: #008000;
+  color: color-mix(in srgb, #008000 60%, #fff);
 }
 
 .recov-tag.mid {
@@ -1945,7 +1953,8 @@ textarea.note:focus {
 }
 
 .recov-tag.low {
-  color: #8b0000;
+  /* kolor właściciela rozjaśniony tylko w napisie, żeby był czytelny na ciemnym tle */
+  color: color-mix(in srgb, #8b0000 55%, #fff);
 }
 
 .recov-bar {
@@ -4080,7 +4089,7 @@ body {
 .chip .group-icon { width: 22px; height: 22px; margin-right: var(--sp-3); vertical-align: middle; border-radius: var(--r-sm); }
 
 /* wybór partii: duże kafelki z grafiką */
-.group-tiles { display: flex; gap: var(--sp-5); overflow-x: auto; padding: var(--sp-1) var(--sp-1) var(--sp-5); margin: 0 -2px var(--sp-3); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.group-tiles { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); display: flex; gap: var(--sp-5); overflow-x: auto; padding: var(--sp-1) var(--sp-1) var(--sp-5); margin: 0 -2px var(--sp-3); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .group-tiles::-webkit-scrollbar { display: none; }
 .group-tile { flex: none; position: relative; width: 100px; height: 114px; padding: 0; overflow: hidden; border-radius: var(--r-xl); border: 2px solid transparent; background: var(--card); color: var(--text); cursor: pointer; }
 .group-tile .gt-img { position: absolute; inset: 0 0 auto 0; display: block; }
@@ -4106,7 +4115,7 @@ body {
 .pod-empty { visibility: hidden; }
 
 /* ---------- trofea (odznaki) ---------- */
-.tr-row { display: flex; gap: var(--sp-5); overflow-x: auto; padding: var(--sp-1) 0 var(--sp-4); margin: 0 -16px; padding-left: var(--sp-7); padding-right: var(--sp-7); scrollbar-width: none; }
+.tr-row { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); display: flex; gap: var(--sp-5); overflow-x: auto; padding: var(--sp-1) 0 var(--sp-4); margin: 0 -16px; padding-left: var(--sp-7); padding-right: var(--sp-7); scrollbar-width: none; }
 .tr-row::-webkit-scrollbar { display: none; }
 .tr-item, .tr-tile { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); background: none; border: 0; color: var(--text); padding: var(--sp-2) var(--sp-1); text-align: center; font: inherit; cursor: pointer; }
 .tr-item { flex: none; width: 88px; }
@@ -4230,3 +4239,8 @@ body {
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
+
+/* jasny motyw: napisy stanu regeneracji w ciemniejszych odcieniach (czytelne na białym) */
+:root[data-theme='light'] .recov-tag.ok { color: #006400; }
+:root[data-theme='light'] .recov-tag.mid { color: #7a6a00; }
+:root[data-theme='light'] .recov-tag.low { color: #8b0000; }

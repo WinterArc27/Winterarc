@@ -73,6 +73,8 @@ Czcionki: `--display` (Barlow Condensed) na nagłówki, liczby i wyniki; `--body
 7. **Siatka:** jedna kolumna, maks. 520 px szerokości, margines 16 px. Wiersz listy: miniatura/ikona po lewej, treść, wartość albo strzałka po prawej.
 8. **Jasny motyw:** te same tokeny mają jasne wartości w `:root[data-theme='light']`; nowy element musi działać w obu.
 
+9. **Krawędzie:** element nie może kończyć się „prawie” równo z krawędzią innego (np. góra przycisku „+” i góra paska). Albo wyraźnie wystaje (co najmniej 1/4 wysokości, z obwódką w kolorze tła), albo jest w środku z odstępem `--sp-4` lub więcej. Tekst zawijany obok znacznika zaczyna się pod tekstem, nie pod znacznikiem (`.pr-line`). Zakładki przewijane w bok wygasają przy krawędzi zamiast się urywać.
+
 ## 3. UX Guidelines (wygoda)
 
 1. **Jedna ręka, siłownia:** pola serii i ptaszek co najmniej 44×44 px, ważne przyciski w dolnej połowie ekranu, minimum pisania (podpowiedzi, ptaszek przepisuje wartości).

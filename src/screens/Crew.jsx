@@ -183,10 +183,12 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
             {w.visibility === 'selected' ? ` · ${t('dla wybranych')}` : ''} · <span className="open-hint">{t('szczegóły ›')}</span>
           </div>
           {prs.map((s, i) => (
-            <div key={i} className="small" style={{ marginTop: 6 }}>
+            <div key={i} className="small pr-line">
               <span className="badge">{t('REKORD')}</span>
-              {exName(s)}: {fmt(s.best.w)} kg × {s.best.r}
-              {rpeLabel(s.best.rpe, me.effortMode)}
+              <span>
+                {exName(s)}: {fmt(s.best.w)}&nbsp;kg × {s.best.r}
+                {rpeLabel(s.best.rpe, me.effortMode)}
+              </span>
             </div>
           ))}
         </div>

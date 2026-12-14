@@ -10,7 +10,6 @@ const TIERS = [
 ];
 const LOCKED = { a: '#4a4d52', b: '#33363a', c: '#1f2123', in1: '#2a2c30', in2: '#17181a', ic1: '#6a6e74', ic2: '#51555a' };
 export const TIER_NAMES = TIERS.map((x) => x.name);
-export const TIER_COLORS = TIERS.map((x) => x.b);
 
 const STAR = 'M0.0,-39.0 L3.5,-30.9 L12.4,-30.0 L5.7,-24.1 L7.6,-15.5 L0.0,-20.0 L-7.6,-15.5 L-5.7,-24.1 L-12.4,-30.0 L-3.5,-30.9Z';
 const SH = {

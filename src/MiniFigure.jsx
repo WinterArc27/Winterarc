@@ -15,7 +15,7 @@ export function load(key) {
         i.onerror = rej;
         i.src = src;
       });
-    cache[key] = Promise.all([img(`/body/${key}.webp`), img(`/body/${key}_map.png`)]).then(([b, m]) => {
+    cache[key] = Promise.all([img(`/body/${key}.webp`), img(`/body/${key}_map.webp`)]).then(([b, m]) => {
       const c = document.createElement('canvas');
       c.width = W;
       c.height = H;

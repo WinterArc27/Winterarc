@@ -5,7 +5,7 @@ import { useI18n } from '../i18n';
 import { confirmDialog } from '../Confirm';
 import Exercises from './Exercises';
 import { lastByExercise, recentByExercise, hintOf, hintedSets } from '../prefill';
-import { weekIdxOf, rirVal } from './Workout';
+import { weekIdxOf, rirVal } from '../rir';
 import ExThumb from '../ExThumb.jsx';
 import { shakeLast } from '../shake';
 

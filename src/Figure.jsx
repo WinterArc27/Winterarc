@@ -24,7 +24,7 @@ function loadPair(key) {
         img.onerror = rej;
         img.src = src;
       });
-    cache[key] = Promise.all([load(`/body/hd/${key}.webp`), load(`/body/hd/${key}_map.png`)]).then(([base, map]) => {
+    cache[key] = Promise.all([load(`/body/hd/${key}.webp`), load(`/body/hd/${key}_map.webp`)]).then(([base, map]) => {
       const c = document.createElement('canvas');
       c.width = W;
       c.height = H;

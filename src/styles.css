@@ -127,7 +127,6 @@ body,
   margin: 0;
 }
 
-
 body {
   background: var(--bg);
   color: var(--text);
@@ -202,11 +201,24 @@ button:disabled {
   }
 }
 /* nagłówki i tytuły: wiersze równej długości */
-h1, h2, h3, h4, .section-title, .modal-head, .card-title {
+h1,
+h2,
+h3,
+h4,
+.section-title,
+.modal-head {
   text-wrap: balance;
 }
 /* liczby w tabelach, polach i licznikach: cyfry równej szerokości, kolumny się nie „ruszają” */
-input, table, .set-row, .clock, .ex-hist, .rank-row, .lvl-th, .num, .stat, .score {
+input,
+table,
+.set-row,
+.clock,
+.ex-hist,
+.rank-row,
+.lvl-th,
+.stat,
+.score {
   font-variant-numeric: tabular-nums;
 }
 
@@ -679,7 +691,6 @@ label.field select {
   font-variant-numeric: tabular-nums;
 }
 
-
 .set-row.done input {
   color: var(--accent-text);
   border-color: transparent;
@@ -878,14 +889,6 @@ label.field select {
   display: block;
 }
 
-.bm-info {
-  margin-top: var(--sp-4);
-  padding: var(--sp-5) var(--sp-6);
-  border-radius: var(--r-md);
-  background: var(--fill);
-  border: 1px solid var(--line);
-}
-
 .lvl-tag {
   padding: var(--sp-1) var(--sp-5);
   border-radius: var(--r-pill);
@@ -893,20 +896,6 @@ label.field select {
   font-family: var(--display);
   font-weight: 800;
   font-size: var(--fs-base);
-}
-
-.lvl-bar {
-  height: 6px;
-  margin-top: var(--sp-4);
-  border-radius: var(--r-sm);
-  background: var(--fill-3);
-  overflow: hidden;
-}
-
-.lvl-bar i {
-  display: block;
-  height: 100%;
-  border-radius: var(--r-sm);
 }
 
 .lvl-legend {
@@ -948,13 +937,6 @@ label.field select {
   grid-template-columns: 1fr 1fr;
   gap: var(--sp-3);
   margin-top: var(--sp-3);
-}
-
-.fig-pair .lbl {
-  text-align: center;
-  font-size: var(--fs-sm);
-  color: var(--mute);
-  margin-top: var(--sp-1);
 }
 
 .lvl-name span {
@@ -1004,35 +986,6 @@ label.field select {
   box-shadow: 0 0 0 1px var(--line);
 }
 
-.scale-names {
-  position: relative;
-  height: 30px;
-  margin-top: var(--sp-2);
-  font-size: var(--fs-2xs);
-  line-height: 13px;
-  color: var(--mute);
-  white-space: nowrap;
-}
-
-.scale-names span {
-  position: absolute;
-  top: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-.scale-names span.row2 {
-  top: 15px;
-}
-
-.scale-names i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex: none;
-}
-
 .scale-nums {
   display: flex;
   justify-content: space-between;
@@ -1056,15 +1009,6 @@ label.field select {
 .fig-pair .arrow {
   font-size: var(--fs-2xl);
   color: var(--mute);
-}
-
-.fig-pair .lbl-top {
-  text-align: center;
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: var(--fs-lg);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
 .slider {
@@ -1396,14 +1340,6 @@ select option {
   border-radius: var(--r-md);
 }
 
-.menu .menu-file {
-  display: block;
-  padding: var(--sp-6);
-  border-radius: var(--r-sm);
-  font-size: var(--fs-base);
-  cursor: pointer;
-}
-
 .icon-btn {
   padding: var(--sp-4) var(--sp-5);
   font-size: var(--fs-input);
@@ -1501,10 +1437,6 @@ select option {
 
 .tap {
   cursor: pointer;
-}
-
-.open-hint {
-  color: var(--accent-text);
 }
 
 /* ---------- ćwiczenie w treningu: menu ⋯, notatka, udostępnianie ---------- */
@@ -2205,18 +2137,6 @@ body:has(.modal) .content {
 }
 
 /* ---------- szczegóły zapisanego treningu ---------- */
-.wo-open {
-  all: unset;
-  cursor: pointer;
-  flex: 1;
-  min-width: 0;
-}
-
-.wo-open:focus-visible {
-  outline: 2px solid var(--lime);
-  outline-offset: 4px;
-  border-radius: var(--r-sm);
-}
 
 .wv-title {
   font-family: var(--display);
@@ -3069,7 +2989,6 @@ body:has(.modal) .content {
   border-color: var(--lime);
 }
 
-
 /* mniejszy kalendarz (Wyniki → Progres) */
 .cal.compact .cal-day {
   aspect-ratio: 1 / 0.82;
@@ -3589,25 +3508,6 @@ body:has(.modal) .content {
   font-size: var(--fs-base);
 }
 
-.bm-ex {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-4);
-  padding: var(--sp-4) 0;
-  border-top: 1px solid var(--line);
-  font-size: var(--fs-md);
-}
-.bm-ex-score {
-  flex: none;
-  min-width: 34px;
-  text-align: center;
-  border-radius: var(--r-sm);
-  padding: var(--sp-1) var(--sp-3);
-  font-family: var(--display);
-  font-weight: 700;
-}
-
 /* ---------- pełny ekran „Wynik siły” i ekran partii ---------- */
 .modal.sv {
   background: var(--bg);
@@ -3694,9 +3594,7 @@ body:has(.modal) .content {
   justify-content: center;
   margin-top: var(--sp-7);
 }
-.sv-period {
-  margin-top: var(--sp-7);
-}
+
 .mv-title {
   font-family: var(--display);
   font-size: var(--fs-4xl);
@@ -4196,7 +4094,6 @@ body {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-
 
 /* okienko „Rekord!” w trakcie treningu */
 .pr-toast {

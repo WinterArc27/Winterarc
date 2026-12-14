@@ -1,15 +1,24 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import Onboarding, { onboardKey } from './Onboarding';
 import Auth from './screens/Auth';
 import Home from './screens/Home';
 import { WorkoutActionsContext } from './workoutActions';
-import Workout from './screens/Workout';
-import Exercises from './screens/Exercises';
-import Results from './screens/Results';
-import Crew from './screens/Crew';
-import Profile from './screens/Profile';
-import Summary from './screens/Summary';
+const Workout = lazy(() => import('./screens/Workout'));
+const Exercises = lazy(() => import('./screens/Exercises'));
+const Results = lazy(() => import('./screens/Results'));
+const Crew = lazy(() => import('./screens/Crew'));
+const Profile = lazy(() => import('./screens/Profile'));
+const Summary = lazy(() => import('./screens/Summary'));
+// ekrany poza Startem ładują się osobno (szybszy start); po starcie dociągane w tle, więc zmiana zakładki jest natychmiastowa
+const preload = () => {
+  import('./screens/Workout');
+  import('./screens/Exercises');
+  import('./screens/Results');
+  import('./screens/Crew');
+  import('./screens/Profile');
+  import('./screens/Summary');
+};
 import { applyTheme } from './theme';
 import { ConfirmHost, confirmDialog } from './Confirm';
 import Avatar from './Avatar';
@@ -123,6 +132,13 @@ export default function App() {
   useEffect(() => {
     if (session?.user) loadProfile(session.user.id);
     else setProfile(null);
+  }, [session?.user?.id]);
+
+  // po zalogowaniu, gdy telefon ma chwilę wolnego: dociągnij pozostałe ekrany w tle
+  useEffect(() => {
+    if (!session?.user) return;
+    const id = setTimeout(preload, 1500);
+    return () => clearTimeout(id);
   }, [session?.user?.id]);
 
   // motyw i kolor akcentu z profilu
@@ -241,6 +257,7 @@ export default function App() {
       <WorkoutActionsContext.Provider value={{ onRepeat: (items, name, planId) => startWorkout(items, name, planId), onEdit: editWorkout }}>
       {/* key = zakładka: przy zmianie zakładki lista zaczyna od góry i delikatnie się pojawia */}
       <main className="content tab-in" key={tab}>
+        <Suspense fallback={<p className="mute">…</p>}>
         {tab === 'start' && (
           <Home
             me={me}
@@ -300,6 +317,7 @@ export default function App() {
         {tab === 'cwiczenia' && <Exercises me={me} />}
         {tab === 'ekipa' && <Crew me={me} />}
         {tab === 'profil' && <Profile me={me} profile={profile} onSaved={() => loadProfile(me.id)} />}
+        </Suspense>
       </main>
       </WorkoutActionsContext.Provider>
 

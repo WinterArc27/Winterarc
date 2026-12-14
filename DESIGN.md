@@ -396,6 +396,7 @@ Stany: wciśnięty `scale(0.97)`, wyłączony `opacity: 0.45`, fokus obwódka ak
 - Etykiety stanu małe; nazwy najważniejsze.
 - Karty `#1c1c1e`, delikatna poświata akcentu na tle.
 - Błędne działanie (np. „Zakończ trening” bez serii albo bez ćwiczeń): przycisk odbija na boki i pojawia się komunikat; przycisk nie jest wyłączany, żeby było wiadomo, czego brakuje.
+- Poświata trenowanych partii (mała sylwetka w kartach treningów, kafelki partii, sylwetka w szczegółach treningu) i poświata przycisku „+” o połowę słabsze niż pierwotnie: akcent ma podkreślać, nie świecić.
 - Odbicie przy błędzie wszędzie, gdzie można coś zrobić źle: zakończenie treningu, zapis edycji, data z przyszłości, waga (pusta albo spoza 20–400 kg), logowanie i rejestracja, nowe ćwiczenie bez nazwy, pusty komentarz, start treningu z planu bez ćwiczeń, superseria z mniej niż 2 ćwiczeniami, błędy zapisu.
 - Odbicie przy błędzie delikatne (maks. 5 px). Wiersz z etykietą stanu i paskiem pod spodem: odstęp `--sp-3` nad paskiem, `--sp-7` między wierszami (regeneracja).
 - Ruch według części 2.5: zmiana zakładki z delikatnym pojawieniem, ptaszek serii rysuje się kreską z wibracją, puls końca przerwy tylko 3 razy.

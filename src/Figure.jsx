@@ -45,7 +45,7 @@ const hex = (h) => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 
-export default function Figure({ level = 1, side = 'front', sex, levels, onPick, picked, className = '' }) {
+export default function Figure({ level = 1, side = 'front', sex, levels, onPick, picked, className = '', glow: glowK = 1 }) {
   const ref = useRef(null);
   const data = useRef(null);
   // kobiety: osobny zestaw obrazków (wfront/wback)
@@ -124,9 +124,9 @@ export default function Figure({ level = 1, side = 'front', sex, levels, onPick,
         const x = p % W;
         const y = (p / W) | 0;
         const q = (((y >> 2) * SW) + (x >> 2)) * 3;
-        const gr = gl[q] * 0.55;
-        const gg = gl[q + 1] * 0.55;
-        const gb = gl[q + 2] * 0.55;
+        const gr = gl[q] * 0.55 * glowK;
+        const gg = gl[q + 1] * 0.55 * glowK;
+        const gb = gl[q + 2] * 0.55 * glowK;
         const a = o[i + 3] / 255;
         if (a < 1) {
           // tło (przezroczyste): sama poświata, z przezroczystością zależną od jej siły

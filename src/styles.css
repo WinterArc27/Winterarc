@@ -390,7 +390,8 @@ input, table, .set-row, .clock, .ex-hist, .rank-row, .lvl-th, .num, .stat, .scor
   padding: 0;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 14px var(--accent-glow);
+  /* poświata o połowę słabsza */
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--lime) 15%, transparent);
   transition: transform var(--t-fast) var(--ease);
 }
 

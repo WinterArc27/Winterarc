@@ -185,10 +185,10 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
               <>
                 <div className="fig-pair">
                   <div>
-                    <Figure sex={data.profile.sex} level={Math.max(0, view.overall)} side="front" levels={view.levels} />
+                    <Figure sex={data.profile.sex} level={Math.max(0, view.overall)} side="front" levels={view.levels} glow={0.5} />
                   </div>
                   <div>
-                    <Figure sex={data.profile.sex} level={Math.max(0, view.overall)} side="back" levels={view.levels} />
+                    <Figure sex={data.profile.sex} level={Math.max(0, view.overall)} side="back" levels={view.levels} glow={0.5} />
                   </div>
                 </div>
                 <div className="wv-groups">

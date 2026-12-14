@@ -75,9 +75,9 @@ export default function Exercises({ me, pick = false, onPick }) {
         ))}
       </div>
 
-      <input placeholder={t('Szukaj ćwiczenia…')} value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 10 }} />
+      <input placeholder={t('Szukaj ćwiczenia…')} value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 'var(--sp-5)' }} />
 
-      <div style={{ marginBottom: 12 }}>
+      <div style={{ marginBottom: 'var(--sp-6)' }}>
         <Select
           value={equip}
           onChange={setEquip}

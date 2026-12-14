@@ -89,7 +89,7 @@ export default function Lightbox({ src, round = false, onClose, caption, onDelet
       {!round && (caption || onDelete || canDownload) && (
         <div className="lb-bar">
           {caption && <span className="lb-cap">{caption}</span>}
-          <div className="row" style={{ gap: 8, justifyContent: 'center' }}>
+          <div className="row" style={{ gap: 'var(--sp-4)', justifyContent: 'center' }}>
             {canDownload && (
               <button className="btn small" onClick={download}>
                 {t('Pobierz')}

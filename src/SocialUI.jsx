@@ -59,7 +59,7 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
       {who && createPortal(
         <div className="modal react-sheet" role="dialog" aria-modal="true" onClick={() => setWho(null)}>
           <div className="react-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="row between" style={{ marginBottom: 8 }}>
+            <div className="row between" style={{ marginBottom: 'var(--sp-4)' }}>
               <b>{t('Reakcje')}</b>
               <button className="btn small" onClick={() => setWho(null)}>
                 {t('Zamknij')}
@@ -378,7 +378,7 @@ export function Calendar({ workouts, profiles, me, onlyUser = null, onDay, compa
 
   return (
     <div className={`card cal ${compact ? 'compact' : ''}`}>
-      <div className="row between" style={{ marginBottom: 8 }}>
+      <div className="row between" style={{ marginBottom: 'var(--sp-4)' }}>
         <button className="btn small" onClick={() => setOffset(offset - 1)} aria-label={t('Poprzedni miesiąc')}>
           ‹
         </button>
@@ -627,7 +627,7 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
         </div>
       )}
       {!folded && on && (
-        <div style={{ marginTop: 10 }}>
+        <div style={{ marginTop: 'var(--sp-5)' }}>
           <div className="tabs">
             <button className={`chip ${visibility === 'crew' ? 'on' : ''}`} onClick={() => set({ visibility: 'crew' })}>
               {t('Cała ekipa')}
@@ -639,7 +639,7 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
           {visibility === 'selected' && (
             <>
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Szukaj osoby…')} aria-label={t('Szukaj osoby')} />
-              <div style={{ marginTop: 8 }}>
+              <div style={{ marginTop: 'var(--sp-4)' }}>
                 {others.length === 0 && <p className="mute small">{t('Nikogo jeszcze nie ma w ekipie.')}</p>}
                 {others.length > 0 && found.length === 0 && <p className="mute small">{t('Nikogo takiego nie ma.')}</p>}
                 {found.map((p) => (
@@ -654,7 +654,7 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
         </div>
       )}
       {!folded && !on && (
-        <p className="mute small" style={{ margin: '6px 0 0' }}>
+        <p className="mute small" style={{ margin: 'var(--sp-3) 0 0' }}>
           {t('Pojedyncze ćwiczenie udostępnisz przez menu ⋯ przy ćwiczeniu. Rankingi i kalendarz liczą wszystkie treningi, także nieudostępnione.')}
         </p>
       )}

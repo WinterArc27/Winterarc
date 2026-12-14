@@ -90,7 +90,7 @@ export default function ProgressPhotos({ me, person, workouts, weights, refresh 
         <p className="mute small" style={{ marginTop: 0 }}>{t('Widoczne tylko dla ciebie. Zdjęcie dodasz aparatem w notatce z dnia.')}</p>
         {err && <p className="err">{err}</p>}
         {oldest && (
-          <button className="btn small" style={{ marginTop: 10 }} onClick={() => setCmp(!cmp)}>
+          <button className="btn small" style={{ marginTop: 'var(--sp-5)' }} onClick={() => setCmp(!cmp)}>
             {cmp ? t('Ukryj porównanie') : t('Porównaj pierwsze z ostatnim')}
           </button>
         )}

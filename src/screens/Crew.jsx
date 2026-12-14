@@ -156,7 +156,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
       return (
         <div className={`card ${w.user_id === me.id ? 'hot' : ''}`} key={w.id}>
           {head}
-          <div className="mute small" style={{ marginTop: 2 }}>
+          <div className="mute small" style={{ marginTop: 'var(--sp-1)' }}>
             {vis.length === 1 ? t('udostępnione ćwiczenie') : t('udostępnione ćwiczenia ({n})', { n: vis.length })}
           </div>
           {vis.map((we) => {
@@ -188,7 +188,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
               {w.note && <div className="feed-note">{w.note}</div>}
             </div>
           )}
-          <div className="mute small" style={{ margin: '4px 0' }}>
+          <div className="mute small" style={{ margin: 'var(--sp-2) 0' }}>
             {groupsDone.join(' · ')}
           </div>
           <div className="mute small">
@@ -248,7 +248,7 @@ function Week({ data, me, onPerson }) {
 
   return (
     <>
-      <div className="row between" style={{ marginBottom: 6 }}>
+      <div className="row between" style={{ marginBottom: 'var(--sp-3)' }}>
         <button className="btn small" onClick={() => setBack(back + 1)} aria-label={t('Poprzedni tydzień')}>
           ‹
         </button>
@@ -357,7 +357,7 @@ function Versus({ data, me }) {
                   <b>{label}</b>
                   <span className="stat small-stat">{fmt(best(u), 1)}</span>
                 </div>
-                <div className="mute small" style={{ marginBottom: 4 }}>
+                <div className="mute small" style={{ marginBottom: 'var(--sp-2)' }}>
                   {t('najlepszy wynik, kg')}
                   {mixed && ` · ${t('{n} pkt z wyrównaniem płci', { n: fmt(fair(u, u === me.id ? meP : other), 1) })}`}
                 </div>
@@ -396,7 +396,7 @@ function Challenge({ data, me, onPerson }) {
             : ch.start.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })}
         </div>
         <h3>{t(ch.title)}</h3>
-        <div className="mute small" style={{ marginTop: 4 }}>
+        <div className="mute small" style={{ marginTop: 'var(--sp-2)' }}>
           {daysLeft <= 1 ? t('Ostatni dzień') : t('Zostało {n} dni (z dzisiejszym)', { n: daysLeft })} · {t('serie rozgrzewkowe się nie liczą')}
         </div>
       </div>

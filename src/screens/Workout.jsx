@@ -809,7 +809,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       {setsMode && !tipSeen && items.some((it) => it.lastSets?.length) && (
         <div className="card first-tip">
           <b>{t('Jak działa podpowiedź')}</b>
-          <p className="small" style={{ margin: '6px 0 10px' }}>
+          <p className="small" style={{ margin: 'var(--sp-3) 0 var(--sp-5)' }}>
             {t('Szare liczby w polach to cel na dziś: ostatnio +1 powtórzenie, najsilniejsza seria na górze. Dodatkowa seria bierze cel z niedawnego treningu, w którym serii było więcej, a jak takiego nie ma, tyle co ostatnio najsłabsza. Ptaszek przepisuje cel do serii, wpisanie liczby go zastępuje. Zegar przy ćwiczeniu pokazuje wartości z poprzedniego treningu.')}
           </p>
           <button
@@ -1188,11 +1188,11 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           </>
           )}
           {ratioOf(it) > 1 && (
-            <p className="mute small" style={{ margin: '6px 0 0' }}>
+            <p className="mute small" style={{ margin: 'var(--sp-3) 0 0' }}>
               {t('Układ {r}:1: w polu kg wpisujesz ciężar ze stosu, na uchwycie jest idealnie {r} razy mniej.', { r: ratioOf(it) })}
             </p>
           )}
-          <button className="btn small" onClick={() => addSet(i)} style={{ marginTop: 4 }}>
+          <button className="btn small" onClick={() => addSet(i)} style={{ marginTop: 'var(--sp-2)' }}>
             {t('+ Dodaj serię')}
           </button>
           </>
@@ -1200,11 +1200,11 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         </div>
       ))}
 
-      <button className="btn block" onClick={() => setPicking(true)} style={{ marginBottom: 10 }}>
+      <button className="btn block" onClick={() => setPicking(true)} style={{ marginBottom: 'var(--sp-5)' }}>
         {t('+ Dodaj ćwiczenie')}
       </button>
       {items.filter((x) => x.group == null).length > 1 && (
-        <button className="btn block" onClick={() => setPickSuper([])} style={{ marginBottom: 10 }}>
+        <button className="btn block" onClick={() => setPickSuper([])} style={{ marginBottom: 'var(--sp-5)' }}>
           {t('Połącz w superserię')}
         </button>
       )}
@@ -1226,7 +1226,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       <button className="btn primary block" onClick={finish} disabled={saving || items.length === 0}>
         {saving ? t('Zapisuję…') : editing ? t('Zapisz zmiany') : t('Zakończ trening')}
       </button>
-      <button className="btn danger block" onClick={cancel} style={{ marginTop: 8 }}>
+      <button className="btn danger block" onClick={cancel} style={{ marginTop: 'var(--sp-4)' }}>
         {editing ? t('Anuluj edycję') : t('Porzuć trening')}
       </button>
 
@@ -1264,13 +1264,13 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         return (
           <div className="dialog-back" onClick={() => setPulleyFor(null)}>
             <div className="dialog pulley-box" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Układ bloczków')}>
-              <div className="row between" style={{ marginBottom: 10 }}>
+              <div className="row between" style={{ marginBottom: 'var(--sp-5)' }}>
                 <b>{t('Układ bloczków')}</b>
                 <button className="btn small" onClick={() => setPulleyFor(null)}>
                   {t('Gotowe')}
                 </button>
               </div>
-              <div className="chips" style={{ margin: '0 0 10px' }}>
+              <div className="chips" style={{ margin: '0 0 var(--sp-5)' }}>
                 {RATIOS.map((n) => (
                   <button key={n} className={`chip ${ratioOf(it) === n ? 'on' : ''}`} onClick={() => setItem(pulleyFor, { ratio: n })}>
                     {n}:1
@@ -1288,13 +1288,13 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       {pickSuper !== null && createPortal(
         <div className="sheet-back" onClick={() => setPickSuper(null)}>
           <div className="sheet sheet-col" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Superseria')}>
-            <div className="row between" style={{ marginBottom: 6 }}>
+            <div className="row between" style={{ marginBottom: 'var(--sp-3)' }}>
               <h3 style={{ margin: 0 }}>{t('Superseria')}</h3>
               <button className="btn small" onClick={() => setPickSuper(null)}>
                 {t('Anuluj')}
               </button>
             </div>
-            <p className="mute small" style={{ margin: '0 0 10px' }}>
+            <p className="mute small" style={{ margin: '0 0 var(--sp-5)' }}>
               {t('Wybierz co najmniej dwa ćwiczenia w kolejności, w jakiej je wykonujesz. Kolejność możesz potem zmienić w menu ⋯.')}
             </p>
             <div className="sheet-list">
@@ -1312,7 +1312,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
               )
             )}
             </div>
-            <button className="btn primary block" style={{ marginTop: 10, flex: 'none' }} disabled={pickSuper.length < 2} onClick={() => makeSuperset(pickSuper)}>
+            <button className="btn primary block" style={{ marginTop: 'var(--sp-5)', flex: 'none' }} disabled={pickSuper.length < 2} onClick={() => makeSuperset(pickSuper)}>
               {t('Gotowe')}
             </button>
           </div>

@@ -122,7 +122,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
 
   return (
     <>
-      <button className="btn small" onClick={onBack} style={{ marginBottom: 12 }}>
+      <button className="btn small" onClick={onBack} style={{ marginBottom: 'var(--sp-6)' }}>
         {t('‹ Wróć')}
       </button>
       {err && <p className="err">{err}</p>}

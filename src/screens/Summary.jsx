@@ -126,7 +126,7 @@ export default function Summary({ me, workoutId, onClose }) {
   return (
     <>
       <div className="card hot center-text">
-        <div className="lvl-name" style={{ color: 'var(--accent-text)', margin: '4px 0' }}>
+        <div className="lvl-name" style={{ color: 'var(--accent-text)', margin: 'var(--sp-2) 0' }}>
           {t('Trening zakończony')}
         </div>
         {view.w.name && <div className="wo-title">{view.w.name}</div>}
@@ -164,7 +164,7 @@ export default function Summary({ me, workoutId, onClose }) {
 
       {view.newB.length > 0 && (
         <div className="card center-text">
-          <div className="lvl-name" style={{ color: 'var(--accent-text)', margin: '2px 0 6px' }}>
+          <div className="lvl-name" style={{ color: 'var(--accent-text)', margin: 'var(--sp-1) 0 var(--sp-3)' }}>
             {view.newB.length === 1 ? t('Nowe trofeum!') : t('Nowe trofea!')}
           </div>
           <div className="tr-showcase" style={{ flexWrap: 'wrap' }}>
@@ -180,7 +180,7 @@ export default function Summary({ me, workoutId, onClose }) {
       )}
 
       <div className="section-title">{t('Wynik')}</div>
-      <Info short={t('Zmiana wyniku 0–100 w każdym ćwiczeniu')} style={{ marginBottom: 10 }}>
+      <Info short={t('Zmiana wyniku 0–100 w każdym ćwiczeniu')} style={{ marginBottom: 'var(--sp-5)' }}>
         {t('Duża liczba pokazuje, o ile zmienił się wynik 0–100 tego ćwiczenia względem najlepszego z poprzedniego tygodnia (albo ostatniego razu). Mała liczba to dzisiejszy wynik. Wynik 0–100 to siła względem masy ciała: 50 = średniozaawansowany, 70 = zaawansowany, 90 = pro. Zielony kafelek oznacza progres, czerwony regres.')}
       </Info>
       {view.rows.map((r) =>
@@ -229,7 +229,7 @@ export default function Summary({ me, workoutId, onClose }) {
         )
       )}
 
-      <button className="btn primary block" onClick={onClose} style={{ marginTop: 10 }}>
+      <button className="btn primary block" onClick={onClose} style={{ marginTop: 'var(--sp-5)' }}>
         {t('Gotowe')}
       </button>
     </>

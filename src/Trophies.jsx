@@ -61,7 +61,7 @@ function Detail({ b, isMe, showcased, onToggle, canAdd, onClose }) {
       <div className="dialog tr-detail" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t(b.name)}>
         <div className="center-text">
           <Medal shape={b.shape} icon={b.icon} tier={Math.max(0, b.got - 1)} locked={!b.got} size={120} />
-          <h3 style={{ margin: '4px 0 2px' }}>{t(b.name)}</h3>
+          <h3 style={{ margin: 'var(--sp-2) 0 var(--sp-1)' }}>{t(b.name)}</h3>
           <div className="mute small">{t(b.cat)}</div>
         </div>
         <div className="tr-levels">
@@ -79,7 +79,7 @@ function Detail({ b, isMe, showcased, onToggle, canAdd, onClose }) {
             );
           })}
         </div>
-        <div className="row" style={{ gap: 8, marginTop: 12 }}>
+        <div className="row" style={{ gap: 'var(--sp-4)', marginTop: 'var(--sp-6)' }}>
           {isMe && b.got > 0 && (
             <button className="btn small" disabled={!showcased && !canAdd} onClick={onToggle}>
               {showcased ? t('Zdejmij z wystawy') : canAdd ? t('Dodaj na wystawę') : t('Wystawa pełna (3)')}
@@ -119,7 +119,7 @@ function TrophyScreen({ badges, isMe, showcase, setShowcase, onClose }) {
           </div>
           <span style={{ width: 40 }} />
         </div>
-        {isMe && <p className="mute small center-text" style={{ margin: '0 0 8px' }}>{t('Dotknij odznaki, aby zobaczyć szczegóły albo dodać ją na wystawę (do 3, widoczne w Twoim profilu w Ekipie).')}</p>}
+        {isMe && <p className="mute small center-text" style={{ margin: '0 0 var(--sp-4)' }}>{t('Dotknij odznaki, aby zobaczyć szczegóły albo dodać ją na wystawę (do 3, widoczne w Twoim profilu w Ekipie).')}</p>}
         {BADGE_CATS.map((c) => (
           <div key={c}>
             <div className="section-title">{t(c)}</div>
@@ -193,7 +193,7 @@ export default function Trophies({ workouts, profiles, uid, me, person }) {
       {showcase.length > 0 && <Showcase items={showcase} size={52} />}
       {closest.length > 0 && (
         <>
-          <div className="mute small" style={{ margin: '2px 0 6px' }}>{t('Najbliżej zdobycia')}</div>
+          <div className="mute small" style={{ margin: 'var(--sp-1) 0 var(--sp-3)' }}>{t('Najbliżej zdobycia')}</div>
           <div className="tr-row">
             {closest.map((b) => (
               <button key={b.id} type="button" className="tr-item" onClick={() => setAll(true)}>
@@ -210,7 +210,7 @@ export default function Trophies({ workouts, profiles, uid, me, person }) {
       )}
       {recent.length > 0 && (
         <>
-          <div className="mute small" style={{ margin: '10px 0 6px' }}>{t('Ostatnio zdobyte')}</div>
+          <div className="mute small" style={{ margin: 'var(--sp-5) 0 var(--sp-3)' }}>{t('Ostatnio zdobyte')}</div>
           <div className="tr-row">
             {recent.map((b) => (
               <button key={b.id} type="button" className="tr-item" onClick={() => setAll(true)}>

@@ -4474,21 +4474,6 @@ body {
   margin-bottom: 0;
 }
 
-/* nagłówki zwijanych sekcji ustawień: mały szary podpis wersalikami nad grupą (iOS) */
-.section-title:has(> .sec-toggle) {
-  margin: var(--sp-9) 0 var(--sp-3);
-  padding: 0 var(--sp-2);
-  font-family: var(--body);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
-.section-title:has(> .sec-toggle) .sec-toggle {
-  min-height: 32px;
-}
-
 /* lekkie wciśnięcie każdego klikalnego kafelka (karta, wiersz listy, kafelek partii) */
 button.card,
 .pick-row,
@@ -4605,4 +4590,8 @@ button.card:active,
 .crop-zoom input {
   flex: 1;
   accent-color: var(--lime);
+}
+/* liczba i jednostka zawsze w jednej linii */
+:has(> .unit) {
+  white-space: nowrap;
 }

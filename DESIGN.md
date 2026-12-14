@@ -412,7 +412,7 @@ Stany: wciśnięty `scale(0.97)`, wyłączony `opacity: 0.45`, fokus obwódka ak
   1. Nagłówek i pasek dolny rozmyte (`blur(20px) saturate(180%)`), lista przewija się pod nimi; nagłówek dostaje tło i linię dopiero po przewinięciu (`.header.scrolled`). Wysokości `--hdr-h` / `--nav-h` mierzy `App.jsx`. Elementy przyklejone do dołu listy liczą `--nav-h`.
   2. Jednostka przy liczbie przez `<U>` (`src/Num.jsx`): mniejsza, zwykła czcionka, szara.
   3. Ładowanie = `<Skeleton>` (szare zarysy kart), nie „Ładuję…”.
-  4. Grupowane listy: kolejne `.list-item` / `.pick-row` łączą się w jeden blok z cienkimi liniami; ustawienia w `.card.grouped` z liniami między polami; nagłówki zwijanych sekcji jako mały szary podpis wersalikami.
+  4. Grupowane listy: kolejne `.list-item` / `.pick-row` łączą się w jeden blok z cienkimi liniami; ustawienia w `.card.grouped` z liniami między polami. Nagłówki zwijanych sekcji Profilu zostają duże (mały podpis wyglądał tam pusto).
   5. `<CountUp>` tylko dla wyniku 0–100 i statystyk w podsumowaniu treningu (0,5 s, wyłączone przy „ogranicz ruch”).
   6. Każdy klikalny kafelek lekko się wciska (`scale(0.98)`).
   7. Pusty stan = `<Empty icon text>`: ikona w kółku + jedno zdanie (+ przycisk).

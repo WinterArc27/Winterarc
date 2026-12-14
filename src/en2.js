@@ -554,4 +554,5 @@ export const EN2 = {
   "Zostało dni: {n}": "Days left: {n}",
   "{n} treningi w pierwszym tygodniu": "{n} workouts in your first week",
   "Nowy w ekipie 👋": "New to the crew 👋",
+  'Dodaj przynajmniej jedno ćwiczenie.': 'Add at least one exercise.',
 };

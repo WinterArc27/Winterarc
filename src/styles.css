@@ -4292,3 +4292,15 @@ body {
 :root[data-theme='light'] .recov-tag.ok { color: #006400; }
 :root[data-theme='light'] .recov-tag.mid { color: #7a6a00; }
 :root[data-theme='light'] .recov-tag.low { color: #8b0000; }
+
+/* błędne działanie: lekkie odbicie na boki (ok. 400 ms, malejące) */
+.shake {
+  animation: shake 0.4s var(--ease);
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}

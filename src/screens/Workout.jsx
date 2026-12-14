@@ -12,6 +12,7 @@ import { hintOf } from '../prefill';
 import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight, defaultRatio, e1rm, effKg } from '../lib';
 import { useI18n, exLabel } from '../i18n';
 import ExThumb from '../ExThumb.jsx';
+import { shake } from '../shake';
 import { autoGrow } from '../autoGrow';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -221,6 +222,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [rest, setRest] = useState(null); // { end, len }
   // rekord w trakcie treningu: najlepszy szac. max z wcześniejszych treningów (ćwiczenie → kg) i okienko „Rekord!”
   const bestRef = useRef({});
+  const finishRef = useRef(null);
   const [pr, setPr] = useState(null); // { name, kg }
   useEffect(() => {
     if (!pr) return undefined;
@@ -627,11 +629,17 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   };
 
   async function finish() {
+    if (!items.length) {
+      setErr(t('Dodaj przynajmniej jedno ćwiczenie.'));
+      shake(finishRef.current);
+      return;
+    }
     const valid = items
       .map((it) => ({ ...it, sets: it.sets.filter((s) => filledSet(it, s)) }))
       .filter((it) => it.sets.length > 0);
     if (!valid.length) {
       setErr(t('Wpisz przynajmniej jedną serię z powtórzeniami.'));
+      shake(finishRef.current);
       return;
     }
 
@@ -646,6 +654,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
 
     if (share.on && share.visibility === 'selected' && share.users.length === 0) {
       setErr(t('Wybierz przynajmniej jedną osobę albo udostępnij całej ekipie.'));
+      shake(finishRef.current);
       return;
     }
     setErr('');
@@ -1225,7 +1234,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
 
       {err && <p className="err">{err}</p>}
 
-      <button className="btn primary block" onClick={finish} disabled={saving || items.length === 0}>
+      <button ref={finishRef} className="btn primary block" onClick={finish} disabled={saving}>
         {saving ? t('Zapisuję…') : editing ? t('Zapisz zmiany') : t('Zakończ trening')}
       </button>
       <button className="btn danger block" onClick={cancel} style={{ marginTop: 'var(--sp-4)' }}>

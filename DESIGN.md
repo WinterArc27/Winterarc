@@ -169,7 +169,7 @@ Nic ponad 500 ms (poza świętowaniem i odliczaniem przerwy). Wyjście szybsze n
 8. **`prefers-reduced-motion`** wyłącza wszystko globalnie.
 9. **Wibracja** (`navigator.vibrate`): krótka (10 ms) przy odhaczeniu serii, dłuższa przy rekordzie; tam, gdzie telefon nie obsługuje, po prostu jej nie ma.
 
-Gotowe animacje: `pop` (ptaszek, znacznik), `draw` (kreska ptaszka), `rise` (okno, pasek przerwy, menu), `fade` (tło okna), `tab-in` (zmiana zakładki), `glow` (koniec przerwy), `pr-in`/`pr-pop` (rekord).
+Gotowe animacje: `shake` (błędne działanie, zawsze z komunikatem), `pop` (ptaszek, znacznik), `draw` (kreska ptaszka), `rise` (okno, pasek przerwy, menu), `fade` (tło okna), `tab-in` (zmiana zakładki), `glow` (koniec przerwy), `pr-in`/`pr-pop` (rekord).
 
 **Cienie:**
 - `--shadow-1` i `--shadow-2`.
@@ -235,7 +235,7 @@ Gotowe animacje: `pop` (ptaszek, znacznik), `draw` (kreska ptaszka), `rise` (okn
 | Fokus (klawiatura) | `outline: 2px solid var(--lime)`, `outline-offset: 2px` |
 | Ładowanie | przygaszony tekst albo „…” w przycisku; nie pusty ekran |
 | Pusty | jedno zdanie `--mute` + działanie, jeśli jest |
-| Błąd | tekst `--danger` (`.err`) pod elementem, co zrobić |
+| Błąd | tekst `--danger` (`.err`) pod elementem, co zrobić; przycisk, którego działanie się nie udało, lekko odbija na boki (`shake()` z `src/shake.js`, 400 ms) + wibracja |
 | Sukces | krótkie powiadomienie (`.pr-toast`) albo zmiana koloru na `--done` |
 
 Etykieta stanu jest mniejsza niż to, czego dotyczy (np. „Regeneruje” to mała pigułka, nazwa partii zostaje najważniejsza).
@@ -395,5 +395,6 @@ Stany: wciśnięty `scale(0.97)`, wyłączony `opacity: 0.45`, fokus obwódka ak
 - Notatki bez przewijania, rosną z tekstem, 14 px.
 - Etykiety stanu małe; nazwy najważniejsze.
 - Karty `#1c1c1e`, delikatna poświata akcentu na tle.
+- Błędne działanie (np. „Zakończ trening” bez serii albo bez ćwiczeń): przycisk odbija na boki i pojawia się komunikat; przycisk nie jest wyłączany, żeby było wiadomo, czego brakuje.
 - Ruch według części 2.5: zmiana zakładki z delikatnym pojawieniem, ptaszek serii rysuje się kreską z wibracją, puls końca przerwy tylko 3 razy.
 - Przegląd 14.12.2026: wszystkie odstępy, rozmiary tekstu i zaokrąglenia w CSS i stylach ekranów na tokenach (zostały tylko 1 px, wartości ujemne do wyśrodkowania i wymiary układu > 32 px); małe przyciski mają obszar stuknięcia 44 px; emoji zostały tylko w treści społecznościowej i świętowaniu.

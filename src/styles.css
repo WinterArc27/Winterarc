@@ -655,7 +655,7 @@ label.field select {
   font-size: var(--fs-5xl);
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: var(--accent-text);
+  color: var(--text);
 }
 
 .ex-head {

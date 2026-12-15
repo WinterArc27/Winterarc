@@ -596,10 +596,9 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
   const { on, visibility, users } = value;
   // kilka ekip: wybór, którym udostępnić (każda może mieć własny opis); osoby do wyboru tylko z tych ekip
   const picked = crews.length > 1 ? (value.crews || []).filter((id) => crews.some((c) => c.id === id)) : crews.map((c) => c.id);
-  const inPicked = new Set(crews.filter((c) => picked.includes(c.id)).flatMap((c) => c.members));
-  const others = profiles.filter((p) => p.id !== me.id && (crews.length === 0 || inPicked.has(p.id)));
+  // „Wybrane osoby”: ludzie ze wszystkich moich ekip
+  const others = profiles.filter((p) => p.id !== me.id && (crews.length === 0 || crews.some((c) => c.members.includes(p.id))));
   const toggleCrew = (id) => onChange({ ...value, crews: picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id] });
-  const multi = picked.length > 1;
   const set = (patch) => onChange({ ...value, ...patch });
   const toggleUser = (id) => set({ users: users.includes(id) ? users.filter((u) => u !== id) : [...users, id] });
   const found = others.filter((p) => (p.name || '').toLowerCase().includes(q.trim().toLowerCase()));
@@ -625,39 +624,9 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
         </button>
       </div>
 
-      {!folded && on && crews.length > 1 && (
-        <div className="tabs scroll crew-switch" style={{ marginTop: 'var(--sp-4)' }} aria-label={t('Którym ekipom')}>
-          {crews.map((c) => (
-            <button key={c.id} type="button" className={`chip ${picked.includes(c.id) ? 'on' : ''}`} onClick={() => toggleCrew(c.id)}>
-              {picked.includes(c.id) ? '✓ ' : ''}
-              {c.name}
-            </button>
-          ))}
-        </div>
-      )}
-      {!folded && on && onNote && multi && (
-        <div className="crew-notes">
-          {picked.map((id, k) => {
-            const c = crews.find((x) => x.id === id);
-            return (
-              <label key={id} className="crew-note">
-                <span className="mute small">{t('Opis dla: {n}', { n: c?.name || '' })}</span>
-                <textarea
-                  className="wo-desc-input"
-                  rows={1}
-                  maxLength={500}
-                  value={k === 0 ? note || '' : value.notes?.[id] || ''}
-                  onChange={(e) => (k === 0 ? onNote(e.target.value) : onChange({ ...value, notes: { ...(value.notes || {}), [id]: e.target.value } }))}
-                  placeholder={k === 0 ? t('Opis (opcjonalnie)') : t('Inny opis dla tej ekipy (puste = jak wyżej)')}
-                />
-              </label>
-            );
-          })}
-        </div>
-      )}
       {!folded && on && (onNote || onPhoto) && (
         <div className="share-desc">
-          {onNote && !multi && (
+          {onNote && (
             <textarea
               className="wo-desc-input"
               rows={1}
@@ -707,6 +676,35 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
               {t('Wybrane osoby')}{users.length ? ` (${users.length})` : ''}
             </button>
           </div>
+          {/* kilka ekip: pod „Cała ekipa” lista ekip do zaznaczenia (jak lista osób); przy drugiej i kolejnej
+              zaznaczonej ekipie można wpisać inny opis */}
+          {visibility === 'crew' && crews.length > 1 && (
+            <div className="crew-pick">
+              {crews.map((c) => {
+                const on2 = picked.includes(c.id);
+                const extra = on2 && picked.indexOf(c.id) > 0;
+                return (
+                  <div key={c.id} className={`crew-pick-row ${on2 ? 'picked' : ''}`}>
+                    <button type="button" className="list-item" onClick={() => toggleCrew(c.id)} aria-pressed={on2}>
+                      <span>{c.name}</span>
+                      <span aria-hidden="true">{on2 ? '✓' : ''}</span>
+                    </button>
+                    {extra && onNote && (
+                      <textarea
+                        className="wo-desc-input crew-pick-note"
+                        rows={1}
+                        maxLength={500}
+                        value={value.notes?.[c.id] || ''}
+                        onChange={(e) => onChange({ ...value, notes: { ...(value.notes || {}), [c.id]: e.target.value } })}
+                        placeholder={t('Inny opis dla tej ekipy (puste = jak wyżej)')}
+                        aria-label={t('Opis dla: {n}', { n: c.name })}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
           {visibility === 'selected' && (
             <>
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Szukaj osoby…')} aria-label={t('Szukaj osoby')} />

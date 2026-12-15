@@ -5033,3 +5033,22 @@ img.blurup.loaded {
   gap: var(--sp-2);
   margin: 0;
 }
+
+/* wybór ekip pod „Cała ekipa” (gdy ktoś jest w kilku): ta sama lista co „Wybrane osoby” */
+.crew-pick {
+  margin-top: var(--sp-5);
+}
+.crew-pick-row + .crew-pick-row > .list-item {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.crew-pick-row:has(+ .crew-pick-row) > .list-item:only-child,
+.crew-pick-row:has(+ .crew-pick-row):not(:has(.crew-pick-note)) > .list-item {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.crew-pick-note {
+  width: 100%;
+  margin: var(--sp-2) 0 var(--sp-4);
+}

@@ -21,7 +21,8 @@
   --fill-3: rgba(255, 255, 255, 0.08);
   --fill-4: rgba(255, 255, 255, 0.16);
   --nav-bg: rgba(9, 9, 9, 0.72);
-  --menu-bg: #1b1b19;
+  /* warstwy nad kartą (okna, menu, listy wyboru) jaśniejsze niż karta: im wyżej, tym jaśniej (iOS) */
+  --menu-bg: #2c2c2e;
   --shade-1: rgba(0, 0, 0, 0.7);
   --shade-2: rgba(0, 0, 0, 0.94);
   --chart-grid: rgba(255, 255, 255, 0.12);
@@ -33,9 +34,9 @@
   /* odstępy: skala co 2/4 px */
   --sp-1: 2px;
   --sp-2: 4px;
-  --sp-3: 6px;
+  --sp-3: 8px; /* siatka co 4 px (było 6) */
   --sp-4: 8px;
-  --sp-5: 10px;
+  --sp-5: 12px; /* siatka co 4 px (było 10) */
   --sp-6: 12px;
   --sp-7: 16px;
   --sp-8: 20px;
@@ -48,6 +49,9 @@
   --r-lg: 16px;
   --r-xl: 20px;
   --r-pill: 999px;
+  /* promienie koncentryczne: wewnętrzny = zewnętrzny − odstęp (karta 24 − padding 16 = 8 dla pól w karcie) */
+  --r-card: 24px;
+  --r-in-card: calc(var(--r-card) - var(--sp-7));
   /* rozmiary tekstu */
   --fs-2xs: 11px;
   --fs-xs: 12px;
@@ -435,7 +439,7 @@ table,
 .card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-card);
   padding: var(--sp-7) var(--sp-7);
   margin-bottom: var(--sp-5);
   box-shadow: var(--elev-card);
@@ -4804,4 +4808,9 @@ button.card:active,
 .avatar::after {
   inset: -4px;
   border-radius: 50%;
+}
+
+/* koncentryczne zaokrąglenia: pola, przyciski i bloki wewnątrz karty mają promień karta − odstęp */
+.card :is(input, textarea, select, .note, .set-row, .seg, .plate-bar, .add-set, .btn:not(.chip), .sel-btn, .check, .setnum, .mc-in input, .plan-meta, .recov-row, .ts-row) {
+  border-radius: var(--r-in-card);
 }

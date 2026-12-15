@@ -438,3 +438,11 @@ Stany: wciśnięty `scale(0.97)`, wyłączony `opacity: 0.45`, fokus obwódka ak
 8. **Offline:** jasny komunikat i działanie bez sieci (karta „Czeka na internet”).
 
 Wynik pierwszego audytu (15.12, 375 px, 4 zakładki): emoji tylko w treściach wpisanych przez ludzi (imiona, opisy) – zostają; poprawione obszary dotyku zdjęcia w nagłówku (40 px), zakładek-pigułek (37 px), reakcji (36 px) i imion-linków (32 px); kontrast: pigułka „Regeneruje” miała 3,9:1 (za mało przy 12 px) – kolor rozjaśniony do ok. 5,7:1; reszta tekstów bez błędów.
+
+## 8. Pięć zasad (15.12, od właściciela)
+
+1. **Koncentryczne zaokrąglenia:** promień wewnętrzny = zewnętrzny − odstęp. Karta `--r-card` 24 px, padding 16 → pola, przyciski, bloki w karcie `--r-in-card` 8 px (reguła w `styles.css`). Pigułki (`--r-pill`) zostają pigułkami.
+2. **Siatka co 4 px:** odstępy tylko 4/8/12/16/20/24/32 (`--sp-2…10`); `--sp-3` = 8 (było 6), `--sp-5` = 12 (było 10); 2 px (`--sp-1`) tylko na drobne wyrównania.
+3. **Głębia z trzech warstw:** cienie `--elev-*` = ostry blisko + miękki średni + szeroki daleki (+ jasna krawędź u góry w ciemnym motywie).
+4. **Wysokość powierzchni:** w ciemnym motywie im wyżej, tym jaśniej: tło `--bg` #090909 < karta #1c1c1e < okna/menu/listy wyboru `--menu-bg` #2c2c2e (było #1b1b19, ciemniejsze niż karta).
+5. **60:30:10:** ~60% neutralne tło, ~30% karty i tekst, ~10% akcent (główny przycisk, „+”, aktywna zakładka, ptaszki, kluczowe liczby). Akcentu nie używać do zwykłych nagłówków, ramek ani tła kart.

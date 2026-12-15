@@ -26,7 +26,7 @@ const write = (k, v) => {
 // (treningi udostępnione ekipie w ostatnich 30 dniach), przy remisie po nazwie
 export function fetchCrews(force = false) {
   if (cache && !force) return cache;
-  cache = Promise.all([supabase.from('crews').select('id,name,code,created_by,crew_members(user_id)'), supabase.rpc('crew_activity')]).then(
+  cache = Promise.all([supabase.from('crews').select('id,name,code,crew_members(user_id,joined_at)'), supabase.rpc('crew_activity')]).then(
     ([{ data, error }, act]) => {
       if (error) {
         cache = null;
@@ -34,7 +34,14 @@ export function fetchCrews(force = false) {
       }
       const n = Object.fromEntries((act.data || []).map((x) => [x.crew_id, Number(x.n) || 0]));
       return (data || [])
-        .map((c) => ({ id: c.id, name: c.name, code: c.code, owner: c.created_by, members: (c.crew_members || []).map((m) => m.user_id), active: n[c.id] || 0 }))
+        .map((c) => ({
+          id: c.id,
+          name: c.name,
+          code: c.code,
+          members: (c.crew_members || []).map((m) => m.user_id),
+          joined: Object.fromEntries((c.crew_members || []).map((m) => [m.user_id, m.joined_at])), // pierwsze dołączenie każdej osoby
+          active: n[c.id] || 0,
+        }))
         .sort((a, b) => b.active - a.active || a.name.localeCompare(b.name, 'pl'));
     }
   );
@@ -95,15 +102,9 @@ export async function renameCrew(id, name) {
   if (!error) changed();
   return error;
 }
-// wyjście: założyciel przekazuje ekipę osobie, która jest w niej najdłużej; ostatnia osoba = ekipa znika
+// wyjście: członkostwo uśpione (po powrocie wszystko jak przed wyjściem); ostatnia osoba = ekipa znika sama
 export async function leaveCrew(id) {
   const { error } = await supabase.rpc('leave_crew', { p_crew: id });
-  if (!error) changed();
-  return error;
-}
-// usunięcie ekipy (tylko założyciel): treningi zostają, znika ekipa, jej członkostwa i udostępnienia
-export async function deleteCrew(id) {
-  const { error } = await supabase.rpc('delete_crew', { p_crew: id });
   if (!error) changed();
   return error;
 }
@@ -127,4 +128,12 @@ export function sharedTo(w, crewId) {
 export function noteFor(w, crewId) {
   const x = (w.workout_crews || []).find((c) => c.crew_id === crewId);
   return x?.note ?? w.note;
+}
+
+// „wydarzenia” ekipy (feed, kalendarz, tydzień, wyzwania): tylko od mojego pierwszego dołączenia do tej ekipy;
+// moje własne treningi zawsze. Rankingi i porównania siły liczą całe wyniki osób (bez tego filtra).
+export function sinceJoin(data, crew, meId) {
+  const since = crew?.joined?.[meId] ? new Date(crew.joined[meId]).getTime() : 0;
+  if (!data || !since) return data;
+  return { ...data, workouts: data.workouts.filter((w) => w.user_id === meId || new Date(w.started_at).getTime() >= since) };
 }

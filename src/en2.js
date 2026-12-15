@@ -621,8 +621,6 @@ export const EN2 = {
   'Wybierz ekipę, której udostępnić trening, albo odznacz udostępnianie.': 'Choose a crew to share with, or turn sharing off.',
   'Kod ekipy (opcjonalnie, od znajomego)': 'Crew code (optional, from a friend)',
   'Nie ma ekipy z takim kodem. Sprawdź kod albo zostaw puste pole.': 'No crew with that code. Check it or leave the field empty.',
-  'Usunąć ekipę „{n}” dla wszystkich ({m} os.)? Treningi zostaną u każdego, ale ekipa, jej feed i ranking znikną. Tego nie da się cofnąć.': 'Delete "{n}" for everyone ({m})? Everyone keeps their workouts, but the crew, its feed and ranking disappear. This cannot be undone.',
-  'Usuń ekipę': 'Delete crew',
-  'Jesteś założycielem: tylko Ty możesz usunąć ekipę. Gdy z niej wyjdziesz, założycielem zostanie osoba, która jest w niej najdłużej.': 'You founded this crew: only you can delete it. If you leave, the longest-standing member becomes the founder.',
-  'Usunąć ekipę może tylko jej założyciel.': 'Only the founder can delete this crew.',
+  'Gdy wrócisz do ekipy tym samym kodem, wszystko będzie jak przed wyjściem. Ekipa znika, gdy wyjdzie z niej ostatnia osoba.': 'If you rejoin with the same code, everything will be as before. A crew disappears when its last member leaves.',
+  'Wyjść z ekipy „{n}”? Twoje treningi zostaną. Możesz wrócić kodem {c} i wszystko będzie jak przed wyjściem.': 'Leave "{n}"? Your workouts stay. You can rejoin with code {c} and everything will be as before.',
 };

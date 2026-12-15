@@ -11,7 +11,7 @@ import ExThumb from '../ExThumb.jsx';
 import Skeleton from '../Skeleton';
 import Empty from '../Empty';
 import Icon from '../Icon';
-import { crewData, fetchCrews, noteFor, onCrewsChange, selectedCrew, sharedTo } from '../crews';
+import { crewData, fetchCrews, noteFor, onCrewsChange, selectedCrew, sharedTo, sinceJoin } from '../crews';
 import { CrewBar, CrewOnboard } from '../CrewBar';
 
 // Ekipa: feed z reakcjami, tydzień, kalendarz, porównanie i wyzwanie miesiąca.
@@ -46,6 +46,7 @@ export default function Crew({ me }) {
   const crew = selectedCrew(crews);
   const all = data;
   data = crewData(all, crew); // tylko osoby z wybranej ekipy
+  const fresh = sinceJoin(data, crew, me.id); // wydarzenia ekipy od mojego dołączenia
 
   const names = Object.fromEntries(data.profiles.map((p) => [p.id, p.name]));
   const shared = { me, names, reactions, setReactions };
@@ -97,12 +98,12 @@ export default function Crew({ me }) {
       {/* zmiana zakładki: delikatne pojawienie się treści */}
       <div className="tab-in" key={view}>
       {view === 'feed' && (
-        <Feed data={data} crewId={crew.id} {...shared} comments={comments} setComments={setComments} onOpen={setOpen} onPerson={setPerson} />
+        <Feed data={fresh} crewId={crew.id} {...shared} comments={comments} setComments={setComments} onOpen={setOpen} onPerson={setPerson} />
       )}
-      {view === 'tydzien' && <Week data={data} me={me} onPerson={setPerson} />}
-      {view === 'kalendarz' && <CrewCalendar data={{ ...data, workouts: data.workouts.filter((w) => sharedTo(w, crew.id)) }} me={me} names={names} onOpen={setOpen} />}
+      {view === 'tydzien' && <Week data={fresh} me={me} onPerson={setPerson} />}
+      {view === 'kalendarz' && <CrewCalendar data={{ ...fresh, workouts: fresh.workouts.filter((w) => sharedTo(w, crew.id)) }} me={me} names={names} onOpen={setOpen} />}
       {view === 'vs' && <Versus data={data} me={me} />}
-      {view === 'wyzwanie' && <Challenge data={data} me={me} onPerson={setPerson} />}
+      {view === 'wyzwanie' && <Challenge data={fresh} me={me} onPerson={setPerson} />}
       </div>
     </>
   );

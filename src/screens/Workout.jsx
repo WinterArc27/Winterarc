@@ -165,18 +165,9 @@ function weightTip(lastSets, ex, opt = {}) {
   const base = { w: top, r: repsMin, rpe: weakest.rpe, bwKg, step, micro, rt, inPlan: opt.inPlan };
   const out = (kg, extra) => ({ kg, up: kg > top, down: kg < top, rir: opt.rir || null, ...extra });
   if (range) {
-    const p = progressSet({ ...base, range: null });
-    if (repsMin + p.lastRir < range.min) {
-      // za mało powtórzeń (z zapasem) na dolną granicę → mniejszy ciężar
-      const d = progressSet({ ...base, range });
-      return out(Math.min(top, d.kg), { why: 'range', reps: range.min });
-    }
-    if (repsMin >= range.max) {
-      // górna granica albo więcej (bez liczenia zapasu) → większy ciężar na dolną granicę
-      // górna granica zrobiona → jeden skok ciężaru z ustawień, nie więcej
-      return out(g.up(top), { why: 'range', reps: range.min });
-    }
-    return out(top, { why: 'range', reps: Math.min(range.max, repsMin + 1) });
+    // to samo liczenie co podpowiedzi serii (progresja podwójna, jeden skok ciężaru), żeby się nie różniły
+    const p = progressSet({ ...base, range });
+    return out(p.kg, { why: 'range', reps: p.reps });
   }
   if (rt !== null && (top > 0 || bwKg > 0)) {
     const p = progressSet({ ...base, range: null });

@@ -2012,7 +2012,7 @@ textarea.note:focus {
 
 .recov-tag.low {
   /* kolor właściciela rozjaśniony tylko w napisie, żeby był czytelny na ciemnym tle */
-  color: color-mix(in srgb, #8b0000 55%, #fff);
+  color: color-mix(in srgb, #8b0000 40%, #fff);
 }
 
 .recov-bar {
@@ -4782,4 +4782,26 @@ button.card:active,
   font-size: var(--fs-sm);
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- obszar stuknięcia min. 44 px (UI/UX Pro Max: touch-target-size) ----------
+   małe elementy (zdjęcie w nagłówku, zakładki-pigułki, reakcje, imiona-linki) dostają
+   niewidoczny większy obszar dotyku, bez zmiany wyglądu */
+.avatar,
+.chip,
+.react,
+.linklike {
+  position: relative;
+}
+.avatar::after,
+.chip::after,
+.react::after,
+.linklike::after {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
+}
+.avatar::after {
+  inset: -4px;
+  border-radius: 50%;
 }

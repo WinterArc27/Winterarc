@@ -446,3 +446,5 @@ Wynik pierwszego audytu (15.12, 375 px, 4 zakładki): emoji tylko w treściach w
 3. **Głębia z trzech warstw:** cienie `--elev-*` = ostry blisko + miękki średni + szeroki daleki (+ jasna krawędź u góry w ciemnym motywie).
 4. **Wysokość powierzchni:** w ciemnym motywie im wyżej, tym jaśniej: tło `--bg` #090909 < karta #1c1c1e < okna/menu/listy wyboru `--menu-bg` #2c2c2e (było #1b1b19, ciemniejsze niż karta).
 5. **60:30:10:** ~60% neutralne tło, ~30% karty i tekst, ~10% akcent (główny przycisk, „+”, aktywna zakładka, ptaszki, kluczowe liczby). Akcentu nie używać do zwykłych nagłówków, ramek ani tła kart.
+
+- **Paleta ciemna (15.12, ocena):** tło prawie czarne #090909 i karty #1c1c1e to układ jak w ciemnym trybie iOS (systemBackground / secondarySystemBackground) – zostaje (OLED, dobra czytelność, karty wyraźnie oddzielone). Akcent jako wypełnienie musi mieć ≥ 3:1 względem tła: zbyt ciemny akcent wybrany w Profilu jest automatycznie rozjaśniany w tym samym odcieniu (`visibleAccent` w `theme.js`). Własny trening w feedzie: cienka ramka akcentu dookoła zamiast paska z lewej (pasek z jednej strony + zaokrąglenie = krzywo).

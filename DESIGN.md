@@ -422,3 +422,4 @@ Stany: wciśnięty `scale(0.97)`, wyłączony `opacity: 0.45`, fokus obwódka ak
 - **Ikony (15.12):** zamiast emoji kolorowe ikony SVG z gradientem (`src/Icon.jsx`: ogień, puchar, mięsień, konfetti). Nowe ikony w aplikacji dodawać tam, nie jako emoji.
 - **Rekordy (15.12):** w podsumowaniu złota karta „N nowych rekordów” (ćwiczenie, szac. max, +kg); w trakcie treningu złoty puchar w miejscu numeru serii z rekordem.
 - **Przerwa (15.12):** duży licznik (`--fs-6xl`), tyknięcia na 3-2-1 i dwa tony na koniec (`src/beep.js`).
+- **Talerze i zwinięte ćwiczenia (15.12):** kalkulator talerzy pod serią sztangi (po kliknięciu w pole kg): rysunek strony gryfu + liczby na „pigułkach” w kolorach talerzy (25 czerwony, 20 niebieski, 15 żółty, 10 zielony, 5 biały, 2,5 czarny, 1,25 i mniejsze srebrne), tekst na pigułce ciemny albo biały dla kontrastu. Skończone ćwiczenie zwija się do linijki: znaczek (✓ albo złoty puchar przy rekordzie), „3 serie · 30 kg × 7, 7, 6”, strzałka w dół.

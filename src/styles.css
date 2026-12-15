@@ -4705,3 +4705,81 @@ button.card:active,
 .mc-row .mute {
   text-align: right;
 }
+
+/* ---------- zwinięte ćwiczenie (jedna linijka) ---------- */
+.ex-collapsed {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+}
+.exc-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--lime) 14%, transparent);
+}
+.exc-badge.pr {
+  background: color-mix(in srgb, #f2b632 20%, transparent);
+}
+.exc-ok {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.exc-txt {
+  flex: 1;
+  min-width: 0;
+  color: var(--mute);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.exc-pr {
+  color: #e0a92a;
+  font-weight: 600;
+}
+
+/* ---------- kalkulator talerzy pod serią ---------- */
+.plate-bar {
+  display: grid;
+  gap: var(--sp-3);
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-5);
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+  animation: rise var(--t-base) var(--ease);
+}
+.plate-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+}
+.plate-sleeve {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding-left: var(--sp-2);
+  border-left: 6px solid var(--mute);
+  flex: none;
+}
+.plate-g {
+  width: 9px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+.plate-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.plate-chip {
+  min-width: 30px;
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

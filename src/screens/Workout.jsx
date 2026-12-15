@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../supabase';
 import Exercises from './Exercises';
@@ -190,6 +190,8 @@ export { rirVal, weekIdxOf } from '../rir';
 import { rirVal, weekIdxOf } from '../rir';
 import Icon from '../Icon';
 import { restDone, tick, unlockAudio } from '../beep';
+import { platesFor } from '../plates';
+import Chevron from '../Chevron';
 
 // seria do zapisu: cardio = wpisany czas, reszta = powtórzenia
 const filledSet = (it, s) => (isCardio(it.exercise) ? parseNum(s.dur) > 0 : parseNum(s.reps) > 0);
@@ -214,7 +216,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [profiles, setProfiles] = useState([]);
   const [menu, setMenu] = useState(null); // indeks ćwiczenia z otwartym menu ⋯
   const [dragging, setDragging] = useState(null); // indeks przeciąganego ćwiczenia
-  const { t, exName } = useI18n();
+  const { t, tp, exName } = useI18n();
   const ssOrder = (list) => [...new Set(list.map((x) => x.group).filter((g) => g != null))];
   const [pulleyFor, setPulleyFor] = useState(null); // indeks ćwiczenia z otwartym oknem układu bloczków
   const [superErr, setSuperErr] = useState(false);
@@ -386,6 +388,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   };
   // serie z rekordem w tym treningu (złoty puchar przy numerze serii): klucz „id ćwiczenia:numer serii”
   const [prSets, setPrSets] = useState(() => new Set());
+  const [plateAt, setPlateAt] = useState(null); // pole kg sztangi w edycji → kalkulator talerzy pod serią
   async function checkRecord(it, set, j) {
     const ex = it.exercise;
     if (!ex?.id) return;
@@ -1092,14 +1095,26 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
 
           {isCollapsed(it) ? (
             <button className="ex-collapsed" onClick={() => setItem(i, { open: true })} aria-label={`${t('Rozwiń')} ${exName(it.exercise)}`}>
-              <span className="ok">✓</span>
-              {it.sets.filter((s) => !s.warm).length} {it.sets.filter((s) => !s.warm).length === 1 ? 'seria' : it.sets.filter((s) => !s.warm).length < 5 ? 'serie' : 'serii'}
-              {' · '}
-              {it.sets
-                .filter((s) => !s.warm)
-                .map((s) => `${s.weight || 0}×${s.reps || 0}`)
-                .join(', ')}
-              <span className="mute"> · pokaż</span>
+              {((work, pr) => (
+                <>
+                  <span className={`exc-badge ${pr ? 'pr' : ''}`} aria-hidden="true">
+                    {pr ? <Icon name="trophy" size={18} /> : <span className="exc-ok">✓</span>}
+                  </span>
+                  <span className="exc-txt">
+                    {tp(work.length, 'seria', 'serie', 'serii').replace(/^/, `${work.length} `)}
+                    {' · '}
+                    {/* ten sam ciężar we wszystkich seriach: „30 kg × 7, 7, 6”; różne: „30×7, 32,5×6” */}
+                    {new Set(work.map((x) => String(x.weight || 0))).size === 1
+                      ? `${work[0]?.weight || 0} kg × ${work.map((x) => x.reps || 0).join(', ')}`
+                      : work.map((x) => `${x.weight || 0}×${x.reps || 0}`).join(', ')}
+                    {pr && <span className="exc-pr"> · {t('rekord')}</span>}
+                  </span>
+                  <Chevron dir="down" className="mute" />
+                </>
+              ))(
+                it.sets.filter((x) => !x.warm),
+                it.sets.some((x, j) => !x.warm && x.done && prSets.has(`${it.exercise?.id}:${j}`))
+              )}
             </button>
           ) : (
           <>
@@ -1220,7 +1235,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           </div>
 
           {it.sets.map((s0, j) => ((s) => (
-            <div className={`set-row ${s.done ? 'done' : ''}`} key={j}>
+            <Fragment key={j}>
+            <div className={`set-row ${s.done ? 'done' : ''}`}>
               <button
                 className={`setnum ${s.warm ? 'warm' : ''} ${s.done && !s.warm && prSets.has(`${it.exercise?.id}:${j}`) ? 'pr' : ''}`}
                 onClick={() => setField(i, j, 'warm', !s.warm)}
@@ -1236,6 +1252,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 placeholder={s.hint?.weight || '0'}
                 className={!s.weight && s.hint?.weight ? 'hinted' : ''}
                 aria-label={t('Ciężar (kg)')}
+                onFocus={() => it.exercise?.equipment === 'sztanga' && setPlateAt({ i, j })}
+                onBlur={() => setPlateAt(null)}
               />
               <input
                 inputMode="numeric"
@@ -1277,6 +1295,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 ×
               </button>
             </div>
+            {plateAt?.i === i && plateAt?.j === j && <PlateBar kg={parseNum(s.weight || s.hint?.weight)} bar={me.barKg ?? 20} micro={Number(me.plateStep) === 1} />}
+            </Fragment>
           ))({ ...s0, hint: shownHint(it, j, s0) }))}
 
           </>
@@ -1435,5 +1455,38 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         </div>
       )}
     </>
+  );
+}
+
+// Kalkulator talerzy pod serią sztangi: co założyć na każdą stronę, liczby w kolorach talerzy
+function PlateBar({ kg, bar, micro }) {
+  const { t } = useI18n();
+  const r = platesFor(kg, bar, micro);
+  if (!r) return null;
+  return (
+    <div className="plate-bar" aria-live="polite">
+      <div className="mute small">{t('Na każdą stronę (gryf {b} kg)', { b: fmt(bar, 1) })}</div>
+      {r.left < 0 ? (
+        <div className="small">{t('lżej niż gryf')}</div>
+      ) : r.side.length === 0 ? (
+        <div className="small">{t('sam gryf')}</div>
+      ) : (
+        <div className="plate-row">
+          <span className="plate-sleeve" aria-hidden="true">
+            {r.side.map((p, k) => (
+              <span key={k} className="plate-g" style={{ background: p.bg, height: `${Math.max(36, Math.min(100, (p.kg / 25) * 100))}%` }} />
+            ))}
+          </span>
+          <span className="plate-chips">
+            {r.side.map((p, k) => (
+              <span key={k} className="plate-chip" style={{ background: p.bg, color: p.fg }}>
+                {fmt(p.kg, 2)}
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
+      {r.left > 0.001 && <div className="mute small">{t('brakuje {n} kg na stronę', { n: fmt(r.left, 2) })}</div>}
+    </div>
   );
 }

@@ -262,6 +262,7 @@ export default function App() {
     bodyWeight: profile?.body_weight_kg || null,
     createdAt: profile?.created_at || null,
     plateStep: Number(profile?.plate_step) || 2.5,
+    barKg: profile?.bar_kg == null ? 20 : Number(profile.bar_kg),
     defaultRange: profile?.default_range || '6-12',
     rirPlanOn: profile?.rir_plan_on === true,
     rirPlan: profile?.rir_plan || null,

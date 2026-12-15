@@ -581,4 +581,11 @@ export const EN2 = {
   'Ciężar na tyle powtórzeń do upadku (RIR 0), zaokrąglony do {s} kg. Wzór Epley, jak w całej aplikacji.': 'Weight for that many reps to failure (RIR 0), rounded to {s} kg. Epley formula, as everywhere in the app.',
   'Wpisz ciężar i powtórzenia z jednej serii.': 'Enter weight and reps from one set.',
   'Wpisz masę ciała w Profilu, żeby policzyć ćwiczenie z masą ciała.': 'Enter your body weight in Profile to calculate bodyweight exercises.',
+  'Gryf (do kalkulatora talerzy)': 'Bar (for the plate calculator)',
+  'Po kliknięciu w pole kg przy sztandze aplikacja pokazuje, jakie talerze założyć na każdą stronę.': 'Tap the kg field on a barbell exercise to see which plates to load on each side.',
+  'Na każdą stronę (gryf {b} kg)': 'Each side ({b} kg bar)',
+  'sam gryf': 'empty bar',
+  'lżej niż gryf': 'lighter than the bar',
+  'brakuje {n} kg na stronę': '{n} kg per side missing',
+  'rekord': 'record',
 };

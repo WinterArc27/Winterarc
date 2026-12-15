@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useI18n } from './i18n';
-import { createCrew, joinCrew, leaveCrew, renameCrew, selectCrew } from './crews';
+import { createCrew, deleteCrew, joinCrew, leaveCrew, renameCrew, selectCrew } from './crews';
 import { confirmDialog } from './Confirm';
 import { shakeLast } from './shake';
 import Empty from './Empty';
@@ -99,7 +99,18 @@ export function CrewBar({ crews, crew, me }) {
   }
   async function leave() {
     if (!(await confirmDialog(t('Wyjść z ekipy „{n}”? Twoje treningi zostaną, ale ta ekipa przestanie je widzieć.', { n: crew.name }), { ok: t('Wyjdź'), danger: true }))) return;
-    await leaveCrew(crew.id, me.id);
+    if (await leaveCrew(crew.id)) return shakeLast(), setErr(t('Nie udało się. Spróbuj jeszcze raz.'));
+    close();
+  }
+  async function remove() {
+    if (
+      !(await confirmDialog(t('Usunąć ekipę „{n}” dla wszystkich ({m} os.)? Treningi zostaną u każdego, ale ekipa, jej feed i ranking znikną. Tego nie da się cofnąć.', { n: crew.name, m: crew.members.length }), {
+        ok: t('Usuń ekipę'),
+        danger: true,
+      }))
+    )
+      return;
+    if (await deleteCrew(crew.id)) return shakeLast(), setErr(t('Nie udało się. Spróbuj jeszcze raz.'));
     close();
   }
 
@@ -154,6 +165,16 @@ export function CrewBar({ crews, crew, me }) {
                 <button className="btn block danger" style={{ marginTop: 'var(--sp-7)' }} onClick={leave}>
                   {t('Wyjdź z ekipy')}
                 </button>
+                {crew.owner === me.id && (
+                  <button className="btn block danger" style={{ marginTop: 'var(--sp-4)' }} onClick={remove}>
+                    {t('Usuń ekipę')}
+                  </button>
+                )}
+                <p className="mute small" style={{ margin: 'var(--sp-4) 0 0' }}>
+                  {crew.owner === me.id
+                    ? t('Jesteś założycielem: tylko Ty możesz usunąć ekipę. Gdy z niej wyjdziesz, założycielem zostanie osoba, która jest w niej najdłużej.')
+                    : t('Usunąć ekipę może tylko jej założyciel.')}
+                </p>
               </>
             )}
             {mode && (

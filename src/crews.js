@@ -22,21 +22,22 @@ const write = (k, v) => {
   }
 };
 
-// [{ id, name, code, members: [user_id] }], posortowane po nazwie
+// [{ id, name, code, owner, members: [user_id], active }]: najaktywniejsza ekipa pierwsza
+// (treningi udostępnione ekipie w ostatnich 30 dniach), przy remisie po nazwie
 export function fetchCrews(force = false) {
   if (cache && !force) return cache;
-  cache = supabase
-    .from('crews')
-    .select('id,name,code,crew_members(user_id)')
-    .then(({ data, error }) => {
+  cache = Promise.all([supabase.from('crews').select('id,name,code,created_by,crew_members(user_id)'), supabase.rpc('crew_activity')]).then(
+    ([{ data, error }, act]) => {
       if (error) {
         cache = null;
         return [];
       }
+      const n = Object.fromEntries((act.data || []).map((x) => [x.crew_id, Number(x.n) || 0]));
       return (data || [])
-        .map((c) => ({ id: c.id, name: c.name, code: c.code, members: (c.crew_members || []).map((m) => m.user_id) }))
-        .sort((a, b) => a.name.localeCompare(b.name, 'pl'));
-    });
+        .map((c) => ({ id: c.id, name: c.name, code: c.code, owner: c.created_by, members: (c.crew_members || []).map((m) => m.user_id), active: n[c.id] || 0 }))
+        .sort((a, b) => b.active - a.active || a.name.localeCompare(b.name, 'pl'));
+    }
+  );
   return cache;
 }
 
@@ -94,8 +95,15 @@ export async function renameCrew(id, name) {
   if (!error) changed();
   return error;
 }
-export async function leaveCrew(id, meId) {
-  const { error } = await supabase.from('crew_members').delete().eq('crew_id', id).eq('user_id', meId);
+// wyjście: założyciel przekazuje ekipę osobie, która jest w niej najdłużej; ostatnia osoba = ekipa znika
+export async function leaveCrew(id) {
+  const { error } = await supabase.rpc('leave_crew', { p_crew: id });
+  if (!error) changed();
+  return error;
+}
+// usunięcie ekipy (tylko założyciel): treningi zostają, znika ekipa, jej członkostwa i udostępnienia
+export async function deleteCrew(id) {
+  const { error } = await supabase.rpc('delete_crew', { p_crew: id });
   if (!error) changed();
   return error;
 }

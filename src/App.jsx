@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import Onboarding, { onboardKey } from './Onboarding';
 import Auth from './screens/Auth';
@@ -215,23 +215,33 @@ export default function App() {
     setTab('trening');
   };
 
-  // wysokości nagłówka i paska dolnego dla przewijania pod nimi (rozmycie jak w iOS)
+  // wysokości nagłówka i paska dolnego dla przewijania pod nimi (rozmycie jak w iOS).
+  // Mierzone przy każdym pojawieniu się nagłówka/paska (ref jako funkcja), bo po starcie aplikacji
+  // pojawiają się dopiero po wczytaniu profilu: wcześniej wysokość zostawała 0 i treść wchodziła pod nagłówek.
   const appRef = useRef(null);
   const hdrRef = useRef(null);
   const navRef = useRef(null);
-  useLayoutEffect(() => {
+  const roRef = useRef(null);
+  const measure = () => {
     const app = appRef.current;
     if (!app) return;
-    const set = () => {
-      app.style.setProperty('--hdr-h', `${hdrRef.current?.offsetHeight || 0}px`);
-      app.style.setProperty('--nav-h', `${navRef.current?.offsetHeight || 0}px`);
-    };
-    set();
-    const ro = new ResizeObserver(set);
-    if (hdrRef.current) ro.observe(hdrRef.current);
-    if (navRef.current) ro.observe(navRef.current);
-    return () => ro.disconnect();
-  }, [session?.user?.id]);
+    if (hdrRef.current) app.style.setProperty('--hdr-h', `${hdrRef.current.offsetHeight}px`);
+    if (navRef.current) app.style.setProperty('--nav-h', `${navRef.current.offsetHeight}px`);
+  };
+  const observe = (ref) => (el) => {
+    if (ref.current && roRef.current) roRef.current.unobserve(ref.current);
+    ref.current = el;
+    if (!el) return;
+    if (!roRef.current && typeof ResizeObserver === 'function') roRef.current = new ResizeObserver(measure);
+    roRef.current?.observe(el);
+    measure();
+  };
+  const [hdrCb] = useState(() => observe(hdrRef));
+  const [navCb] = useState(() => observe(navRef));
+  const [appCb] = useState(() => (el) => {
+    appRef.current = el;
+    measure();
+  });
   useEffect(() => {
     hdrRef.current?.classList.remove('scrolled');
   }, [tab]);
@@ -258,8 +268,8 @@ export default function App() {
   };
 
   return (
-    <div className="app" ref={appRef} style={BG_ON ? { '--photo': `url(/bg/${BG[tab]}.jpg)` } : undefined}>
-      <header className="header" ref={hdrRef}>
+    <div className="app" ref={appCb} style={BG_ON ? { '--photo': `url(/bg/${BG[tab]}.jpg)` } : undefined}>
+      <header className="header" ref={hdrCb}>
         <div className="row hdr-left">
           <img className="hdr-logo" src="/logo.jpg" alt="BEYOND" width="40" height="40" />
           <h1>{t(TITLES[tab])}</h1>
@@ -349,7 +359,7 @@ export default function App() {
 
       <ConfirmHost />
       {session?.user?.id && <ChallengePodium uid={session.user.id} enabled={profile ? profile.challenge_podium !== false : false} />}
-      <nav className="nav" ref={navRef}>
+      <nav className="nav" ref={navCb}>
         <button className={tab === 'start' ? 'on' : ''} onClick={() => setTab('start')}>
           <Icon name="start" />
           {t('Start')}

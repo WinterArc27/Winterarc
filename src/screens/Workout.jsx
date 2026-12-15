@@ -112,7 +112,9 @@ export function progressSet({ w, r, rpe, bwKg = 0, step, micro = false, range, r
   const g = weightGrid(step, micro);
   const lastRir = rpe === null || rpe === undefined || rpe === '' ? (inPlan && rt !== null ? rt : 0) : Math.max(0, 10 - Number(rpe));
   const rir = rt ?? lastRir;
-  let reps = Math.round(r + 1 + (rt !== null ? lastRir - rt : 0)); // RIR co 0,5 → całe powtórzenia
+  // tyle powtórzeń, ile „było w zapasie” przy docelowym RIR, plus najmniejszy krok, który jest już progresem:
+  // 70×5 RIR 2,5 → przy RIR 2 to ok. 5,5 → podpowiedź 70×6 RIR 2 (nie 7: lepszy RIR też jest progresem)
+  let reps = rt !== null ? Math.floor(r + lastRir - rt + 1e-9) + 1 : r + 1;
   let kg = w;
   const canLoad = bwKg > 0 || w > 0;
   const e1p = (w + bwKg) * (1 + (r + 1 + lastRir) / 30);

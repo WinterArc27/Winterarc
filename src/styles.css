@@ -4976,3 +4976,60 @@ img.blurup.loaded {
   line-height: 1.2;
   text-wrap: balance;
 }
+
+/* ---------- ekipy ---------- */
+.crew-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-5);
+}
+.crew-bar .crew-switch {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+.crew-name {
+  flex: 1;
+  font-family: var(--display);
+  font-size: var(--fs-2xl);
+}
+.crew-more {
+  flex: none;
+  font-size: var(--fs-xl);
+  line-height: 1;
+}
+.crew-form {
+  display: flex;
+  gap: var(--sp-4);
+  margin-top: var(--sp-5);
+}
+.crew-form input {
+  flex: 1;
+  min-width: 0;
+}
+.crew-code {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  padding: var(--sp-5) var(--sp-6);
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+}
+.crew-code b {
+  flex: 1;
+  font-family: var(--display);
+  font-size: var(--fs-3xl);
+  letter-spacing: 0.08em;
+  word-break: break-all;
+}
+.crew-notes {
+  display: grid;
+  gap: var(--sp-5);
+  margin-top: var(--sp-5);
+}
+.crew-note {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+}

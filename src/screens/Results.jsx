@@ -21,19 +21,30 @@ import { shakeLast } from '../shake';
 import Chevron from '../Chevron';
 import Skeleton from '../Skeleton';
 import Empty from '../Empty';
+import { crewData, fetchCrews, onCrewsChange, selectCrew, selectedCrew } from '../crews';
 
 // ostatnio wczytane wpisy wagi: powrót do Wyników pokazuje wynik od razu (i tak odświeżamy w tle)
 let weightsMemo = null;
 
 export default function Results({ me, onProfileSaved, reopen = null, onReopened }) {
   const { t } = useI18n();
-  const [data, setData] = useState(null);
+  const [all, setData] = useState(null);
   const [view, setView] = useState('progres');
+  // ranking i rekordy ekipy: wybrana ekipa (ta sama co w zakładce Ekipa)
+  const [crews, setCrews] = useState(null);
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const load = () => fetchCrews().then((c) => (setCrews(c), setTick((n) => n + 1)));
+    load();
+    return onCrewsChange(load);
+  }, []);
 
   useEffect(() => {
     fetchAll().then(setData);
   }, []);
 
+  const crew = crews ? selectedCrew(crews) : null;
+  const data = useMemo(() => (all && crews ? crewData(all, crew) : null), [all, crews, crew?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const sess = useMemo(() => (data ? sessions(data.workouts) : []), [data]);
 
   if (!data) return <Skeleton />;
@@ -55,6 +66,15 @@ export default function Results({ me, onProfileSaved, reopen = null, onReopened 
         ))}
       </div>
 
+      {crews?.length > 1 && view !== 'progres' && (
+        <div className="tabs scroll crew-switch" style={{ marginTop: 'calc(-1 * var(--sp-3))' }}>
+          {crews.map((c) => (
+            <button key={c.id} className={`chip ${c.id === crew?.id ? 'on' : ''}`} onClick={() => selectCrew(c.id)}>
+              {c.name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="tab-in" key={view}>
       {view === 'rekordy' && <Records sess={sess} names={names} me={me} />}
       {view === 'ranking' && <Ranking sess={sess} workouts={data.workouts} profiles={data.profiles} me={me} />}

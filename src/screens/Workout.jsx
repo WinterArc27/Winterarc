@@ -192,6 +192,7 @@ import Icon from '../Icon';
 import { restDone, tick, unlockAudio } from '../beep';
 import { platesFor } from '../plates';
 import Chevron from '../Chevron';
+import { fetchCrews, lastShareCrews, rememberShareCrews } from '../crews';
 
 // seria do zapisu: cardio = wpisany czas, reszta = powtórzenia
 const filledSet = (it, s) => (isCardio(it.exercise) ? parseNum(s.dur) > 0 : parseNum(s.reps) > 0);
@@ -294,7 +295,13 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const editing = Boolean(draft.editingId);
   // domyślnie trening nie jest udostępniany; odhaczenie pola „Udostępnij trening” go udostępnia
   // nowy trening domyślnie udostępniony całej ekipie (można odkliknąć)
+  // ekipy użytkownika: przy kilku wybór, którym udostępnić (domyślnie te z ostatniego razu), każda z własnym opisem
+  const [crews, setCrews] = useState([]);
+  useEffect(() => {
+    fetchCrews().then(setCrews);
+  }, []);
   const share = { on: true, visibility: 'crew', users: [], ...(draft.share || {}) };
+  if (!share.crews && crews.length) share.crews = lastShareCrews(crews);
   const setShare = (v) => setDraft({ ...draft, share: v });
   const visibility = share.on ? share.visibility : 'private';
   const mode = me.effortMode || 'rpe';
@@ -708,6 +715,11 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       shake(finishRef.current);
       return;
     }
+    if (share.on && crews.length > 1 && !(share.crews || []).some((id) => crews.some((c) => c.id === id))) {
+      setErr(t('Wybierz ekipę, której udostępnić trening, albo odznacz udostępnianie.'));
+      shake(finishRef.current);
+      return;
+    }
     setErr('');
     if (editing) return saveEdit(valid);
     // bez internetu (częste na siłowni): trening czeka w telefonie i zapisze się sam, gdy wróci zasięg
@@ -770,6 +782,16 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     if (visibility === 'selected') {
       const e4 = await saveSharing(w.id, 'selected', share.users);
       if (e4) return fail(e4, w.id, endedAt);
+    }
+
+    // którym ekipom (i z jakim opisem): pierwsza z opisem treningu, kolejne z własnym (puste = opis treningu)
+    const toCrews = crews.length > 1 ? (share.crews || []).filter((id) => crews.some((c) => c.id === id)) : crews.map((c) => c.id);
+    if (toCrews.length) {
+      const { error: e5 } = await supabase.from('workout_crews').insert(
+        toCrews.map((id, k) => ({ workout_id: w.id, crew_id: id, note: k > 0 && share.notes?.[id]?.trim() ? share.notes[id].trim() : null }))
+      );
+      if (e5) return fail(e5, w.id, endedAt);
+      if (crews.length > 1) rememberShareCrews(toCrews);
     }
 
     await uploadPhotos(w.id, wes);
@@ -1328,6 +1350,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         me={me}
         value={share}
         onChange={setShare}
+        crews={crews}
         photo={photos.workout?.url || (draft.photo_path ? 'saved' : null)}
         onPhoto={(f) => pickPhoto('workout', f)}
         onDropPhoto={() => (photos.workout ? dropPhoto('workout') : setDraft({ ...draft, photo_path: null }))}

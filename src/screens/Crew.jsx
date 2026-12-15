@@ -11,25 +11,41 @@ import ExThumb from '../ExThumb.jsx';
 import Skeleton from '../Skeleton';
 import Empty from '../Empty';
 import Icon from '../Icon';
+import { crewData, fetchCrews, noteFor, onCrewsChange, selectedCrew, sharedTo } from '../crews';
+import { CrewBar, CrewOnboard } from '../CrewBar';
 
 // Ekipa: feed z reakcjami, tydzień, kalendarz, porównanie i wyzwanie miesiąca.
 export default function Crew({ me }) {
   const { t } = useI18n();
-  const [data, setData] = useState(null);
+  let [data, setData] = useState(null); // eslint-disable-line prefer-const
   const [reactions, setReactions] = useState([]);
   const [comments, setComments] = useState([]);
   const [view, setView] = useState('feed');
   const [open, setOpen] = useState(null); // trening do podglądu
   const [person, setPerson] = useState(null); // id osoby do podglądu
 
+  // ekipy: lista, wybrana (pamiętana), odświeżenie po dołączeniu / założeniu / wyjściu
+  const [crews, setCrews] = useState(null);
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const load = () => fetchCrews().then((c) => (setCrews(c), setTick((n) => n + 1)));
+    load();
+    const off = onCrewsChange(load);
+    return off;
+  }, []);
+
   useEffect(() => {
     fetchAll().then(setData);
     fetchReactions().then(setReactions);
     fetchComments().then(setComments);
-  }, []);
+  }, [crews]);
 
-  if (!data) return <Skeleton />;
+  if (!data || !crews) return <Skeleton />;
   if (data.error) return <p className="err">{t('Błąd:')} {data.error.message}</p>;
+  if (crews.length === 0) return <CrewOnboard />;
+  const crew = selectedCrew(crews);
+  const all = data;
+  data = crewData(all, crew); // tylko osoby z wybranej ekipy
 
   const names = Object.fromEntries(data.profiles.map((p) => [p.id, p.name]));
   const shared = { me, names, reactions, setReactions };
@@ -63,6 +79,7 @@ export default function Crew({ me }) {
 
   return (
     <>
+      <CrewBar crews={crews} crew={crew} me={me} />
       <div className="tabs scroll">
         {[
           ['feed', t('Aktywność')],
@@ -80,10 +97,10 @@ export default function Crew({ me }) {
       {/* zmiana zakładki: delikatne pojawienie się treści */}
       <div className="tab-in" key={view}>
       {view === 'feed' && (
-        <Feed data={data} {...shared} comments={comments} setComments={setComments} onOpen={setOpen} onPerson={setPerson} />
+        <Feed data={data} crewId={crew.id} {...shared} comments={comments} setComments={setComments} onOpen={setOpen} onPerson={setPerson} />
       )}
       {view === 'tydzien' && <Week data={data} me={me} onPerson={setPerson} />}
-      {view === 'kalendarz' && <CrewCalendar data={data} me={me} names={names} onOpen={setOpen} />}
+      {view === 'kalendarz' && <CrewCalendar data={{ ...data, workouts: data.workouts.filter((w) => sharedTo(w, crew.id)) }} me={me} names={names} onOpen={setOpen} />}
       {view === 'vs' && <Versus data={data} me={me} />}
       {view === 'wyzwanie' && <Challenge data={data} me={me} onPerson={setPerson} />}
       </div>
@@ -92,7 +109,7 @@ export default function Crew({ me }) {
 }
 
 // ---------- feed: udostępnione treningi z reakcjami ----------
-function Feed({ data, me, names, reactions, setReactions, comments, setComments, onOpen, onPerson }) {
+function Feed({ data, crewId, me, names, reactions, setReactions, comments, setComments, onOpen, onPerson }) {
   const { t, tp, exName, group } = useI18n();
   // rekordy: najlepszy szacowany max danej osoby w danym ćwiczeniu do tej pory
   const prsByWorkout = useMemo(() => {
@@ -111,7 +128,12 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
   const inFeed = (w) =>
     canSee(w, me.id) &&
     !(w.user_id === me.id && w.visibility === 'private' && !(w.workout_exercises || []).some((we) => we.shared_to_crew));
-  const feed = [...data.workouts].reverse().filter(inFeed).slice(0, 30);
+  // tylko treningi udostępnione tej ekipie, z opisem dla tej ekipy
+  const feed = [...data.workouts]
+    .reverse()
+    .filter((w) => inFeed(w) && sharedTo(w, crewId))
+    .slice(0, 30)
+    .map((w) => ({ ...w, note: noteFor(w, crewId) }));
   const profilesById = Object.fromEntries(data.profiles.map((p) => [p.id, p]));
   if (!feed.length) return <p className="mute">{t('Nikt jeszcze niczego nie udostępnił. Pierwszy udostępniony trening pojawi się tutaj.')}</p>;
 

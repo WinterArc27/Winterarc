@@ -10,6 +10,7 @@ import { useI18n } from '../i18n';
 import ExThumb from '../ExThumb.jsx';
 import Skeleton from '../Skeleton';
 import Empty from '../Empty';
+import Icon from '../Icon';
 
 // Ekipa: feed z reakcjami, tydzień, kalendarz, porównanie i wyzwanie miesiąca.
 export default function Crew({ me }) {
@@ -150,7 +151,7 @@ function Feed({ data, me, names, reactions, setReactions, comments, setComments,
           >
             <Avatar profile={profilesById[w.user_id]} size={32} />
             <b>{names[w.user_id] || '?'}</b>
-            {isNew(profilesById[w.user_id]) && <span className="new-pill">{t('Nowy w ekipie 👋')}</span>}
+            {isNew(profilesById[w.user_id]) && <span className="new-pill">{t('Nowy w ekipie')}</span>}
           </button>
         )}
         <span className="mute small">{fmtDateTime(w.started_at)}</span>
@@ -299,7 +300,7 @@ function Week({ data, me, onPerson }) {
       </p>
       {streaks.length === 0 && <Empty icon="cal" small text={t('Nikt jeszcze nie ma serii.')} />}
       {streaks.map((r, i) => (
-        <Row key={r.p.id} i={i} p={r.p} right={t('🔥 {n} tyg.', { n: r.n })} />
+        <Row key={r.p.id} i={i} p={r.p} right={<><Icon name="fire" size={14} /> {t('{n} tyg.', { n: r.n })}</>} />
       ))}
     </>
   );

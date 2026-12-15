@@ -418,3 +418,33 @@ Stany: wciśnięty `scale(0.97)`, wyłączony `opacity: 0.45`, fokus obwódka ak
   7. Pusty stan = `<Empty icon text>`: ikona w kółku + jedno zdanie (+ przycisk).
   8. Awatary: rozmiary 32 (listy) / 40 (nagłówek, feed) / 72 (profil), cienka obwódka `--line-strong`.
 - **Zdjęcie profilowe (14.12):** po wyborze pliku kadrowanie (`AvatarCrop`): przesuwanie, przybliżanie dwoma palcami / suwakiem / kółkiem, okrągły podgląd, zapis 480×480 JPEG.
+- **Pasek dolny na iPhonie (14.12):** przyciski kończą się tak, żeby kreska iPhone'a była na środku między nimi a dolną krawędzią ekranu (`max(--sp-4, safe-area − 13px)`).
+- **Ikony (15.12):** zamiast emoji kolorowe ikony SVG z gradientem (`src/Icon.jsx`: ogień, puchar, mięsień, konfetti). Nowe ikony w aplikacji dodawać tam, nie jako emoji.
+- **Rekordy (15.12):** w podsumowaniu złota karta „N nowych rekordów” (ćwiczenie, szac. max, +kg); w trakcie treningu złoty puchar w miejscu numeru serii z rekordem.
+- **Przerwa (15.12):** duży licznik (`--fs-6xl`), tyknięcia na 3-2-1 i dwa tony na koniec (`src/beep.js`).
+- **Talerze i zwinięte ćwiczenia (15.12):** kalkulator talerzy pod serią sztangi (po kliknięciu w pole kg): rysunek strony gryfu + liczby na „pigułkach” w kolorach talerzy (25 czerwony, 20 niebieski, 15 żółty, 10 zielony, 5 biały, 2,5 czarny, 1,25 i mniejsze srebrne), tekst na pigułce ciemny albo biały dla kontrastu. Skończone ćwiczenie zwija się do linijki: znaczek (✓ albo złoty puchar przy rekordzie), „3 serie · 30 kg × 7, 7, 6”, strzałka w dół.
+
+## 7. Zasady z UI/UX Pro Max (15.12)
+
+Źródło: skill „UI/UX Pro Max” (nextlevelbuilder/ui-ux-pro-max-skill, licencja MIT), lista „Pre-Delivery Checklist” i „Quick Reference” §1–§3. Stosować przy każdej zmianie wyglądu, razem z listą z części 0:
+
+1. **Kontrast:** zwykły tekst ≥ 4,5:1, duży (≥ 24 px albo ≥ 18,7 px pogrubiony) ≥ 3:1; ikony niosące znaczenie ≥ 3:1. Ciemny i jasny motyw sprawdzać osobno.
+2. **Dotyk:** każdy klikalny element ≥ 44×44 px (jak mały wizualnie, to niewidoczny większy obszar `::after`, jak `.btn.small`, `.chip`, `.react`, `.avatar`, `.linklike`); min. 8 px między celami; reakcja na dotyk ≤ 100 ms (`:active`), bez przesuwania układu.
+3. **Ikony:** żadnych emoji jako ikon (tylko `src/Icon.jsx` / SVG); jeden styl ikon na danym poziomie; ikony obok tekstu ukryte przed czytnikiem (`aria-hidden`), same ikony w przyciskach z `aria-label`.
+4. **Wydajność:** obrazki webp, rezerwowane miejsce (szkielety, stałe wysokości), żadnych skoków treści; ciężkie liczenie poza otwieraniem ekranu.
+5. **Ruch:** każda animacja wyłączona przy „ogranicz ruch”; wyjście szybsze niż wejście; jedna animacja = jedno znaczenie.
+6. **Formularze:** widoczna etykieta (nie sam placeholder), błąd przy polu, przycisk w trakcie zapisu zablokowany z „Zapisuję…”.
+7. **Bezpieczne obszary:** nic klikalnego pod wycięciem ani przy kresce iPhone'a; lista nie chowa się pod paskami (`--hdr-h`, `--nav-h`).
+8. **Offline:** jasny komunikat i działanie bez sieci (karta „Czeka na internet”).
+
+Wynik pierwszego audytu (15.12, 375 px, 4 zakładki): emoji tylko w treściach wpisanych przez ludzi (imiona, opisy) – zostają; poprawione obszary dotyku zdjęcia w nagłówku (40 px), zakładek-pigułek (37 px), reakcji (36 px) i imion-linków (32 px); kontrast: pigułka „Regeneruje” miała 3,9:1 (za mało przy 12 px) – kolor rozjaśniony do ok. 5,7:1; reszta tekstów bez błędów.
+
+## 8. Pięć zasad (15.12, od właściciela)
+
+1. **Koncentryczne zaokrąglenia:** promień wewnętrzny = zewnętrzny − odstęp. Karta `--r-card` 24 px, padding 16 → pola, przyciski, bloki w karcie `--r-in-card` 8 px (reguła w `styles.css`). Pigułki (`--r-pill`) zostają pigułkami.
+2. **Siatka co 4 px:** odstępy tylko 4/8/12/16/20/24/32 (`--sp-2…10`); `--sp-3` = 8 (było 6), `--sp-5` = 12 (było 10); 2 px (`--sp-1`) tylko na drobne wyrównania.
+3. **Głębia z trzech warstw:** cienie `--elev-*` = ostry blisko + miękki średni + szeroki daleki (+ jasna krawędź u góry w ciemnym motywie).
+4. **Wysokość powierzchni:** w ciemnym motywie im wyżej, tym jaśniej: tło `--bg` #090909 < karta #1c1c1e < okna/menu/listy wyboru `--menu-bg` #2c2c2e (było #1b1b19, ciemniejsze niż karta).
+5. **60:30:10:** ~60% neutralne tło, ~30% karty i tekst, ~10% akcent (główny przycisk, „+”, aktywna zakładka, ptaszki, kluczowe liczby). Akcentu nie używać do zwykłych nagłówków, ramek ani tła kart.
+
+- **Paleta ciemna (15.12, ocena):** tło prawie czarne #090909 i karty #1c1c1e to układ jak w ciemnym trybie iOS (systemBackground / secondarySystemBackground) – zostaje (OLED, dobra czytelność, karty wyraźnie oddzielone). Akcent jako wypełnienie musi mieć ≥ 3:1 względem tła: zbyt ciemny akcent wybrany w Profilu jest automatycznie rozjaśniany w tym samym odcieniu (`visibleAccent` w `theme.js`). Własny trening w feedzie: cienka ramka akcentu dookoła zamiast paska z lewej (pasek z jednej strony + zaokrąglenie = krzywo).

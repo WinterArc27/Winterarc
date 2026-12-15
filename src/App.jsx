@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import Onboarding, { onboardKey } from './Onboarding';
 import Auth from './screens/Auth';
@@ -27,6 +27,7 @@ import { weekStreak } from './socialData';
 import { useI18n, readLang } from './i18n';
 import Skeleton from './Skeleton';
 import Empty from './Empty';
+import ColorIcon from './Icon';
 
 const DRAFT_KEY = 'silownia_draft_v1';
 
@@ -113,7 +114,8 @@ export default function App() {
   const { t, setLang } = useI18n();
   const [crewNew, setCrewNew] = useState(false);
   const [onboardSeen, setOnboardSeen] = useState(false);
-  const [tab, setTabState] = useState('start');
+  // trening czekający na internet: po otwarciu aplikacji od razu ekran treningu (tam zapisze się sam)
+  const [tab, setTabState] = useState(() => (loadDraft()?.pendingFinish ? 'trening' : 'start'));
   const [draft, setDraftState] = useState(loadDraft);
   const [summary, setSummary] = useState(null); // id zapisanego treningu do podsumowania
   // powrót po edycji treningu otwartej z progresu ćwiczenia: {g, name} = ekran tego ćwiczenia w Wynikach
@@ -215,23 +217,33 @@ export default function App() {
     setTab('trening');
   };
 
-  // wysokości nagłówka i paska dolnego dla przewijania pod nimi (rozmycie jak w iOS)
+  // wysokości nagłówka i paska dolnego dla przewijania pod nimi (rozmycie jak w iOS).
+  // Mierzone przy każdym pojawieniu się nagłówka/paska (ref jako funkcja), bo po starcie aplikacji
+  // pojawiają się dopiero po wczytaniu profilu: wcześniej wysokość zostawała 0 i treść wchodziła pod nagłówek.
   const appRef = useRef(null);
   const hdrRef = useRef(null);
   const navRef = useRef(null);
-  useLayoutEffect(() => {
+  const roRef = useRef(null);
+  const measure = () => {
     const app = appRef.current;
     if (!app) return;
-    const set = () => {
-      app.style.setProperty('--hdr-h', `${hdrRef.current?.offsetHeight || 0}px`);
-      app.style.setProperty('--nav-h', `${navRef.current?.offsetHeight || 0}px`);
-    };
-    set();
-    const ro = new ResizeObserver(set);
-    if (hdrRef.current) ro.observe(hdrRef.current);
-    if (navRef.current) ro.observe(navRef.current);
-    return () => ro.disconnect();
-  }, [session?.user?.id]);
+    if (hdrRef.current) app.style.setProperty('--hdr-h', `${hdrRef.current.offsetHeight}px`);
+    if (navRef.current) app.style.setProperty('--nav-h', `${navRef.current.offsetHeight}px`);
+  };
+  const observe = (ref) => (el) => {
+    if (ref.current && roRef.current) roRef.current.unobserve(ref.current);
+    ref.current = el;
+    if (!el) return;
+    if (!roRef.current && typeof ResizeObserver === 'function') roRef.current = new ResizeObserver(measure);
+    roRef.current?.observe(el);
+    measure();
+  };
+  const [hdrCb] = useState(() => observe(hdrRef));
+  const [navCb] = useState(() => observe(navRef));
+  const [appCb] = useState(() => (el) => {
+    appRef.current = el;
+    measure();
+  });
   useEffect(() => {
     hdrRef.current?.classList.remove('scrolled');
   }, [tab]);
@@ -250,6 +262,7 @@ export default function App() {
     bodyWeight: profile?.body_weight_kg || null,
     createdAt: profile?.created_at || null,
     plateStep: Number(profile?.plate_step) || 2.5,
+    barKg: profile?.bar_kg == null ? 20 : Number(profile.bar_kg),
     defaultRange: profile?.default_range || '6-12',
     rirPlanOn: profile?.rir_plan_on === true,
     rirPlan: profile?.rir_plan || null,
@@ -258,8 +271,8 @@ export default function App() {
   };
 
   return (
-    <div className="app" ref={appRef} style={BG_ON ? { '--photo': `url(/bg/${BG[tab]}.jpg)` } : undefined}>
-      <header className="header" ref={hdrRef}>
+    <div className="app" ref={appCb} style={BG_ON ? { '--photo': `url(/bg/${BG[tab]}.jpg)` } : undefined}>
+      <header className="header" ref={hdrCb}>
         <div className="row hdr-left">
           <img className="hdr-logo" src="/logo.jpg" alt="BEYOND" width="40" height="40" />
           <h1>{t(TITLES[tab])}</h1>
@@ -267,9 +280,7 @@ export default function App() {
         <div className="row hdr-right">
           {tab === 'start' && streak !== null && (
             <span className={`streak ${streak ? '' : 'off'}`} aria-label={t('Seria tygodni z treningiem: {n}', { n: streak })}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z" />
-              </svg>
+              <ColorIcon name="fire" size={22} />
               {streak}
             </span>
           )}
@@ -349,7 +360,7 @@ export default function App() {
 
       <ConfirmHost />
       {session?.user?.id && <ChallengePodium uid={session.user.id} enabled={profile ? profile.challenge_podium !== false : false} />}
-      <nav className="nav" ref={navRef}>
+      <nav className="nav" ref={navCb}>
         <button className={tab === 'start' ? 'on' : ''} onClick={() => setTab('start')}>
           <Icon name="start" />
           {t('Start')}

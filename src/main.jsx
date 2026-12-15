@@ -101,3 +101,25 @@ createRoot(document.getElementById('root')).render(
     </I18nProvider>
   </React.StrictMode>
 );
+
+// offline: aplikacja otwiera się bez zasięgu (public/sw.js); tylko na prawdziwej stronie, nie na localhost
+if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+
+// zdjęcia: rozmyty, szary zarys do czasu wczytania, potem płynne wyostrzenie (styles.css: img:not(.loaded));
+// zdarzenie „load” nie bąbelkuje, dlatego nasłuch w fazie przechwytywania
+document.addEventListener(
+  'load',
+  (e) => {
+    if (e.target?.tagName === 'IMG') e.target.classList.add('loaded');
+  },
+  true
+);
+document.addEventListener(
+  'error',
+  (e) => {
+    if (e.target?.tagName === 'IMG') e.target.classList.add('loaded', 'broken');
+  },
+  true
+);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../supabase';
 import Exercises from './Exercises';
@@ -112,7 +112,10 @@ export function progressSet({ w, r, rpe, bwKg = 0, step, micro = false, range, r
   const g = weightGrid(step, micro);
   const lastRir = rpe === null || rpe === undefined || rpe === '' ? (inPlan && rt !== null ? rt : 0) : Math.max(0, 10 - Number(rpe));
   const rir = rt ?? lastRir;
-  let reps = Math.round(r + 1 + (rt !== null ? lastRir - rt : 0)); // RIR co 0,5 → całe powtórzenia
+  // Progres o 1 powtórzenie (decyzja właściciela 15.12): zapas większy niż w planie nie dokłada więcej powtórzeń
+  // (77×4 przy RIR 4 zamiast 3 → 77×5 RIR 3; 70×5 RIR 2,5 → 70×6 RIR 2). Gdy docelowy RIR jest łatwiejszy niż
+  // ostatnio (lżejszy tydzień), powtórzeń ubywa o różnicę zapasu (70×5 RIR 1 → przy RIR 3: 70×4).
+  let reps = rt !== null ? Math.min(r + 1, Math.floor(r + lastRir - rt + 1e-9) + 1) : r + 1;
   let kg = w;
   const canLoad = bwKg > 0 || w > 0;
   const e1p = (w + bwKg) * (1 + (r + 1 + lastRir) / 30);
@@ -121,7 +124,9 @@ export function progressSet({ w, r, rpe, bwKg = 0, step, micro = false, range, r
     return bwKg > 0 ? Math.max(0, v) : Math.max(g.min, v);
   };
   if (range && reps > range.max) {
-    if (canLoad) kg = Math.max(g.up(w), kgFor(range.min));
+    // górna granica zakresu przekroczona → ciężar o JEDEN skok z ustawień (nigdy kilka naraz, nawet gdy
+    // z kalkulatora wychodziłoby więcej), powtórzenia od dolnej granicy
+    if (canLoad) kg = g.up(w);
     reps = range.min;
   } else if (range && reps < range.min) {
     if (canLoad) kg = Math.min(w, kgFor(range.min));
@@ -131,7 +136,7 @@ export function progressSet({ w, r, rpe, bwKg = 0, step, micro = false, range, r
     reps = 1;
   }
   // po zaokrągleniu szacowany max podpowiedzi musi być wyższy niż ostatnio (zaokrąglenie nie może zjeść progresu)
-  if (canLoad && kg !== w) {
+  if (canLoad && kg < w) {
     const lastE1 = (w + bwKg) * (1 + (r + lastRir) / 30);
     for (let k = 0; k < 20 && (kg + bwKg) * (1 + (reps + rir) / 30) <= lastE1; k++) kg = g.up(kg);
   }
@@ -160,18 +165,9 @@ function weightTip(lastSets, ex, opt = {}) {
   const base = { w: top, r: repsMin, rpe: weakest.rpe, bwKg, step, micro, rt, inPlan: opt.inPlan };
   const out = (kg, extra) => ({ kg, up: kg > top, down: kg < top, rir: opt.rir || null, ...extra });
   if (range) {
-    const p = progressSet({ ...base, range: null });
-    if (repsMin + p.lastRir < range.min) {
-      // za mało powtórzeń (z zapasem) na dolną granicę → mniejszy ciężar
-      const d = progressSet({ ...base, range });
-      return out(Math.min(top, d.kg), { why: 'range', reps: range.min });
-    }
-    if (repsMin >= range.max) {
-      // górna granica albo więcej (bez liczenia zapasu) → większy ciężar na dolną granicę
-      const u = progressSet({ ...base, r: Math.max(repsMin, range.max), range: { min: range.min, max: range.min - 1 } });
-      return out(Math.max(g.up(top), u.kg), { why: 'range', reps: range.min });
-    }
-    return out(top, { why: 'range', reps: Math.min(range.max, repsMin + 1) });
+    // to samo liczenie co podpowiedzi serii (progresja podwójna, jeden skok ciężaru), żeby się nie różniły
+    const p = progressSet({ ...base, range });
+    return out(p.kg, { why: 'range', reps: p.reps });
   }
   if (rt !== null && (top > 0 || bwKg > 0)) {
     const p = progressSet({ ...base, range: null });
@@ -192,6 +188,10 @@ export function weekRirOf(plan, date = new Date()) {
 // wartość tygodnia: liczba (RIR we wszystkich seriach) albo „3/2” (wszystkie serie / ostatnia seria)
 export { rirVal, weekIdxOf } from '../rir';
 import { rirVal, weekIdxOf } from '../rir';
+import Icon from '../Icon';
+import { restDone, tick, unlockAudio } from '../beep';
+import { platesFor } from '../plates';
+import Chevron from '../Chevron';
 
 // seria do zapisu: cardio = wpisany czas, reszta = powtórzenia
 const filledSet = (it, s) => (isCardio(it.exercise) ? parseNum(s.dur) > 0 : parseNum(s.reps) > 0);
@@ -216,7 +216,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [profiles, setProfiles] = useState([]);
   const [menu, setMenu] = useState(null); // indeks ćwiczenia z otwartym menu ⋯
   const [dragging, setDragging] = useState(null); // indeks przeciąganego ćwiczenia
-  const { t, exName } = useI18n();
+  const { t, tp, exName } = useI18n();
   const ssOrder = (list) => [...new Set(list.map((x) => x.group).filter((g) => g != null))];
   const [pulleyFor, setPulleyFor] = useState(null); // indeks ćwiczenia z otwartym oknem układu bloczków
   const [superErr, setSuperErr] = useState(false);
@@ -302,6 +302,19 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const update = (next) => setDraft({ ...draft, items: next });
   const elapsed = Math.max(0, Math.floor((now - draft.startedAt) / 1000));
   const restLeft = rest ? Math.ceil((rest.end - now) / 1000) : 0;
+  // sygnał przerwy: ciche tyknięcia na 3, 2, 1 i dwa tony na koniec (raz)
+  const lastTick = useRef(null);
+  useEffect(() => {
+    if (!rest || me.restSound === false) return;
+    if (restLeft > 0 && restLeft <= 3 && lastTick.current !== restLeft) {
+      lastTick.current = restLeft;
+      tick();
+    }
+    if (restLeft <= 0 && !rest.beeped) {
+      restDone();
+      setRest((r) => (r ? { ...r, beeped: true } : r));
+    }
+  }, [rest, restLeft]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // dodaje ćwiczenie z jedną serią; kolejne serie (przycisk + Seria) biorą podpowiedź
   // z serii o tym samym numerze z ostatniego razu. Gdy ostatnio było mniej serii, szukamy tej serii
@@ -373,7 +386,10 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const ex = it.exercise;
     return isBodyweight(ex) ? (Number(me.bodyWeight) || 0) + w : effKg(w, hasPulley(ex) ? ratioOf(it) : 1);
   };
-  async function checkRecord(it, set) {
+  // serie z rekordem w tym treningu (złoty puchar przy numerze serii): klucz „id ćwiczenia:numer serii”
+  const [prSets, setPrSets] = useState(() => new Set());
+  const [plateAt, setPlateAt] = useState(null); // pole kg sztangi w edycji → kalkulator talerzy pod serią
+  async function checkRecord(it, set, j) {
     const ex = it.exercise;
     if (!ex?.id) return;
     const now = e1rm(loadOf(it, parseNum(set.weight)), parseNum(set.reps), set.rpe === '' ? null : set.rpe);
@@ -402,6 +418,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     if (now > prev * 1.001) {
       bestRef.current[ex.id] = now;
       setPr({ name: exName(ex), kg: now });
+      setPrSets((old) => new Set(old).add(`${ex.id}:${j}`));
       navigator.vibrate?.([30, 40, 30]);
     }
   }
@@ -430,8 +447,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         return { ...it, sets, open: next && sets.every((x) => x.done) ? false : it.open };
       })
     );
-    if (next && !s.warm && !isCardio(items[i].exercise)) checkRecord(items[i], { ...s, ...patch });
+    if (next && !s.warm && !isCardio(items[i].exercise)) checkRecord(items[i], { ...s, ...patch }, j);
     if (next && me.showRest !== false) {
+      unlockAudio(); // dotknięcie = zgoda iPhone'a na dźwięk końca przerwy
       const len = s.warm ? 45 : REST_SECONDS;
       setRest({ end: Date.now() + len * 1000, len });
       setNow(Date.now());
@@ -543,6 +561,54 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       return false;
     }
   });
+  // ekran nie gaśnie w trakcie treningu (Screen Wake Lock; iPhone od iOS 16.4, w aplikacji z ekranu głównego od 18.4).
+  // Po powrocie do aplikacji blokada jest zakładana ponownie (system zdejmuje ją po przejściu w tło).
+  useEffect(() => {
+    if (editing || !('wakeLock' in navigator)) return undefined;
+    let lock = null;
+    let alive = true;
+    const take = async () => {
+      if (!alive || document.visibilityState !== 'visible' || lock) return;
+      try {
+        lock = await navigator.wakeLock.request('screen');
+        lock.addEventListener('release', () => {
+          lock = null;
+        });
+      } catch {
+        /* np. tryb oszczędzania baterii: ekran gaśnie normalnie */
+      }
+    };
+    take();
+    document.addEventListener('visibilitychange', take);
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', take);
+      lock?.release().catch(() => {});
+    };
+  }, [editing]);
+  // trening czekający na internet: zapis od razu po powrocie zasięgu (i próba co 20 s)
+  const finishRef2 = useRef(null);
+  finishRef2.current = finish;
+  const savingRef = useRef(false);
+  savingRef.current = saving;
+  useEffect(() => {
+    if (!draft.pendingFinish) return undefined;
+    const go = () => navigator.onLine && !savingRef.current && finishRef2.current?.();
+    window.addEventListener('online', go);
+    const iv = setInterval(go, 20000);
+    go();
+    return () => {
+      window.removeEventListener('online', go);
+      clearInterval(iv);
+    };
+  }, [Boolean(draft.pendingFinish)]); // eslint-disable-line react-hooks/exhaustive-deps
+  // „Rozumiem” zapamiętane na koncie (działa na każdym telefonie i przeglądarce), nie tylko na tym urządzeniu
+  useEffect(() => {
+    if (tipSeen) return;
+    supabase.auth.getSession().then(({ data }) => {
+      if (data?.session?.user?.user_metadata?.tip_seen) setTipSeen(true);
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // zakres: z planu (gdy wpisany przy ćwiczeniu), inaczej domyślny z ustawień (profiles.default_range, np. '6-12')
   const rangeOf = (it) => {
     if (it.range?.max) return it.range;
@@ -644,15 +710,20 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     }
     setErr('');
     if (editing) return saveEdit(valid);
+    // bez internetu (częste na siłowni): trening czeka w telefonie i zapisze się sam, gdy wróci zasięg
+    const endedAt = draft.pendingFinish?.endedAt || Date.now();
+    if (!navigator.onLine) return waitForNet(endedAt);
     setSaving(true);
     const ss = superNumbers(valid);
+    // pozostałość po zapisie przerwanym przez brak zasięgu
+    if (draft.pendingFinish?.orphan) await supabase.from('workouts').delete().eq('id', draft.pendingFinish.orphan);
 
     const { data: w, error: e1 } = await supabase
       .from('workouts')
       .insert({
         user_id: me.id,
         started_at: new Date(draft.startedAt).toISOString(),
-        duration_min: Math.max(1, Math.round((Date.now() - draft.startedAt) / 60000)),
+        duration_min: Math.max(1, Math.round((endedAt - draft.startedAt) / 60000)),
         visibility: visibility,
         name: (draft.name || '').trim() || null,
         plan_id: draft.planId || null, // trening z planu (v19)
@@ -660,7 +731,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       })
       .select()
       .single();
-    if (e1) return fail(e1);
+    if (e1) return fail(e1, null, endedAt);
 
     const { data: wes, error: e2 } = await supabase
       .from('workout_exercises')
@@ -677,7 +748,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         }))
       )
       .select();
-    if (e2) return fail(e2, w.id);
+    if (e2) return fail(e2, w.id, endedAt);
 
     const rows = valid.flatMap((it, pos) => {
       const we = wes.find((x) => x.position === pos);
@@ -694,11 +765,11 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       }));
     });
     const { error: e3 } = await supabase.from('sets').insert(rows);
-    if (e3) return fail(e3, w.id);
+    if (e3) return fail(e3, w.id, endedAt);
 
     if (visibility === 'selected') {
       const e4 = await saveSharing(w.id, 'selected', share.users);
-      if (e4) return fail(e4, w.id);
+      if (e4) return fail(e4, w.id, endedAt);
     }
 
     await uploadPhotos(w.id, wes);
@@ -755,9 +826,20 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     onSaved ? onSaved(draft.editingId) : onDone();
   }
 
-  async function fail(error, workoutId) {
+  function waitForNet(endedAt, orphan = null) {
+    setSaving(false);
+    setErr('');
+    setDraft({ ...draft, pendingFinish: { endedAt, orphan: orphan || draft.pendingFinish?.orphan || null } });
+  }
+  async function fail(error, workoutId, endedAt) {
+    const net = !navigator.onLine || /fetch|network|load failed|timed out/i.test(error?.message || '');
     // sprzątamy niedokończony zapis (serie i ćwiczenia usuną się kaskadowo)
-    if (workoutId) await supabase.from('workouts').delete().eq('id', workoutId);
+    let orphan = null;
+    if (workoutId) {
+      const { error: de } = await supabase.from('workouts').delete().eq('id', workoutId);
+      if (de) orphan = workoutId;
+    }
+    if (net && !editing) return waitForNet(endedAt || Date.now(), orphan);
     setSaving(false);
     shake(finishRef.current);
     setErr(t('Nie udało się zapisać:') + ' ' + error.message);
@@ -775,7 +857,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       {pr &&
         createPortal(
           <div className="pr-toast" role="status" aria-live="polite" onClick={() => setPr(null)}>
-            <span className="pr-toast-icon" aria-hidden="true">🏆</span>
+            <span className="pr-toast-icon"><Icon name="trophy" size={28} /></span>
             <span>
               <b>{t('Rekord!')}</b>
               <span className="small">{t('{name}: szac. max {kg} kg', { name: pr.name, kg: fmt(pr.kg) })}</span>
@@ -804,11 +886,26 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         maxLength={60}
       />
 
+      {draft.pendingFinish && (
+        <div className="card net-wait" role="status">
+          <b>{t('Czeka na internet')}</b>
+          <p className="mute small" style={{ margin: 'var(--sp-2) 0 var(--sp-5)' }}>
+            {t('Trening jest bezpieczny w telefonie i zapisze się sam, gdy wróci zasięg. Możesz zamknąć aplikację.')}
+          </p>
+          <button className="btn small primary" onClick={() => finish()} disabled={saving}>
+            {saving ? t('Zapisuję…') : t('Spróbuj teraz')}
+          </button>
+        </div>
+      )}
+
       {setsMode && !tipSeen && items.some((it) => it.lastSets?.length) && (
         <div className="card first-tip">
           <b>{t('Jak działa podpowiedź')}</b>
           <p className="small" style={{ margin: 'var(--sp-3) 0 var(--sp-5)' }}>
             {t('Szare liczby w polach to cel na dziś: ostatnio +1 powtórzenie, najsilniejsza seria na górze. Dodatkowa seria bierze cel z niedawnego treningu, w którym serii było więcej, a jak takiego nie ma, tyle co ostatnio najsłabsza. Ptaszek przepisuje cel do serii, wpisanie liczby go zastępuje. Zegar przy ćwiczeniu pokazuje wartości z poprzedniego treningu.')}
+          </p>
+          <p className="mute small" style={{ margin: '0 0 var(--sp-5)' }}>
+            {t('Pokaże się tylko raz. Opis znajdziesz potem w Profil → Trening → „?” przy podpowiedzi.')}
           </p>
           <button
             className="btn small primary"
@@ -817,6 +914,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 localStorage.setItem('silownia_tip_seen', '1');
               } catch {}
               setTipSeen(true);
+              supabase.auth.updateUser({ data: { tip_seen: true } }).catch(() => {});
             }}
           >
             {t('Rozumiem')}
@@ -997,14 +1095,26 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
 
           {isCollapsed(it) ? (
             <button className="ex-collapsed" onClick={() => setItem(i, { open: true })} aria-label={`${t('Rozwiń')} ${exName(it.exercise)}`}>
-              <span className="ok">✓</span>
-              {it.sets.filter((s) => !s.warm).length} {it.sets.filter((s) => !s.warm).length === 1 ? 'seria' : it.sets.filter((s) => !s.warm).length < 5 ? 'serie' : 'serii'}
-              {' · '}
-              {it.sets
-                .filter((s) => !s.warm)
-                .map((s) => `${s.weight || 0}×${s.reps || 0}`)
-                .join(', ')}
-              <span className="mute"> · pokaż</span>
+              {((work, pr) => (
+                <>
+                  <span className={`exc-badge ${pr ? 'pr' : ''}`} aria-hidden="true">
+                    {pr ? <Icon name="trophy" size={18} /> : <span className="exc-ok">✓</span>}
+                  </span>
+                  <span className="exc-txt">
+                    {tp(work.length, 'seria', 'serie', 'serii').replace(/^/, `${work.length} `)}
+                    {' · '}
+                    {/* ten sam ciężar we wszystkich seriach: „30 kg × 7, 7, 6”; różne: „30×7, 32,5×6” */}
+                    {new Set(work.map((x) => String(x.weight || 0))).size === 1
+                      ? `${work[0]?.weight || 0} kg × ${work.map((x) => x.reps || 0).join(', ')}`
+                      : work.map((x) => `${x.weight || 0}×${x.reps || 0}`).join(', ')}
+                    {pr && <span className="exc-pr"> · {t('rekord')}</span>}
+                  </span>
+                  <Chevron dir="down" className="mute" />
+                </>
+              ))(
+                it.sets.filter((x) => !x.warm),
+                it.sets.some((x, j) => !x.warm && x.done && prSets.has(`${it.exercise?.id}:${j}`))
+              )}
             </button>
           ) : (
           <>
@@ -1125,13 +1235,15 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           </div>
 
           {it.sets.map((s0, j) => ((s) => (
-            <div className={`set-row ${s.done ? 'done' : ''}`} key={j}>
+            <Fragment key={j}>
+            <div className={`set-row ${s.done ? 'done' : ''}`}>
               <button
-                className={`setnum ${s.warm ? 'warm' : ''}`}
+                className={`setnum ${s.warm ? 'warm' : ''} ${s.done && !s.warm && prSets.has(`${it.exercise?.id}:${j}`) ? 'pr' : ''}`}
                 onClick={() => setField(i, j, 'warm', !s.warm)}
                 aria-label={s.warm ? t('Seria rozgrzewkowa, kliknij by zmienić na zwykłą') : t('Zwykła seria, kliknij by oznaczyć jako rozgrzewkową')}
               >
                 {s.warm ? 'R' : j + 1}
+                {s.done && !s.warm && prSets.has(`${it.exercise?.id}:${j}`) && <Icon name="trophy" size={18} />}
               </button>
               <input
                 inputMode="decimal"
@@ -1140,6 +1252,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 placeholder={s.hint?.weight || '0'}
                 className={!s.weight && s.hint?.weight ? 'hinted' : ''}
                 aria-label={t('Ciężar (kg)')}
+                onFocus={() => it.exercise?.equipment === 'sztanga' && setPlateAt({ i, j })}
+                onBlur={() => setPlateAt(null)}
               />
               <input
                 inputMode="numeric"
@@ -1181,6 +1295,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 ×
               </button>
             </div>
+            {plateAt?.i === i && plateAt?.j === j && <PlateBar kg={parseNum(s.weight || s.hint?.weight)} bar={me.barKg ?? 20} micro={Number(me.plateStep) === 1} />}
+            </Fragment>
           ))({ ...s0, hint: shownHint(it, j, s0) }))}
 
           </>
@@ -1339,5 +1455,38 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         </div>
       )}
     </>
+  );
+}
+
+// Kalkulator talerzy pod serią sztangi: co założyć na każdą stronę, liczby w kolorach talerzy
+function PlateBar({ kg, bar, micro }) {
+  const { t } = useI18n();
+  const r = platesFor(kg, bar, micro);
+  if (!r) return null;
+  return (
+    <div className="plate-bar" aria-live="polite">
+      <div className="mute small">{t('Na każdą stronę (gryf {b} kg)', { b: fmt(bar, 1) })}</div>
+      {r.left < 0 ? (
+        <div className="small">{t('lżej niż gryf')}</div>
+      ) : r.side.length === 0 ? (
+        <div className="small">{t('sam gryf')}</div>
+      ) : (
+        <div className="plate-row">
+          <span className="plate-sleeve" aria-hidden="true">
+            {r.side.map((p, k) => (
+              <span key={k} className="plate-g" style={{ background: p.bg, height: `${Math.max(36, Math.min(100, (p.kg / 25) * 100))}%` }} />
+            ))}
+          </span>
+          <span className="plate-chips">
+            {r.side.map((p, k) => (
+              <span key={k} className="plate-chip" style={{ background: p.bg, color: p.fg }}>
+                {fmt(p.kg, 2)}
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
+      {r.left > 0.001 && <div className="mute small">{t('brakuje {n} kg na stronę', { n: fmt(r.left, 2) })}</div>}
+    </div>
   );
 }

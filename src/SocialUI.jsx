@@ -13,6 +13,7 @@ import ExThumb from './ExThumb.jsx';
 import { shakeLast } from './shake';
 import Chevron from './Chevron';
 import Empty from './Empty';
+import Icon from './Icon';
 
 // ---------- reakcje (ogień, mięsień) ----------
 export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
@@ -29,10 +30,19 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
     setWho(Object.fromEntries((data || []).map((p) => [p.id, p])));
   }
 
+  // od razu na ekranie (optimistic update), zapis w tle; przy błędzie wraca jak było
   async function toggle(kind) {
     if (busy) return;
     setBusy(true);
-    setReactions(await toggleReaction(reactions, { workoutId, weId, meId: me.id, kind }));
+    const before = reactions;
+    const mine = before.find((r) => r.workout_id === workoutId && (r.workout_exercise_id || null) === weId && r.user_id === me.id && r.kind === kind);
+    setReactions(mine ? before.filter((r) => r !== mine) : [...before, { id: `tmp-${Date.now()}`, workout_id: workoutId, workout_exercise_id: weId, user_id: me.id, kind }]);
+    navigator.vibrate?.(8);
+    const next = await toggleReaction(before, { workoutId, weId, meId: me.id, kind });
+    if (next === before) {
+      setReactions(before);
+      shakeLast();
+    } else setReactions(next);
     setBusy(false);
   }
 
@@ -49,7 +59,7 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
             aria-label={`${t(r.label)}${mine ? t(', kliknij by cofnąć') : ''}`}
             aria-pressed={mine}
           >
-            <span aria-hidden="true">{r.emoji}</span>
+            <Icon name={r.icon} size={20} />
             {n > 0 && <b>{n}</b>}
           </button>
         );
@@ -69,7 +79,7 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
               </button>
             </div>
             <div className="seg">
-              {[['all', `${t('Wszystkie')} ${here.length}`], ...REACTIONS.filter((r) => here.some((x) => x.kind === r.kind)).map((r) => [r.kind, `${r.emoji} ${here.filter((x) => x.kind === r.kind).length}`])].map(([k, l]) => (
+              {[['all', `${t('Wszystkie')} ${here.length}`], ...REACTIONS.filter((r) => here.some((x) => x.kind === r.kind)).map((r) => [r.kind, <><Icon name={r.icon} size={16} /> {here.filter((x) => x.kind === r.kind).length}</>])].map(([k, l]) => (
                 <button key={k} className={whoTab === k ? 'on' : ''} onClick={() => setWhoTab(k)}>
                   {l}
                 </button>
@@ -85,7 +95,7 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
                     <Avatar profile={who[uid]} size={32} />
                     {uid === me.id ? t('Ty') : who[uid]?.name || '?'}
                   </span>
-                  <span aria-hidden="true">{REACTIONS.filter((r) => kinds.includes(r.kind)).map((r) => r.emoji).join(' ')}</span>
+                  <span className="row" style={{ gap: 'var(--sp-2)' }}>{REACTIONS.filter((r) => kinds.includes(r.kind)).map((r) => <Icon key={r.kind} name={r.icon} size={20} />)}</span>
                 </div>
               ));
             })()}
@@ -149,14 +159,20 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
     }
     setBusy(true);
     setErr('');
-    const { data, error } = await addComment({ workoutId, weId, meId: me.id, body: text, photoPath });
+    // komentarz pojawia się od razu (wyszarzony, dopóki się nie zapisze); przy błędzie znika, tekst wraca do pola
+    const body = text;
+    const tmp = { id: `tmp-${Date.now()}`, workout_id: workoutId, workout_exercise_id: weId, user_id: me.id, body: body.trim(), photo_path: photoPath, pending: true };
+    setComments((cs) => [...cs, tmp]);
+    setText('');
+    const { data, error } = await addComment({ workoutId, weId, meId: me.id, body, photoPath });
     setBusy(false);
     if (error) {
+      setComments((cs) => cs.filter((c) => c.id !== tmp.id));
+      setText(body);
       shakeLast();
       return setErr(t('Nie udało się dodać komentarza.'));
     }
-    setComments([...comments, data]);
-    setText('');
+    setComments((cs) => cs.map((c) => (c.id === tmp.id ? data : c)));
   }
 
   // odpowiedź zdjęciem: wgraj do c/<trening>/<ja>/, potem komentarz z tym zdjęciem (i tekstem, jeśli wpisany)
@@ -178,7 +194,9 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
 
   async function remove(c) {
     if (!(await confirmDialog(t('Usunąć komentarz?'), { ok: t('Usuń'), danger: true }))) return;
-    if (!(await deleteComment(c.id))) setComments(comments.filter((x) => x.id !== c.id));
+    // znika od razu; gdyby usunięcie się nie udało, wraca na swoje miejsce
+    setComments((cs) => cs.filter((x) => x.id !== c.id));
+    if (await deleteComment(c.id)) setComments((cs) => [...cs, c].sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))));
   }
 
   return (
@@ -189,12 +207,12 @@ export function Comments({ comments, setComments, workoutId, weId = null, ownerI
         </button>
       )}
       {shown.map((c) => (
-        <div className="comment" key={c.id}>
+        <div className={`comment ${c.pending ? 'pending' : ''}`} key={c.id}>
           <span style={{ minWidth: 0 }}>
             <b>{c.user_id === me.id ? t('Ty') : names[c.user_id] || '?'}</b> {c.body}
             {c.photo_path && <Photo path={c.photo_path} className="in-comment" />}
           </span>
-          {(c.user_id === me.id || ownerId === me.id) && (
+          {!c.pending && (c.user_id === me.id || ownerId === me.id) && (
             <button className="x small-x" onClick={() => remove(c)} aria-label={t('Usuń komentarz')}>
               ×
             </button>

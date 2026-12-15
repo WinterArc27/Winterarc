@@ -1,3 +1,120 @@
+/* ---------- czcionki: własne pliki (public/fonts, licencja OFL), bez Google Fonts ----------
+   działają offline, nie blokują startu; brakujące litery dobiera zastępcza czcionka o dopasowanych
+   rozmiarach (size-adjust z metryk Barlow vs Arial), więc po doczytaniu tekst nie „skacze” */
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/barlow-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/barlow-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/barlow-latin-500-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/barlow-latin-ext-500-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/barlow-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/barlow-latin-ext-600-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-latin-ext-600-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-latin-700-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-latin-ext-700-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-latin-800-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-latin-ext-800-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Barlow Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  size-adjust: 93.6%;
+  ascent-override: 106.8%;
+  descent-override: 21.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Barlow Condensed Fallback';
+  src: local('Arial Narrow Bold'), local('ArialNarrow-Bold'), local('Liberation Sans Narrow Bold');
+  font-weight: 600 800;
+  size-adjust: 88.6%;
+  ascent-override: 112.8%;
+  descent-override: 22.6%;
+  line-gap-override: 0%;
+}
+
 :root {
   /* ciemny motyw (domyślny); kolor akcentu i pochodne ustawia src/theme.js */
   --bg: #090909;
@@ -21,21 +138,22 @@
   --fill-3: rgba(255, 255, 255, 0.08);
   --fill-4: rgba(255, 255, 255, 0.16);
   --nav-bg: rgba(9, 9, 9, 0.72);
-  --menu-bg: #1b1b19;
+  /* warstwy nad kartą (okna, menu, listy wyboru) jaśniejsze niż karta: im wyżej, tym jaśniej (iOS) */
+  --menu-bg: #2c2c2e;
   --shade-1: rgba(0, 0, 0, 0.7);
   --shade-2: rgba(0, 0, 0, 0.94);
   --chart-grid: rgba(255, 255, 255, 0.12);
   --chart-text: #9a9a9a;
   --body-fill: #3a3a3a;
-  --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  --body: 'Barlow', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --display: 'Barlow Condensed', 'Barlow Condensed Fallback', 'Arial Narrow', sans-serif;
+  --body: 'Barlow', 'Barlow Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   /* ===== Design tokens (opis w DESIGN.md). Nowy CSS bierze wartości stąd, nie wpisuje liczb na sztywno. ===== */
   /* odstępy: skala co 2/4 px */
   --sp-1: 2px;
   --sp-2: 4px;
-  --sp-3: 6px;
+  --sp-3: 8px; /* siatka co 4 px (było 6) */
   --sp-4: 8px;
-  --sp-5: 10px;
+  --sp-5: 12px; /* siatka co 4 px (było 10) */
   --sp-6: 12px;
   --sp-7: 16px;
   --sp-8: 20px;
@@ -48,6 +166,9 @@
   --r-lg: 16px;
   --r-xl: 20px;
   --r-pill: 999px;
+  /* promienie koncentryczne: wewnętrzny = zewnętrzny − odstęp (karta 24 − padding 16 = 8 dla pól w karcie) */
+  --r-card: 24px;
+  --r-in-card: calc(var(--r-card) - var(--sp-7));
   /* rozmiary tekstu */
   --fs-2xs: 11px;
   --fs-xs: 12px;
@@ -349,7 +470,9 @@ table,
   display: flex;
   align-items: flex-end;
   justify-content: space-around;
-  padding: var(--sp-3) var(--sp-3) calc(var(--sp-4) + env(safe-area-inset-bottom));
+  /* dół: przyciski tak nisko, żeby kreska iPhone’a była na środku między nimi a krawędzią ekranu
+     (kreska ok. 8 px nad krawędzią, 5 px wysoka → przyciski kończą się ok. 21 px nad krawędzią) */
+  padding: var(--sp-3) var(--sp-3) max(var(--sp-4), calc(env(safe-area-inset-bottom) - 13px));
   background: var(--nav-bg);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
@@ -433,7 +556,7 @@ table,
 .card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-card);
   padding: var(--sp-7) var(--sp-7);
   margin-bottom: var(--sp-5);
   box-shadow: var(--elev-card);
@@ -460,10 +583,9 @@ table,
 }
 
 .card.hot {
-  /* własny trening: cienka linia akcentu z lewej, bez neonowego gradientu */
-  border-left: 3px solid var(--line-lime);
-  border-radius: var(--r-sm) var(--r-lg) var(--r-lg) var(--r-sm);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--lime) 6%, var(--card-solid)), var(--card) 50%);
+  /* własny trening: cienka ramka akcentu dookoła i delikatny odcień (pasek tylko z lewej przy zaokrągleniu wyglądał krzywo) */
+  border: 1px solid color-mix(in srgb, var(--lime) 35%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--lime) 7%, var(--card-solid)), var(--card) 60%);
 }
 
 .card h3 {
@@ -844,14 +966,14 @@ label.field select {
 .rest .time {
   font-family: var(--display);
   font-weight: 800;
-  font-size: var(--fs-4xl);
+  font-size: var(--fs-6xl);
   line-height: 1;
   color: var(--accent-text);
   font-variant-numeric: tabular-nums;
 }
 
 .rest .bar {
-  height: 4px;
+  height: 6px;
   border-radius: var(--r-xs);
   background: var(--lime-soft);
   margin-top: var(--sp-5);
@@ -2010,7 +2132,7 @@ textarea.note:focus {
 
 .recov-tag.low {
   /* kolor właściciela rozjaśniony tylko w napisie, żeby był czytelny na ciemnym tle */
-  color: color-mix(in srgb, #8b0000 55%, #fff);
+  color: color-mix(in srgb, #8b0000 40%, #fff);
 }
 
 .recov-bar {
@@ -2911,14 +3033,9 @@ body:has(.modal) .content {
   color: var(--text);
 }
 
-.streak svg {
-  width: 22px;
-  height: 22px;
-  fill: var(--flame, #ff8a2b);
-}
-
-.streak.off svg {
-  fill: var(--mute);
+.streak.off .icon {
+  filter: grayscale(1);
+  opacity: 0.5;
 }
 
 /* Apple Zdrowie (Profil) */
@@ -3142,11 +3259,11 @@ body:has(.modal) .content {
 
 /* podium: działa też na własnym wierszu (.card.hot) */
 .card.rank-1,
-.card.hot.rank-1 { background: linear-gradient(135deg, rgba(214, 182, 111, 0.45), rgba(214, 182, 111, 0.12)); border: 1px solid #d6b66f; border-radius: var(--r-lg); }
+.card.hot.rank-1 { background: linear-gradient(135deg, rgba(214, 182, 111, 0.45), rgba(214, 182, 111, 0.12)); border: 1px solid #d6b66f; border-radius: var(--r-card); }
 .card.rank-2,
-.card.hot.rank-2 { background: linear-gradient(135deg, rgba(200, 205, 212, 0.4), rgba(200, 205, 212, 0.1)); border: 1px solid #c8cdd4; border-radius: var(--r-lg); }
+.card.hot.rank-2 { background: linear-gradient(135deg, rgba(200, 205, 212, 0.4), rgba(200, 205, 212, 0.1)); border: 1px solid #c8cdd4; border-radius: var(--r-card); }
 .card.rank-3,
-.card.hot.rank-3 { background: linear-gradient(135deg, rgba(205, 127, 50, 0.42), rgba(205, 127, 50, 0.1)); border: 1px solid #cd7f32; border-radius: var(--r-lg); }
+.card.hot.rank-3 { background: linear-gradient(135deg, rgba(205, 127, 50, 0.42), rgba(205, 127, 50, 0.1)); border: 1px solid #cd7f32; border-radius: var(--r-card); }
 
 .nav-dot {
   position: absolute;
@@ -4599,4 +4716,250 @@ button.card:active,
 /* miejsce na sylwetkę, zanim wczytają się wpisy wagi (bez skoku wyniku i układu) */
 .bm-wait {
   min-height: 420px;
+}
+
+/* kolorowe ikony (src/Icon.jsx) w linii z tekstem */
+.icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.15em;
+}
+
+/* ---------- rekordy w podsumowaniu ---------- */
+.pr-card {
+  border: 1px solid color-mix(in srgb, #f2b632 45%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, #f2b632 12%, var(--card)), var(--card) 70%);
+  animation: rise var(--t-slow) var(--ease-spring);
+}
+.pr-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-5);
+  font-family: var(--display);
+  font-size: var(--fs-3xl);
+}
+.pr-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-5);
+  padding: var(--sp-4) 0;
+  border-top: 1px solid var(--line);
+}
+.pr-val {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pr-gain {
+  margin-left: var(--sp-3);
+  color: #e0a92a;
+  font-weight: 700;
+}
+:root[data-theme='light'] .pr-gain {
+  color: #8a6512;
+}
+.pr-card > .mute {
+  margin-top: var(--sp-3);
+}
+/* seria z rekordem w trakcie treningu: złoty puchar przy numerze serii */
+.setnum.pr {
+  background: color-mix(in srgb, #f2b632 22%, transparent);
+  color: transparent;
+  position: relative;
+}
+.setnum.pr .icon {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+/* trening czekający na internet */
+.net-wait {
+  border: 1px solid var(--warn-line);
+  background: color-mix(in srgb, var(--warn) 10%, var(--card));
+}
+
+/* ---------- kalkulator maksa ---------- */
+.mc-in {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: var(--sp-4);
+}
+.mc-in label {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+}
+.mc-in input {
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.mc-max {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: var(--sp-7) 0 var(--sp-4);
+}
+.mc-max b {
+  font-family: var(--display);
+  font-size: var(--fs-5xl);
+  line-height: 1;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+}
+.mc-table {
+  display: grid;
+}
+.mc-row {
+  display: grid;
+  grid-template-columns: 1fr auto 40px;
+  align-items: baseline;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.mc-row .mute {
+  text-align: right;
+}
+
+/* ---------- zwinięte ćwiczenie (jedna linijka) ---------- */
+.ex-collapsed {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+}
+.exc-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--lime) 14%, transparent);
+}
+.exc-badge.pr {
+  background: color-mix(in srgb, #f2b632 20%, transparent);
+}
+.exc-ok {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.exc-txt {
+  flex: 1;
+  min-width: 0;
+  color: var(--mute);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.exc-pr {
+  color: #e0a92a;
+  font-weight: 600;
+}
+
+/* ---------- kalkulator talerzy pod serią ---------- */
+.plate-bar {
+  display: grid;
+  gap: var(--sp-3);
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-5);
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+  animation: rise var(--t-base) var(--ease);
+}
+.plate-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+}
+.plate-sleeve {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding-left: var(--sp-2);
+  border-left: 6px solid var(--mute);
+  flex: none;
+}
+.plate-g {
+  width: 9px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+.plate-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.plate-chip {
+  min-width: 30px;
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- obszar stuknięcia min. 44 px (UI/UX Pro Max: touch-target-size) ----------
+   małe elementy (zdjęcie w nagłówku, zakładki-pigułki, reakcje, imiona-linki) dostają
+   niewidoczny większy obszar dotyku, bez zmiany wyglądu */
+.avatar,
+.chip,
+.react,
+.linklike {
+  position: relative;
+}
+.avatar::after,
+.chip::after,
+.react::after,
+.linklike::after {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
+}
+.avatar::after {
+  inset: -4px;
+  border-radius: 50%;
+}
+
+/* koncentryczne zaokrąglenia: pola, przyciski i bloki wewnątrz karty mają promień karta − odstęp */
+.card :is(input, textarea, select, .note, .set-row, .seg, .plate-bar, .add-set, .btn:not(.chip), .sel-btn, .check, .setnum, .mc-in input, .plan-meta, .recov-row, .ts-row) {
+  border-radius: var(--r-in-card);
+}
+
+/* ---------- zdjęcia: rozmyty zarys do czasu wczytania (blur placeholder) ---------- */
+.content img:not(.loaded),
+.modal img:not(.loaded),
+.header img:not(.loaded) {
+  background: var(--fill-3);
+  filter: blur(10px);
+  opacity: 0.5;
+}
+.content img,
+.modal img,
+.header img {
+  transition: filter var(--t-slow) var(--ease), opacity var(--t-slow) var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .content img,
+  .modal img,
+  .header img {
+    transition: none;
+  }
+}
+
+/* ---------- długie listy: przeglądarka rysuje tylko wiersze na ekranie (wirtualizacja natywna) ---------- */
+.list-item,
+.pick-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 60px;
+}
+
+/* komentarz w trakcie zapisu (optimistic update) */
+.comment.pending {
+  opacity: 0.55;
 }

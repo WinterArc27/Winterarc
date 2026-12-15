@@ -39,6 +39,47 @@ function readableAccent(rgb, mode) {
   return c;
 }
 
+// kolor akcentu jako wypełnienie (przyciski, „+”, ptaszki): min. 3:1 względem tła strony (WCAG dla elementów UI).
+// Bardzo ciemny akcent (np. bordowy na czarnym tle) zostaje w tym samym odcieniu, ale jaśniejszy, żeby był widoczny.
+const PAGE = { dark: [9, 9, 9], light: [244, 244, 241] };
+function visibleAccent(rgb, mode) {
+  const bg = PAGE[mode];
+  if (contrast(rgb, bg) >= 3) return rgb;
+  // zmieniamy tylko jasność (HSL), odcień i nasycenie zostają: bordowy → czerwony, nie „brudny róż”
+  const [h, sat, l] = toHsl(rgb);
+  const dir = mode === 'light' ? -1 : 1;
+  let c = rgb;
+  for (let L = l; contrast(c, bg) < 3 && L >= 0 && L <= 1; L += 0.02 * dir) c = fromHsl(h, sat, L);
+  return c;
+}
+function toHsl([r, g, b]) {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const mx = Math.max(r, g, b);
+  const mn = Math.min(r, g, b);
+  const l = (mx + mn) / 2;
+  if (mx === mn) return [0, 0, l];
+  const d = mx - mn;
+  const sat = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+  const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h / 6, sat, l];
+}
+function fromHsl(h, sat, l) {
+  if (!sat) return [l * 255, l * 255, l * 255];
+  const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat;
+  const p = 2 * l - q;
+  const f = (t) => {
+    if (t < 0) t += 1;
+    if (t > 1) t -= 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  };
+  return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
+}
+
 export const resolveMode = (theme) =>
   theme === 'system'
     ? window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
@@ -53,7 +94,7 @@ let current = { theme: 'dark', accent: DEFAULT_ACCENT };
 
 function paint() {
   const mode = resolveMode(current.theme);
-  const rgb = hexToRgb(current.accent) || hexToRgb(DEFAULT_ACCENT);
+  const rgb = visibleAccent(hexToRgb(current.accent) || hexToRgb(DEFAULT_ACCENT), resolveMode(current.theme));
   const root = document.documentElement;
   root.dataset.theme = mode;
   const [r, g, b] = rgb;

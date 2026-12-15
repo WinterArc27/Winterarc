@@ -11,18 +11,21 @@ import ExThumb from '../ExThumb.jsx';
 import GroupIcon from '../GroupIcon.jsx';
 import MiniFigure from '../MiniFigure.jsx';
 import { shakeLast } from '../shake';
+import ExerciseOpen from '../ExerciseOpen';
+import Skeleton from '../Skeleton';
 
 // Lista ćwiczeń z filtrem po partii mięśni i sprzęcie.
 // Tryb wyboru (pick): kliknięcie ćwiczenia wywołuje onPick(ćwiczenie).
 export default function Exercises({ me, pick = false, onPick }) {
   const { t, lang, exName, group: groupName, equip: equipName } = useI18n();
-  const [list, setList] = useState([]);
+  const [list, setList] = useState(null); // null = wczytuje się (szkielet zamiast „Nic nie znaleziono”)
   const [q, setQ] = useState('');
   const [group, setGroup] = useState('');
   const [equip, setEquip] = useState('');
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: '', muscle_group: 'Klatka', equipment: 'sztanga', kind: 'zlozone' });
   const [err, setErr] = useState('');
+  const [openEx, setOpenEx] = useState(null); // ćwiczenie otwarte z listy: kalkulator maksa + wykres siły
 
   const load = async () => {
     const { data } = await supabase.from('exercises').select('*').order('name');
@@ -34,9 +37,9 @@ export default function Exercises({ me, pick = false, onPick }) {
 
   // w filtrze wyciąg liczy się jako maszyna
   const equipOf = (e) => (e === 'wyciąg' ? 'maszyna' : e);
-  const equipments = useMemo(() => [...new Set(list.map((e) => equipOf(e.equipment)))].sort((a, b) => a.localeCompare(b, 'pl')), [list]);
+  const equipments = useMemo(() => [...new Set((list || []).map((e) => equipOf(e.equipment)))].sort((a, b) => a.localeCompare(b, 'pl')), [list]);
 
-  const filtered = list.filter(
+  const filtered = (list || []).filter(
     (e) =>
       (!group || e.muscle_group === group) &&
       (!equip || equipOf(e.equipment) === equip) &&
@@ -105,8 +108,7 @@ export default function Exercises({ me, pick = false, onPick }) {
               <button
                 key={ex.id}
                 className="list-item"
-                onClick={() => pick && onPick(ex)}
-                style={{ cursor: pick ? 'pointer' : 'default' }}
+                onClick={() => (pick ? onPick(ex) : setOpenEx(ex))}
               >
                 <span className="ex-row-t">
                   <ExThumb ex={ex} size={40} />
@@ -122,7 +124,9 @@ export default function Exercises({ me, pick = false, onPick }) {
         );
       })}
 
-      {filtered.length === 0 && <p className="mute">{t('Nic nie znaleziono.')}</p>}
+      {list === null && <Skeleton cards={3} />}
+      {list !== null && filtered.length === 0 && <p className="mute">{t('Nic nie znaleziono.')}</p>}
+      {openEx && <ExerciseOpen me={me} ex={openEx} onClose={() => setOpenEx(null)} />}
 
       <div className="section-title">{t('Własne ćwiczenie')}</div>
       {!adding ? (

@@ -12,6 +12,7 @@ import Avatar from '../Avatar';
 import AvatarCrop from '../AvatarCrop';
 import { useI18n } from '../i18n';
 import Chevron from '../Chevron';
+import Icon from '../Icon';
 
 // pole do wpisania własnego koloru HEX (np. #b6ff2e); zapisuje dopiero poprawny kod
 function HexInput({ value, onChange }) {
@@ -57,6 +58,7 @@ export default function Profile({ me, profile, onSaved }) {
   const [showRest, setShowRest] = useState(true); // czy pokazywać odliczanie przerwy w treningu
   const [suggest, setSuggest] = useState(true); // podpowiedź ciężaru na dziś
   const [plate, setPlate] = useState(2.5); // skok ciężaru na sztandze
+  const [bar, setBar] = useState(20); // waga gryfu do kalkulatora talerzy
   const [defRange, setDefRange] = useState('6-12'); // domyślny zakres powtórzeń (trening bez planu / bez zakresu)
   const [tipMode, setTipMode] = useState('sets'); // 'sets' = cała seria +1 powt., 'tip' = sam ciężar
   const [rirPlanOn, setRirPlanOn] = useState(false); // planowany RIR na tygodnie
@@ -144,6 +146,7 @@ export default function Profile({ me, profile, onSaved }) {
     setTipMode(profile.tip_mode || 'sets');
     setDefRange(profile.default_range || '6-12');
     setPlate(Number(profile.plate_step) === 1 ? 1 : 2.5);
+    setBar(profile.bar_kg == null ? 20 : Number(profile.bar_kg));
     setRirPlanOn(profile.rir_plan_on === true);
     setPlateau(profile.plateau_alert !== false);
     setPodium(profile.challenge_podium !== false);
@@ -165,6 +168,7 @@ export default function Profile({ me, profile, onSaved }) {
       tip_mode: tipMode,
       default_range: defRange,
       plate_step: plate,
+      bar_kg: bar,
       rir_plan_on: rirPlanOn,
       plateau_alert: plateau,
       challenge_podium: podium,
@@ -186,7 +190,7 @@ export default function Profile({ me, profile, onSaved }) {
     if (weight.trim() === '') patch.body_weight_kg = null;
     else if (kg >= 20 && kg <= 400) patch.body_weight_kg = kg; // niedokończona liczba (np. „8”) czeka
     const same = Object.entries(patch).every(([k, v]) =>
-      k === 'body_weight_kg' ? Number(profile[k] || 0) === Number(v || 0) : (profile[k] ?? null) === v || (k === 'effort_input' && !profile[k] && v === 'select') || (k === 'effort_mode' && !profile[k] && v === 'rpe') || (k === 'theme' && !profile[k] && v === 'dark') || (k === 'tip_mode' && !profile[k] && v === 'sets') || (k === 'default_range' && !profile[k] && v === '6-12') || (k === 'plate_step' && Number(profile[k] || 2.5) === v) || (k === 'show_rest' && profile[k] == null && v === true) || ((k === 'suggest_weight' || k === 'plateau_alert' || k === 'challenge_podium' || k === 'badge_popup') && profile[k] == null && v === true)
+      k === 'body_weight_kg' ? Number(profile[k] || 0) === Number(v || 0) : (profile[k] ?? null) === v || (k === 'effort_input' && !profile[k] && v === 'select') || (k === 'effort_mode' && !profile[k] && v === 'rpe') || (k === 'theme' && !profile[k] && v === 'dark') || (k === 'tip_mode' && !profile[k] && v === 'sets') || (k === 'default_range' && !profile[k] && v === '6-12') || (k === 'plate_step' && Number(profile[k] || 2.5) === v) || (k === 'bar_kg' && (profile[k] == null ? 20 : Number(profile[k])) === v) || (k === 'show_rest' && profile[k] == null && v === true) || ((k === 'suggest_weight' || k === 'plateau_alert' || k === 'challenge_podium' || k === 'badge_popup') && profile[k] == null && v === true)
     );
     if (same) return;
     const t = setTimeout(() => save(patch), 700);
@@ -381,7 +385,13 @@ export default function Profile({ me, profile, onSaved }) {
                 </button>
               ))}
             </div>
-            <span className="mute small">{tr(hint)}</span>
+            {label.startsWith('Podpowiedź') ? (
+              <Info short={tr(hint)}>
+                {tr('Szare liczby w polach to cel na dziś: ostatnio +1 powtórzenie, najsilniejsza seria na górze. Dodatkowa seria bierze cel z niedawnego treningu, w którym serii było więcej, a jak takiego nie ma, tyle co ostatnio najsłabsza. Ptaszek przepisuje cel do serii, wpisanie liczby go zastępuje. Zegar przy ćwiczeniu pokazuje wartości z poprzedniego treningu.')}
+              </Info>
+            ) : (
+              <span className="mute small">{tr(hint)}</span>
+            )}
             {label.startsWith('Podpowiedź') && suggest && adv && (
               <div className="sub-opts">
                 <div>
@@ -412,6 +422,15 @@ export default function Profile({ me, profile, onSaved }) {
                       </button>
                     ))}
                   </div>
+                  <div style={{ marginTop: 'var(--sp-5)' }}>{tr('Gryf (do kalkulatora talerzy)')}</div>
+                  <div className="tabs" style={{ marginTop: 'var(--sp-3)' }}>
+                    {[20, 15, 10].map((k) => (
+                      <button type="button" key={k} className={`chip ${bar === k ? 'on' : ''}`} onClick={() => setBar(k)}>
+                        {k} kg
+                      </button>
+                    ))}
+                  </div>
+                  <span className="mute small">{tr('Po kliknięciu w pole kg przy sztandze aplikacja pokazuje, jakie talerze założyć na każdą stronę.')} </span>
                   <span className="mute small">{tr('Domyślnie podpowiedź skacze co 2,5 kg. Z małymi talerzykami (jedna para 0,5 kg i jedna para 1 kg) może dołożyć także 1 albo 2 kg, więc dobiera ciężar dokładniej. Dotyczy tylko sztangi i hantli.')}</span>
                 </div>
                 <div style={{ marginTop: 'var(--sp-5)' }}>
@@ -593,7 +612,7 @@ export default function Profile({ me, profile, onSaved }) {
                   <Avatar profile={p} size={32} />
                   {p.id === me.id ? tr('{name} (Ty)', { name: p.name }) : p.name}
                 </span>
-                <span className="mute small">{n > 0 ? `🔥 ${n} ${tr('tyg.')}` : ''} <Chevron /></span>
+                <span className="mute small">{n > 0 ? <><Icon name="fire" size={14} /> {n} {tr('tyg.')}</> : ''} <Chevron /></span>
               </button>
             );
           })}

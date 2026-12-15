@@ -574,4 +574,11 @@ export const EN2 = {
   'Czeka na internet': 'Waiting for internet',
   'Trening jest bezpieczny w telefonie i zapisze się sam, gdy wróci zasięg. Możesz zamknąć aplikację.': 'Your workout is safe on this phone and will save itself when you are back online. You can close the app.',
   'Spróbuj teraz': 'Try now',
+  'Ile podniesiesz': 'What you can lift',
+  'Dodatek kg': 'Added kg',
+  'Ciężar kg': 'Weight kg',
+  'Szacowany max (1 powt.)': 'Estimated max (1 rep)',
+  'Ciężar na tyle powtórzeń do upadku (RIR 0), zaokrąglony do {s} kg. Wzór Epley, jak w całej aplikacji.': 'Weight for that many reps to failure (RIR 0), rounded to {s} kg. Epley formula, as everywhere in the app.',
+  'Wpisz ciężar i powtórzenia z jednej serii.': 'Enter weight and reps from one set.',
+  'Wpisz masę ciała w Profilu, żeby policzyć ćwiczenie z masą ciała.': 'Enter your body weight in Profile to calculate bodyweight exercises.',
 };

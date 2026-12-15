@@ -9,6 +9,7 @@ import Info from './Info';
 import { useI18n, tt, exLabel } from './i18n';
 import ExThumb from './ExThumb.jsx';
 import Chevron from './Chevron';
+import MaxCalc from './MaxCalc';
 
 export const RANGES = [
   [1, '1 mies.'],
@@ -607,6 +608,19 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, back
     .reverse()
     .map((s2) => ({ tm: s2.tm, v: Math.round(s2.best * 10) / 10 }));
   const kgOf = (st, we) => Number(st.weight_kg) || 0;
+  // najlepsza seria z ostatnich 3 miesięcy (do kalkulatora maksa): ciężar jak wpisany, powtórzenia, RPE
+  const calcBest = useMemo(() => {
+    const cut = Date.now() - 92 * 864e5;
+    let b = null;
+    for (const s2 of sessions) {
+      if (s2.tm < cut) continue;
+      for (const st of s2.sets) {
+        const e = e1rm(setLoad(st, { ...s2.we.exercises, pulley_ratio: s2.we.pulley_ratio }, bwFn(s2.tm)), st.reps, st.rpe);
+        if (e > 0 && (!b || e > b.e)) b = { e, w: Number(st.weight_kg) || 0, r: st.reps, rpe: st.rpe };
+      }
+    }
+    return b;
+  }, [sessions, bwFn]);
   // progi kolejnych poziomów: × masy ciała i w kg szacowanego maksa przy obecnej masie ciała
   const th = exThresholds(x.name, g);
   const sf = sexFactor(sex, x.name, g);
@@ -642,6 +656,8 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, back
           </b>
           <span style={{ width: 40 }} />
         </div>
+        <div className="section-title">{t('Ile podniesiesz')}</div>
+        <MaxCalc ex={sessions[0]?.we.exercises || x} best={calcBest} bw={bwNow} />
         <div className="row between section-title">
           <span>{t('Progres')}</span>
         </div>

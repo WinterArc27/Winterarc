@@ -112,9 +112,10 @@ export function progressSet({ w, r, rpe, bwKg = 0, step, micro = false, range, r
   const g = weightGrid(step, micro);
   const lastRir = rpe === null || rpe === undefined || rpe === '' ? (inPlan && rt !== null ? rt : 0) : Math.max(0, 10 - Number(rpe));
   const rir = rt ?? lastRir;
-  // tyle powtórzeń, ile „było w zapasie” przy docelowym RIR, plus najmniejszy krok, który jest już progresem:
-  // 70×5 RIR 2,5 → przy RIR 2 to ok. 5,5 → podpowiedź 70×6 RIR 2 (nie 7: lepszy RIR też jest progresem)
-  let reps = rt !== null ? Math.floor(r + lastRir - rt + 1e-9) + 1 : r + 1;
+  // Progres o 1 powtórzenie (decyzja właściciela 15.12): zapas większy niż w planie nie dokłada więcej powtórzeń
+  // (77×4 przy RIR 4 zamiast 3 → 77×5 RIR 3; 70×5 RIR 2,5 → 70×6 RIR 2). Gdy docelowy RIR jest łatwiejszy niż
+  // ostatnio (lżejszy tydzień), powtórzeń ubywa o różnicę zapasu (70×5 RIR 1 → przy RIR 3: 70×4).
+  let reps = rt !== null ? Math.min(r + 1, Math.floor(r + lastRir - rt + 1e-9) + 1) : r + 1;
   let kg = w;
   const canLoad = bwKg > 0 || w > 0;
   const e1p = (w + bwKg) * (1 + (r + 1 + lastRir) / 30);
@@ -123,7 +124,9 @@ export function progressSet({ w, r, rpe, bwKg = 0, step, micro = false, range, r
     return bwKg > 0 ? Math.max(0, v) : Math.max(g.min, v);
   };
   if (range && reps > range.max) {
-    if (canLoad) kg = Math.max(g.up(w), kgFor(range.min));
+    // górna granica zakresu przekroczona → ciężar o JEDEN skok z ustawień (nigdy kilka naraz, nawet gdy
+    // z kalkulatora wychodziłoby więcej), powtórzenia od dolnej granicy
+    if (canLoad) kg = g.up(w);
     reps = range.min;
   } else if (range && reps < range.min) {
     if (canLoad) kg = Math.min(w, kgFor(range.min));
@@ -133,7 +136,7 @@ export function progressSet({ w, r, rpe, bwKg = 0, step, micro = false, range, r
     reps = 1;
   }
   // po zaokrągleniu szacowany max podpowiedzi musi być wyższy niż ostatnio (zaokrąglenie nie może zjeść progresu)
-  if (canLoad && kg !== w) {
+  if (canLoad && kg < w) {
     const lastE1 = (w + bwKg) * (1 + (r + lastRir) / 30);
     for (let k = 0; k < 20 && (kg + bwKg) * (1 + (reps + rir) / 30) <= lastE1; k++) kg = g.up(kg);
   }
@@ -170,8 +173,8 @@ function weightTip(lastSets, ex, opt = {}) {
     }
     if (repsMin >= range.max) {
       // górna granica albo więcej (bez liczenia zapasu) → większy ciężar na dolną granicę
-      const u = progressSet({ ...base, r: Math.max(repsMin, range.max), range: { min: range.min, max: range.min - 1 } });
-      return out(Math.max(g.up(top), u.kg), { why: 'range', reps: range.min });
+      // górna granica zrobiona → jeden skok ciężaru z ustawień, nie więcej
+      return out(g.up(top), { why: 'range', reps: range.min });
     }
     return out(top, { why: 'range', reps: Math.min(range.max, repsMin + 1) });
   }

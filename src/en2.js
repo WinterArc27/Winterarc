@@ -567,4 +567,5 @@ export const EN2 = {
   'Przesuń palcem, przybliż dwoma palcami.': 'Drag to move, pinch to zoom.',
   'Przybliżenie': 'Zoom',
   'Ustaw zdjęcie': 'Set photo',
+  'Pokaże się tylko raz. Opis znajdziesz potem w Profil → Trening → „?” przy podpowiedzi.': 'Shown only once. Find the explanation later in Profile → Training → “?” next to the suggestion.',
 };

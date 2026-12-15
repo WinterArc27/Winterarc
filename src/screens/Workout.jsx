@@ -539,6 +539,13 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       return false;
     }
   });
+  // „Rozumiem” zapamiętane na koncie (działa na każdym telefonie i przeglądarce), nie tylko na tym urządzeniu
+  useEffect(() => {
+    if (tipSeen) return;
+    supabase.auth.getSession().then(({ data }) => {
+      if (data?.session?.user?.user_metadata?.tip_seen) setTipSeen(true);
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // zakres: z planu (gdy wpisany przy ćwiczeniu), inaczej domyślny z ustawień (profiles.default_range, np. '6-12')
   const rangeOf = (it) => {
     if (it.range?.max) return it.range;
@@ -806,6 +813,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           <p className="small" style={{ margin: 'var(--sp-3) 0 var(--sp-5)' }}>
             {t('Szare liczby w polach to cel na dziś: ostatnio +1 powtórzenie, najsilniejsza seria na górze. Dodatkowa seria bierze cel z niedawnego treningu, w którym serii było więcej, a jak takiego nie ma, tyle co ostatnio najsłabsza. Ptaszek przepisuje cel do serii, wpisanie liczby go zastępuje. Zegar przy ćwiczeniu pokazuje wartości z poprzedniego treningu.')}
           </p>
+          <p className="mute small" style={{ margin: '0 0 var(--sp-5)' }}>
+            {t('Pokaże się tylko raz. Opis znajdziesz potem w Profil → Trening → „?” przy podpowiedzi.')}
+          </p>
           <button
             className="btn small primary"
             onClick={() => {
@@ -813,6 +823,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 localStorage.setItem('silownia_tip_seen', '1');
               } catch {}
               setTipSeen(true);
+              supabase.auth.updateUser({ data: { tip_seen: true } }).catch(() => {});
             }}
           >
             {t('Rozumiem')}

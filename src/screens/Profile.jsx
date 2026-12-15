@@ -381,7 +381,13 @@ export default function Profile({ me, profile, onSaved }) {
                 </button>
               ))}
             </div>
-            <span className="mute small">{tr(hint)}</span>
+            {label.startsWith('Podpowiedź') ? (
+              <Info short={tr(hint)}>
+                {tr('Szare liczby w polach to cel na dziś: ostatnio +1 powtórzenie, najsilniejsza seria na górze. Dodatkowa seria bierze cel z niedawnego treningu, w którym serii było więcej, a jak takiego nie ma, tyle co ostatnio najsłabsza. Ptaszek przepisuje cel do serii, wpisanie liczby go zastępuje. Zegar przy ćwiczeniu pokazuje wartości z poprzedniego treningu.')}
+              </Info>
+            ) : (
+              <span className="mute small">{tr(hint)}</span>
+            )}
             {label.startsWith('Podpowiedź') && suggest && adv && (
               <div className="sub-opts">
                 <div>

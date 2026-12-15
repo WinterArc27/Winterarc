@@ -4931,23 +4931,21 @@ button.card:active,
   border-radius: var(--r-in-card);
 }
 
-/* ---------- zdjęcia: rozmyty zarys do czasu wczytania (blur placeholder) ---------- */
-.content img:not(.loaded),
-.modal img:not(.loaded),
-.header img:not(.loaded) {
+/* ---------- zdjęcia: rozmyty zarys do czasu wczytania (blur placeholder) ----------
+   tylko duże zdjęcia (klasa .blurup: zdjęcia treningów, komentarzy, sylwetki); nie miniatury ćwiczeń
+   i awatary (w Safari rozmycie wychodziło poza zaokrąglenie i zostawiało ciemną ramkę) */
+img.blurup:not(.loaded) {
   background: var(--fill-3);
   filter: blur(10px);
   opacity: 0.5;
 }
-.content img,
-.modal img,
-.header img {
+img.blurup.loaded {
+  filter: none;
+  opacity: 1;
   transition: filter var(--t-slow) var(--ease), opacity var(--t-slow) var(--ease);
 }
 @media (prefers-reduced-motion: reduce) {
-  .content img,
-  .modal img,
-  .header img {
+  img.blurup.loaded {
     transition: none;
   }
 }

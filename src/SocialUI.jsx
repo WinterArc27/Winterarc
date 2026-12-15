@@ -124,7 +124,7 @@ export function Photo({ path, className = '' }) {
     <>
     {big && <Lightbox src={url} onClose={() => setBig(false)} />}
     <img
-      className={`post-photo ${className}`}
+      className={`post-photo blurup ${className}`}
       src={url}
       alt={t('Zdjęcie')}
       loading="lazy"

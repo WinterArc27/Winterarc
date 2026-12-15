@@ -4692,8 +4692,6 @@ button.card:active,
 }
 .mc-table {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: var(--sp-7);
 }
 .mc-row {
   display: grid;

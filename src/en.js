@@ -25,6 +25,7 @@ export const EQUIP_EN = {
 
 // formy angielskie: [liczba pojedyncza, mnoga], klucz to polska forma pojedyncza
 export const PLURAL_EN = {
+  'nowy rekord': ['new record', 'new records'],
   ćwiczenie: ['exercise', 'exercises'],
   trening: ['workout', 'workouts'],
   seria: ['set', 'sets'],

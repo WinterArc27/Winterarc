@@ -13,6 +13,7 @@ import ExThumb from './ExThumb.jsx';
 import { shakeLast } from './shake';
 import Chevron from './Chevron';
 import Empty from './Empty';
+import Icon from './Icon';
 
 // ---------- reakcje (ogień, mięsień) ----------
 export function Reactions({ reactions, setReactions, workoutId, weId = null, me, compact = false }) {
@@ -49,7 +50,7 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
             aria-label={`${t(r.label)}${mine ? t(', kliknij by cofnąć') : ''}`}
             aria-pressed={mine}
           >
-            <span aria-hidden="true">{r.emoji}</span>
+            <Icon name={r.icon} size={20} />
             {n > 0 && <b>{n}</b>}
           </button>
         );
@@ -69,7 +70,7 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
               </button>
             </div>
             <div className="seg">
-              {[['all', `${t('Wszystkie')} ${here.length}`], ...REACTIONS.filter((r) => here.some((x) => x.kind === r.kind)).map((r) => [r.kind, `${r.emoji} ${here.filter((x) => x.kind === r.kind).length}`])].map(([k, l]) => (
+              {[['all', `${t('Wszystkie')} ${here.length}`], ...REACTIONS.filter((r) => here.some((x) => x.kind === r.kind)).map((r) => [r.kind, <><Icon name={r.icon} size={16} /> {here.filter((x) => x.kind === r.kind).length}</>])].map(([k, l]) => (
                 <button key={k} className={whoTab === k ? 'on' : ''} onClick={() => setWhoTab(k)}>
                   {l}
                 </button>
@@ -85,7 +86,7 @@ export function Reactions({ reactions, setReactions, workoutId, weId = null, me,
                     <Avatar profile={who[uid]} size={32} />
                     {uid === me.id ? t('Ty') : who[uid]?.name || '?'}
                   </span>
-                  <span aria-hidden="true">{REACTIONS.filter((r) => kinds.includes(r.kind)).map((r) => r.emoji).join(' ')}</span>
+                  <span className="row" style={{ gap: 'var(--sp-2)' }}>{REACTIONS.filter((r) => kinds.includes(r.kind)).map((r) => <Icon key={r.kind} name={r.icon} size={20} />)}</span>
                 </div>
               ));
             })()}

@@ -846,14 +846,14 @@ label.field select {
 .rest .time {
   font-family: var(--display);
   font-weight: 800;
-  font-size: var(--fs-4xl);
+  font-size: var(--fs-6xl);
   line-height: 1;
   color: var(--accent-text);
   font-variant-numeric: tabular-nums;
 }
 
 .rest .bar {
-  height: 4px;
+  height: 6px;
   border-radius: var(--r-xs);
   background: var(--lime-soft);
   margin-top: var(--sp-5);
@@ -2913,14 +2913,9 @@ body:has(.modal) .content {
   color: var(--text);
 }
 
-.streak svg {
-  width: 22px;
-  height: 22px;
-  fill: var(--flame, #ff8a2b);
-}
-
-.streak.off svg {
-  fill: var(--mute);
+.streak.off .icon {
+  filter: grayscale(1);
+  opacity: 0.5;
 }
 
 /* Apple Zdrowie (Profil) */
@@ -4601,4 +4596,67 @@ button.card:active,
 /* miejsce na sylwetkę, zanim wczytają się wpisy wagi (bez skoku wyniku i układu) */
 .bm-wait {
   min-height: 420px;
+}
+
+/* kolorowe ikony (src/Icon.jsx) w linii z tekstem */
+.icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.15em;
+}
+
+/* ---------- rekordy w podsumowaniu ---------- */
+.pr-card {
+  border: 1px solid color-mix(in srgb, #f2b632 45%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, #f2b632 12%, var(--card)), var(--card) 70%);
+  animation: rise var(--t-slow) var(--ease-spring);
+}
+.pr-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-5);
+  font-family: var(--display);
+  font-size: var(--fs-3xl);
+}
+.pr-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-5);
+  padding: var(--sp-4) 0;
+  border-top: 1px solid var(--line);
+}
+.pr-val {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pr-gain {
+  margin-left: var(--sp-3);
+  color: #e0a92a;
+  font-weight: 700;
+}
+:root[data-theme='light'] .pr-gain {
+  color: #8a6512;
+}
+.pr-card > .mute {
+  margin-top: var(--sp-3);
+}
+/* seria z rekordem w trakcie treningu: złoty puchar przy numerze serii */
+.setnum.pr {
+  background: color-mix(in srgb, #f2b632 22%, transparent);
+  color: transparent;
+  position: relative;
+}
+.setnum.pr .icon {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+/* trening czekający na internet */
+.net-wait {
+  border: 1px solid var(--warn-line);
+  background: color-mix(in srgb, var(--warn) 10%, var(--card));
 }

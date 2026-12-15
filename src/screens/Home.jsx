@@ -8,6 +8,7 @@ import PlanWeek from './Plan';
 import { useI18n } from '../i18n';
 import { U } from '../Num';
 import Skeleton from '../Skeleton';
+import Icon from '../Icon';
 
 export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onProfileSaved }) {
   const { t, tp, group } = useI18n();
@@ -140,7 +141,7 @@ function StarterCard({ me, list }) {
     <div className={`card starter ${ok ? 'ok' : ''}`}>
       <div className="row between">
         <b>{t('Start w ekipie')}</b>
-        <span className="mute small">{ok ? t('Zrobione! 🎉') : t('Zostało dni: {n}', { n: daysLeft })}</span>
+        <span className="mute small">{ok ? <><Icon name="party" size={14} /> {t('Zrobione!')}</> : t('Zostało dni: {n}', { n: daysLeft })}</span>
       </div>
       <div className="mute small">{t('{n} treningi w pierwszym tygodniu', { n: STARTER_GOAL })}</div>
       <div className="starter-dots" aria-label={`${Math.min(done, STARTER_GOAL)}/${STARTER_GOAL}`}>

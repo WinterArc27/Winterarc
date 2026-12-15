@@ -254,8 +254,8 @@ export function challengeTable(workouts, profiles, ch) {
 
 // ---------- reakcje ----------
 export const REACTIONS = [
-  { kind: 'fire', emoji: '🔥', label: 'Ogień' },
-  { kind: 'muscle', emoji: '💪', label: 'Mięsień' },
+  { kind: 'fire', icon: 'fire', label: 'Ogień' },
+  { kind: 'muscle', icon: 'muscle', label: 'Mięsień' },
 ];
 
 export async function fetchReactions() {

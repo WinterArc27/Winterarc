@@ -27,6 +27,7 @@ import { weekStreak } from './socialData';
 import { useI18n, readLang } from './i18n';
 import Skeleton from './Skeleton';
 import Empty from './Empty';
+import ColorIcon from './Icon';
 
 const DRAFT_KEY = 'silownia_draft_v1';
 
@@ -113,7 +114,8 @@ export default function App() {
   const { t, setLang } = useI18n();
   const [crewNew, setCrewNew] = useState(false);
   const [onboardSeen, setOnboardSeen] = useState(false);
-  const [tab, setTabState] = useState('start');
+  // trening czekający na internet: po otwarciu aplikacji od razu ekran treningu (tam zapisze się sam)
+  const [tab, setTabState] = useState(() => (loadDraft()?.pendingFinish ? 'trening' : 'start'));
   const [draft, setDraftState] = useState(loadDraft);
   const [summary, setSummary] = useState(null); // id zapisanego treningu do podsumowania
   // powrót po edycji treningu otwartej z progresu ćwiczenia: {g, name} = ekran tego ćwiczenia w Wynikach
@@ -277,9 +279,7 @@ export default function App() {
         <div className="row hdr-right">
           {tab === 'start' && streak !== null && (
             <span className={`streak ${streak ? '' : 'off'}`} aria-label={t('Seria tygodni z treningiem: {n}', { n: streak })}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z" />
-              </svg>
+              <ColorIcon name="fire" size={22} />
               {streak}
             </span>
           )}

@@ -12,6 +12,7 @@ import Avatar from '../Avatar';
 import AvatarCrop from '../AvatarCrop';
 import { useI18n } from '../i18n';
 import Chevron from '../Chevron';
+import Icon from '../Icon';
 
 // pole do wpisania własnego koloru HEX (np. #b6ff2e); zapisuje dopiero poprawny kod
 function HexInput({ value, onChange }) {
@@ -599,7 +600,7 @@ export default function Profile({ me, profile, onSaved }) {
                   <Avatar profile={p} size={32} />
                   {p.id === me.id ? tr('{name} (Ty)', { name: p.name }) : p.name}
                 </span>
-                <span className="mute small">{n > 0 ? `🔥 ${n} ${tr('tyg.')}` : ''} <Chevron /></span>
+                <span className="mute small">{n > 0 ? <><Icon name="fire" size={14} /> {n} {tr('tyg.')}</> : ''} <Chevron /></span>
               </button>
             );
           })}

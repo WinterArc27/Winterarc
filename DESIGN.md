@@ -419,3 +419,6 @@ Stany: wciśnięty `scale(0.97)`, wyłączony `opacity: 0.45`, fokus obwódka ak
   8. Awatary: rozmiary 32 (listy) / 40 (nagłówek, feed) / 72 (profil), cienka obwódka `--line-strong`.
 - **Zdjęcie profilowe (14.12):** po wyborze pliku kadrowanie (`AvatarCrop`): przesuwanie, przybliżanie dwoma palcami / suwakiem / kółkiem, okrągły podgląd, zapis 480×480 JPEG.
 - **Pasek dolny na iPhonie (14.12):** przyciski kończą się tak, żeby kreska iPhone'a była na środku między nimi a dolną krawędzią ekranu (`max(--sp-4, safe-area − 13px)`).
+- **Ikony (15.12):** zamiast emoji kolorowe ikony SVG z gradientem (`src/Icon.jsx`: ogień, puchar, mięsień, konfetti). Nowe ikony w aplikacji dodawać tam, nie jako emoji.
+- **Rekordy (15.12):** w podsumowaniu złota karta „N nowych rekordów” (ćwiczenie, szac. max, +kg); w trakcie treningu złoty puchar w miejscu numeru serii z rekordem.
+- **Przerwa (15.12):** duży licznik (`--fs-6xl`), tyknięcia na 3-2-1 i dwa tony na koniec (`src/beep.js`).

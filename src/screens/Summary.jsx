@@ -10,7 +10,8 @@ import { volumeOfW } from '../socialData';
 import { useI18n, exLabel } from '../i18n';
 import Info from '../Info';
 import ExThumb from '../ExThumb.jsx';
-import { CountUp } from '../Num';
+import { CountUp, U } from '../Num';
+import Icon from '../Icon';
 
 const WEEK = 7 * 864e5;
 
@@ -82,7 +83,16 @@ export default function Summary({ me, workoutId, onClose }) {
             if (sc !== null && (prev === null || sc > prev)) prev = sc;
           }
         }
-        return { we, name, best, score, prev, prevIso, hasPrev: pool.length > 0 };
+        // rekord: szac. max lepszy niż kiedykolwiek wcześniej w tym ćwiczeniu (pierwszy raz = bez rekordu)
+        let allBest = 0;
+        for (const x of same)
+          for (const e of x.workout_exercises || []) {
+            if (e.exercise_id !== we.exercise_id) continue;
+            const b = bestSet(e, bwAt(new Date(x.started_at).getTime()));
+            if (b && b.e1rm > allBest) allBest = b.e1rm;
+          }
+        const pr = best && allBest > 0 && best.e1rm > allBest * 1.001 ? { gain: best.e1rm - allBest } : null;
+        return { we, name, best, score, prev, prevIso, hasPrev: pool.length > 0, pr };
       })
       // od największego progresu, przez utrzymanie (i nowe), do regresu
       .map((r) => ({ ...r, d: r.cardio ? (r.cprev ? Math.round((r.cardio.dur - r.cprev.dur) / 60) : 0) : r.score !== null && r.prev !== null ? r.score - r.prev : 0 }))
@@ -163,6 +173,28 @@ export default function Summary({ me, workoutId, onClose }) {
         </div>
       </div>
 
+      {view.rows.some((r) => r.pr) && (
+        <div className="card pr-card">
+          <div className="pr-head">
+            <Icon name="trophy" size={30} />
+            <b>{tp(view.rows.filter((r) => r.pr).length, 'nowy rekord', 'nowe rekordy', 'nowych rekordów').replace(/^/, `${view.rows.filter((r) => r.pr).length} `)}</b>
+          </div>
+          {view.rows
+            .filter((r) => r.pr)
+            .map((r) => (
+              <div className="pr-row" key={r.we.id}>
+                <span>{exLabel(r.we.exercises) || r.name}</span>
+                <span className="pr-val">
+                  {fmt(r.best.e1rm, 1)}
+                  <U>kg</U>
+                  <small className="pr-gain">+{fmt(r.pr.gain, 1)}</small>
+                </span>
+              </div>
+            ))}
+          <div className="mute small">{t('szac. max (z ciężaru, powtórzeń i RIR)')}</div>
+        </div>
+      )}
+
       {view.newB.length > 0 && (
         <div className="card center-text">
           <div className="lvl-name" style={{ color: 'var(--accent-text)', margin: 'var(--sp-1) 0 var(--sp-3)' }}>
@@ -196,7 +228,7 @@ export default function Summary({ me, workoutId, onClose }) {
               </div>
               {r.records.map((x) => (
                 <div className="wv-pr small" key={x}>
-                  🏆 {x}
+                  <Icon name="trophy" size={16} /> {x}
                 </div>
               ))}
             </div>

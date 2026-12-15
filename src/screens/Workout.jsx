@@ -188,6 +188,8 @@ export function weekRirOf(plan, date = new Date()) {
 // wartość tygodnia: liczba (RIR we wszystkich seriach) albo „3/2” (wszystkie serie / ostatnia seria)
 export { rirVal, weekIdxOf } from '../rir';
 import { rirVal, weekIdxOf } from '../rir';
+import Icon from '../Icon';
+import { restDone, tick, unlockAudio } from '../beep';
 
 // seria do zapisu: cardio = wpisany czas, reszta = powtórzenia
 const filledSet = (it, s) => (isCardio(it.exercise) ? parseNum(s.dur) > 0 : parseNum(s.reps) > 0);
@@ -298,6 +300,19 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const update = (next) => setDraft({ ...draft, items: next });
   const elapsed = Math.max(0, Math.floor((now - draft.startedAt) / 1000));
   const restLeft = rest ? Math.ceil((rest.end - now) / 1000) : 0;
+  // sygnał przerwy: ciche tyknięcia na 3, 2, 1 i dwa tony na koniec (raz)
+  const lastTick = useRef(null);
+  useEffect(() => {
+    if (!rest || me.restSound === false) return;
+    if (restLeft > 0 && restLeft <= 3 && lastTick.current !== restLeft) {
+      lastTick.current = restLeft;
+      tick();
+    }
+    if (restLeft <= 0 && !rest.beeped) {
+      restDone();
+      setRest((r) => (r ? { ...r, beeped: true } : r));
+    }
+  }, [rest, restLeft]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // dodaje ćwiczenie z jedną serią; kolejne serie (przycisk + Seria) biorą podpowiedź
   // z serii o tym samym numerze z ostatniego razu. Gdy ostatnio było mniej serii, szukamy tej serii
@@ -369,7 +384,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const ex = it.exercise;
     return isBodyweight(ex) ? (Number(me.bodyWeight) || 0) + w : effKg(w, hasPulley(ex) ? ratioOf(it) : 1);
   };
-  async function checkRecord(it, set) {
+  // serie z rekordem w tym treningu (złoty puchar przy numerze serii): klucz „id ćwiczenia:numer serii”
+  const [prSets, setPrSets] = useState(() => new Set());
+  async function checkRecord(it, set, j) {
     const ex = it.exercise;
     if (!ex?.id) return;
     const now = e1rm(loadOf(it, parseNum(set.weight)), parseNum(set.reps), set.rpe === '' ? null : set.rpe);
@@ -398,6 +415,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     if (now > prev * 1.001) {
       bestRef.current[ex.id] = now;
       setPr({ name: exName(ex), kg: now });
+      setPrSets((old) => new Set(old).add(`${ex.id}:${j}`));
       navigator.vibrate?.([30, 40, 30]);
     }
   }
@@ -426,8 +444,9 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         return { ...it, sets, open: next && sets.every((x) => x.done) ? false : it.open };
       })
     );
-    if (next && !s.warm && !isCardio(items[i].exercise)) checkRecord(items[i], { ...s, ...patch });
+    if (next && !s.warm && !isCardio(items[i].exercise)) checkRecord(items[i], { ...s, ...patch }, j);
     if (next && me.showRest !== false) {
+      unlockAudio(); // dotknięcie = zgoda iPhone'a na dźwięk końca przerwy
       const len = s.warm ? 45 : REST_SECONDS;
       setRest({ end: Date.now() + len * 1000, len });
       setNow(Date.now());
@@ -539,6 +558,47 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       return false;
     }
   });
+  // ekran nie gaśnie w trakcie treningu (Screen Wake Lock; iPhone od iOS 16.4, w aplikacji z ekranu głównego od 18.4).
+  // Po powrocie do aplikacji blokada jest zakładana ponownie (system zdejmuje ją po przejściu w tło).
+  useEffect(() => {
+    if (editing || !('wakeLock' in navigator)) return undefined;
+    let lock = null;
+    let alive = true;
+    const take = async () => {
+      if (!alive || document.visibilityState !== 'visible' || lock) return;
+      try {
+        lock = await navigator.wakeLock.request('screen');
+        lock.addEventListener('release', () => {
+          lock = null;
+        });
+      } catch {
+        /* np. tryb oszczędzania baterii: ekran gaśnie normalnie */
+      }
+    };
+    take();
+    document.addEventListener('visibilitychange', take);
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', take);
+      lock?.release().catch(() => {});
+    };
+  }, [editing]);
+  // trening czekający na internet: zapis od razu po powrocie zasięgu (i próba co 20 s)
+  const finishRef2 = useRef(null);
+  finishRef2.current = finish;
+  const savingRef = useRef(false);
+  savingRef.current = saving;
+  useEffect(() => {
+    if (!draft.pendingFinish) return undefined;
+    const go = () => navigator.onLine && !savingRef.current && finishRef2.current?.();
+    window.addEventListener('online', go);
+    const iv = setInterval(go, 20000);
+    go();
+    return () => {
+      window.removeEventListener('online', go);
+      clearInterval(iv);
+    };
+  }, [Boolean(draft.pendingFinish)]); // eslint-disable-line react-hooks/exhaustive-deps
   // „Rozumiem” zapamiętane na koncie (działa na każdym telefonie i przeglądarce), nie tylko na tym urządzeniu
   useEffect(() => {
     if (tipSeen) return;
@@ -647,15 +707,20 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     }
     setErr('');
     if (editing) return saveEdit(valid);
+    // bez internetu (częste na siłowni): trening czeka w telefonie i zapisze się sam, gdy wróci zasięg
+    const endedAt = draft.pendingFinish?.endedAt || Date.now();
+    if (!navigator.onLine) return waitForNet(endedAt);
     setSaving(true);
     const ss = superNumbers(valid);
+    // pozostałość po zapisie przerwanym przez brak zasięgu
+    if (draft.pendingFinish?.orphan) await supabase.from('workouts').delete().eq('id', draft.pendingFinish.orphan);
 
     const { data: w, error: e1 } = await supabase
       .from('workouts')
       .insert({
         user_id: me.id,
         started_at: new Date(draft.startedAt).toISOString(),
-        duration_min: Math.max(1, Math.round((Date.now() - draft.startedAt) / 60000)),
+        duration_min: Math.max(1, Math.round((endedAt - draft.startedAt) / 60000)),
         visibility: visibility,
         name: (draft.name || '').trim() || null,
         plan_id: draft.planId || null, // trening z planu (v19)
@@ -663,7 +728,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       })
       .select()
       .single();
-    if (e1) return fail(e1);
+    if (e1) return fail(e1, null, endedAt);
 
     const { data: wes, error: e2 } = await supabase
       .from('workout_exercises')
@@ -680,7 +745,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         }))
       )
       .select();
-    if (e2) return fail(e2, w.id);
+    if (e2) return fail(e2, w.id, endedAt);
 
     const rows = valid.flatMap((it, pos) => {
       const we = wes.find((x) => x.position === pos);
@@ -697,11 +762,11 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       }));
     });
     const { error: e3 } = await supabase.from('sets').insert(rows);
-    if (e3) return fail(e3, w.id);
+    if (e3) return fail(e3, w.id, endedAt);
 
     if (visibility === 'selected') {
       const e4 = await saveSharing(w.id, 'selected', share.users);
-      if (e4) return fail(e4, w.id);
+      if (e4) return fail(e4, w.id, endedAt);
     }
 
     await uploadPhotos(w.id, wes);
@@ -758,9 +823,20 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     onSaved ? onSaved(draft.editingId) : onDone();
   }
 
-  async function fail(error, workoutId) {
+  function waitForNet(endedAt, orphan = null) {
+    setSaving(false);
+    setErr('');
+    setDraft({ ...draft, pendingFinish: { endedAt, orphan: orphan || draft.pendingFinish?.orphan || null } });
+  }
+  async function fail(error, workoutId, endedAt) {
+    const net = !navigator.onLine || /fetch|network|load failed|timed out/i.test(error?.message || '');
     // sprzątamy niedokończony zapis (serie i ćwiczenia usuną się kaskadowo)
-    if (workoutId) await supabase.from('workouts').delete().eq('id', workoutId);
+    let orphan = null;
+    if (workoutId) {
+      const { error: de } = await supabase.from('workouts').delete().eq('id', workoutId);
+      if (de) orphan = workoutId;
+    }
+    if (net && !editing) return waitForNet(endedAt || Date.now(), orphan);
     setSaving(false);
     shake(finishRef.current);
     setErr(t('Nie udało się zapisać:') + ' ' + error.message);
@@ -778,7 +854,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       {pr &&
         createPortal(
           <div className="pr-toast" role="status" aria-live="polite" onClick={() => setPr(null)}>
-            <span className="pr-toast-icon" aria-hidden="true">🏆</span>
+            <span className="pr-toast-icon"><Icon name="trophy" size={28} /></span>
             <span>
               <b>{t('Rekord!')}</b>
               <span className="small">{t('{name}: szac. max {kg} kg', { name: pr.name, kg: fmt(pr.kg) })}</span>
@@ -806,6 +882,18 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         aria-label={t('Nazwa treningu')}
         maxLength={60}
       />
+
+      {draft.pendingFinish && (
+        <div className="card net-wait" role="status">
+          <b>{t('Czeka na internet')}</b>
+          <p className="mute small" style={{ margin: 'var(--sp-2) 0 var(--sp-5)' }}>
+            {t('Trening jest bezpieczny w telefonie i zapisze się sam, gdy wróci zasięg. Możesz zamknąć aplikację.')}
+          </p>
+          <button className="btn small primary" onClick={() => finish()} disabled={saving}>
+            {saving ? t('Zapisuję…') : t('Spróbuj teraz')}
+          </button>
+        </div>
+      )}
 
       {setsMode && !tipSeen && items.some((it) => it.lastSets?.length) && (
         <div className="card first-tip">
@@ -1134,11 +1222,12 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           {it.sets.map((s0, j) => ((s) => (
             <div className={`set-row ${s.done ? 'done' : ''}`} key={j}>
               <button
-                className={`setnum ${s.warm ? 'warm' : ''}`}
+                className={`setnum ${s.warm ? 'warm' : ''} ${s.done && !s.warm && prSets.has(`${it.exercise?.id}:${j}`) ? 'pr' : ''}`}
                 onClick={() => setField(i, j, 'warm', !s.warm)}
                 aria-label={s.warm ? t('Seria rozgrzewkowa, kliknij by zmienić na zwykłą') : t('Zwykła seria, kliknij by oznaczyć jako rozgrzewkową')}
               >
                 {s.warm ? 'R' : j + 1}
+                {s.done && !s.warm && prSets.has(`${it.exercise?.id}:${j}`) && <Icon name="trophy" size={18} />}
               </button>
               <input
                 inputMode="decimal"

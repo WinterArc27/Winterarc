@@ -4961,3 +4961,18 @@ img.blurup.loaded {
 .comment.pending {
   opacity: 0.55;
 }
+
+/* trofea: nazwa zawsze zajmuje miejsce na 2 linijki (wyśrodkowana), więc paski postępu i podpisy
+   są na jednej wysokości niezależnie od długości nazwy; podpis może zejść do drugiej linijki zamiast się uciąć */
+.tr-item .tr-name,
+.tr-tile .tr-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.2em;
+}
+.tr-item .tr-prog {
+  max-width: 100%;
+  line-height: 1.2;
+  text-wrap: balance;
+}

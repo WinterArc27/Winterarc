@@ -12,12 +12,13 @@ import GroupIcon from '../GroupIcon.jsx';
 import MiniFigure from '../MiniFigure.jsx';
 import { shakeLast } from '../shake';
 import ExerciseOpen from '../ExerciseOpen';
+import Skeleton from '../Skeleton';
 
 // Lista ćwiczeń z filtrem po partii mięśni i sprzęcie.
 // Tryb wyboru (pick): kliknięcie ćwiczenia wywołuje onPick(ćwiczenie).
 export default function Exercises({ me, pick = false, onPick }) {
   const { t, lang, exName, group: groupName, equip: equipName } = useI18n();
-  const [list, setList] = useState([]);
+  const [list, setList] = useState(null); // null = wczytuje się (szkielet zamiast „Nic nie znaleziono”)
   const [q, setQ] = useState('');
   const [group, setGroup] = useState('');
   const [equip, setEquip] = useState('');
@@ -36,9 +37,9 @@ export default function Exercises({ me, pick = false, onPick }) {
 
   // w filtrze wyciąg liczy się jako maszyna
   const equipOf = (e) => (e === 'wyciąg' ? 'maszyna' : e);
-  const equipments = useMemo(() => [...new Set(list.map((e) => equipOf(e.equipment)))].sort((a, b) => a.localeCompare(b, 'pl')), [list]);
+  const equipments = useMemo(() => [...new Set((list || []).map((e) => equipOf(e.equipment)))].sort((a, b) => a.localeCompare(b, 'pl')), [list]);
 
-  const filtered = list.filter(
+  const filtered = (list || []).filter(
     (e) =>
       (!group || e.muscle_group === group) &&
       (!equip || equipOf(e.equipment) === equip) &&
@@ -123,7 +124,8 @@ export default function Exercises({ me, pick = false, onPick }) {
         );
       })}
 
-      {filtered.length === 0 && <p className="mute">{t('Nic nie znaleziono.')}</p>}
+      {list === null && <Skeleton cards={3} />}
+      {list !== null && filtered.length === 0 && <p className="mute">{t('Nic nie znaleziono.')}</p>}
       {openEx && <ExerciseOpen me={me} ex={openEx} onClose={() => setOpenEx(null)} />}
 
       <div className="section-title">{t('Własne ćwiczenie')}</div>

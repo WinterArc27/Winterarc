@@ -32,3 +32,9 @@
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache"
+
+# czcionki (nazwy plików się nie zmieniają): rok w pamięci telefonu
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

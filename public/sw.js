@@ -60,7 +60,7 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
-  if (/^\/(ex|body)\/|\.(png|jpg|jpeg|webp|svg|webmanifest)$/.test(url.pathname)) {
+  if (/^\/(ex|body|fonts)\/|\.(png|jpg|jpeg|webp|svg|webmanifest|woff2)$/.test(url.pathname)) {
     e.respondWith(
       caches.match(req).then((hit) => {
         const net = fetch(req)

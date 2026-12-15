@@ -12,7 +12,13 @@ const DEFS = {
   },
   muscle: {
     grad: ['#ffc08a', '#f08a4b', '#c9612c'],
-    d: 'M14.5 3.5c1.6-.4 3 .5 3.3 1.9.2 1-.3 1.8-1.2 2.2l-1.4.6.9 2.6c2.4-.9 5 .4 5.6 2.9.7 2.8-1.2 5.6-4.1 6.1-3.4.6-6.6.6-9.9-.2-2.3-.6-3.9-2.6-3.9-5V9.1c0-.8.6-1.5 1.4-1.6l1.6-.1c.7 0 1.3.4 1.5 1.1l.7 2.4 1.8-.5-1.1-4.2c-.3-1.3.4-2.5 1.7-2.8l3.1-.9z',
+    // zgięta ręka z prostych kształtów: ramię, biceps, przedramię, pięść
+    shapes: [
+      ['rect', { x: 2.5, y: 13, width: 12, height: 6.5, rx: 3.25 }],
+      ['ellipse', { cx: 8.8, cy: 12.6, rx: 4.8, ry: 4.1 }],
+      ['rect', { x: 12.2, y: 5.5, width: 5.6, height: 12.5, rx: 2.8, transform: 'rotate(-12 15 11.75)' }],
+      ['circle', { cx: 14.6, cy: 5.2, r: 3.3 }],
+    ],
   },
   party: {
     grad: ['#7ee0ff', '#4f8cff', '#9a5cff'],
@@ -34,7 +40,9 @@ export default function Icon({ name, size = 18, className = '' }) {
           <stop offset="1" stopColor={ic.grad[2]} />
         </linearGradient>
       </defs>
-      {ic.stroke ? (
+      {ic.shapes ? (
+        ic.shapes.map(([Tag, p], k) => <Tag key={k} {...p} fill={`url(#${id})`} />)
+      ) : ic.stroke ? (
         <path d={ic.d} fill="none" stroke={`url(#${id})`} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       ) : (
         <path d={ic.d} fill={`url(#${id})`} />

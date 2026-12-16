@@ -462,7 +462,6 @@ table,
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--sp-7) var(--sp-7) var(--sp-9);
-  -webkit-overflow-scrolling: touch;
 }
 
 /* ---------- dolny pasek ---------- */
@@ -5051,4 +5050,16 @@ img.blurup.loaded {
 .crew-pick-note {
   width: 100%;
   margin: var(--sp-2) 0 var(--sp-4);
+}
+
+/* Okna i arkusze (menu ekipy, superseria, potwierdzenia, ekrany na cały ekran) są w środku listy, a pasek
+   dolny i nagłówek leżą nad nią; Safari na iPhonie potrafi wtedy narysować pasek NAD oknem (dół arkusza
+   chował się pod paskiem). Gdy okno jest otwarte, pasek i nagłówek się chowają. */
+body:has(.sheet-back, .dialog-back, .modal, .lightbox) .app > .nav,
+body:has(.sheet-back, .dialog-back, .modal, .lightbox) .app > .header {
+  visibility: hidden;
+}
+/* kilka ekip: opisy są pod ekipami, u góry zostaje tylko aparat (po prawej) */
+.share-desc:not(:has(textarea)) {
+  justify-content: flex-end;
 }

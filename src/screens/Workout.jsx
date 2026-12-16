@@ -301,7 +301,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     fetchCrews().then(setCrews);
   }, []);
   const share = { on: true, visibility: 'crew', users: [], ...(draft.share || {}) };
-  if (!share.crews && crews.length) share.crews = lastShareCrews(crews);
+  // brak zaznaczonej ekipy (np. trening zaczęty przed wczytaniem ekip): te z ostatniego razu
+  if (!(share.crews || []).some((id) => crews.some((c) => c.id === id)) && crews.length) share.crews = lastShareCrews(crews);
   const setShare = (v) => setDraft({ ...draft, share: v });
   const visibility = share.on ? share.visibility : 'private';
   const mode = me.effortMode || 'rpe';
@@ -784,11 +785,11 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       if (e4) return fail(e4, w.id, endedAt);
     }
 
-    // którym ekipom (i z jakim opisem): pierwsza z opisem treningu, kolejne z własnym (puste = opis treningu)
+    // którym ekipom (i z jakim opisem): pierwsza z opisem treningu, kolejne każda z własnym (puste = bez opisu)
     const toCrews = crews.length > 1 ? (share.crews || []).filter((id) => crews.some((c) => c.id === id)) : crews.map((c) => c.id);
     if (toCrews.length) {
       const { error: e5 } = await supabase.from('workout_crews').insert(
-        toCrews.map((id, k) => ({ workout_id: w.id, crew_id: id, note: k > 0 && share.notes?.[id]?.trim() ? share.notes[id].trim() : null }))
+        toCrews.map((id, k) => ({ workout_id: w.id, crew_id: id, note: k > 0 ? (share.notes?.[id] || '').trim() : null }))
       );
       if (e5) return fail(e5, w.id, endedAt);
       if (crews.length > 1) rememberShareCrews(toCrews);

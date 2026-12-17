@@ -4963,3 +4963,12 @@ button.card:active,
 .comment.pending {
   opacity: 0.55;
 }
+
+.mc-pic {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--sp-4);
+}
+.mc-pic:empty {
+  display: none;
+}

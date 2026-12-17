@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useI18n } from './i18n';
 import { e1rm, fmt, isBodyweight, parseNum } from './lib';
 import { U } from './Num';
+import ExThumb from './ExThumb';
 
 // Kalkulator maksa (jak „One Rep Max Calculator”): z jednej serii (ciężar × powtórzenia, RIR) szacowany max
 // i ciężar na 1, 2, 3 … 15 powtórzeń do upadku (Epley, ten sam wzór co w całej aplikacji).
@@ -38,6 +39,9 @@ export default function MaxCalc({ ex, best = null, bw = 0 }) {
 
   return (
     <div className="card max-calc">
+      <div className="mc-pic">
+        <ExThumb ex={ex} size={128} />
+      </div>
       <div className="mc-in">
         <label>
           <span className="mute small">{bodyW ? t('Dodatek kg') : t('Ciężar kg')}</span>

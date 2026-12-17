@@ -952,11 +952,13 @@ label.field select {
 /* pasek przerwy: pojawia się po odhaczeniu serii */
 .rest {
   position: sticky;
-  bottom: calc(var(--nav-h, 0px) + 6px);
+  /* przyklejony do dolnego paska, bez szczeliny, na całą szerokość */
+  bottom: var(--nav-h, 0px);
   z-index: 5;
-  margin-top: var(--sp-7);
+  margin: var(--sp-7) calc(var(--sp-7) * -1) 0;
   padding: var(--sp-6) var(--sp-7);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  border-bottom-width: 0;
   background: color-mix(in srgb, var(--lime) 12%, var(--card-solid));
   border: 1.5px solid var(--lime);
   box-shadow: var(--shadow-3);

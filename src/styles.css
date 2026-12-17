@@ -4965,9 +4965,17 @@ button.card:active,
 }
 
 .mc-pic {
+  /* biały pas od krawędzi do krawędzi karty, grafika (białe tło) na środku */
   display: flex;
   justify-content: center;
-  margin-bottom: var(--sp-4);
+  background: #fff;
+  margin: calc(var(--sp-7) * -1) calc(var(--sp-7) * -1) var(--sp-6);
+  padding: var(--sp-5) 0;
+  border-radius: calc(var(--r-card) - 1px) calc(var(--r-card) - 1px) 0 0;
+  overflow: hidden;
+}
+.mc-pic .ex-thumb {
+  border-radius: 0;
 }
 .mc-pic:empty {
   display: none;

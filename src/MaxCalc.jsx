@@ -40,7 +40,7 @@ export default function MaxCalc({ ex, best = null, bw = 0 }) {
   return (
     <div className="card max-calc">
       <div className="mc-pic">
-        <ExThumb ex={ex} size={128} />
+        <ExThumb ex={ex} size={160} />
       </div>
       <div className="mc-in">
         <label>

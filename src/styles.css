@@ -951,16 +951,20 @@ label.field select {
 
 /* pasek przerwy: pojawia się po odhaczeniu serii */
 .rest {
-  position: sticky;
-  /* przyklejony do dolnego paska, bez szczeliny, na całą szerokość */
+  /* przyklejony do dolnego paska (position: fixed, bo sticky liczy odstęp od brzegu pola z paddingiem) */
+  position: fixed;
+  left: 0;
+  right: 0;
   bottom: var(--nav-h, 0px);
+  max-width: 520px;
+  margin: 0 auto;
   z-index: 5;
-  margin: var(--sp-7) calc(var(--sp-7) * -1) 0;
   padding: var(--sp-6) var(--sp-7);
   border-radius: var(--r-lg) var(--r-lg) 0 0;
   border-bottom-width: 0;
   background: color-mix(in srgb, var(--lime) 12%, var(--card-solid));
   border: 1.5px solid var(--lime);
+  border-bottom-width: 0;
   box-shadow: var(--shadow-3);
   animation: rise var(--t-base) var(--ease);
 }
@@ -987,6 +991,10 @@ label.field select {
   height: 100%;
   background: var(--lime);
   transition: width 1s linear;
+}
+
+.rest-gap {
+  height: 120px;
 }
 
 .rest.over {

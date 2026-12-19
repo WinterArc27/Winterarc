@@ -42,13 +42,26 @@ export default function TrainingSplit({ workouts, uid }) {
     }
     const list = Object.entries(cur)
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 6)
+      // wszystkie trenowane partie (razem 100%)
       .map(([g, v]) => {
         const xs = past.map((s) => s[g] || 0).sort((a, b) => a - b);
         const lo = xs.length >= 3 ? xs[Math.floor(xs.length * 0.2)] : null;
         const hi = xs.length >= 3 ? xs[Math.ceil(xs.length * 0.8) - 1] : null;
         return { g, v, lo, hi };
       });
+    // procenty w pełnych liczbach, które razem dają dokładnie 100 (metoda największych reszt)
+    const floors = list.map((x) => Math.floor(x.v));
+    let left = 100 - floors.reduce((a, b) => a + b, 0);
+    list
+      .map((x, i) => [i, x.v - floors[i]])
+      .sort((a, b) => b[1] - a[1])
+      .forEach(([i]) => {
+        if (left > 0) {
+          floors[i] += 1;
+          left -= 1;
+        }
+      });
+    list.forEach((x, i) => (x.pct = floors[i]));
     const top = Math.max(...list.map((x) => Math.max(x.v, x.hi || 0)));
     return { list, max: Math.ceil((top * 1.15) / 5) * 5, usual: past.length >= 3 };
   }, [workouts, uid]);
@@ -67,7 +80,7 @@ export default function TrainingSplit({ workouts, uid }) {
               )}
               <span className="ts-dot" style={{ left: `${(x.v / data.max) * 100}%` }} />
             </span>
-            <b className="ts-pct">{Math.round(x.v)}%</b>
+            <b className="ts-pct">{x.pct}%</b>
           </div>
         ))}
         {data.usual && (

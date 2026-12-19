@@ -2739,8 +2739,9 @@ body:has(.modal) .content {
 }
 .prog-spark {
   display: flex;
-  align-items: center;
-  gap: var(--sp-4);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--sp-1);
 }
 .spark {
   color: var(--mute);
@@ -4999,8 +5000,13 @@ img.blurup.loaded {
 }
 .crew-name {
   flex: 1;
-  font-family: var(--display);
-  font-size: var(--fs-2xl);
+  min-width: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .crew-more {
   flex: none;

@@ -13,7 +13,7 @@ import Spark from '../Spark';
 import CardioProgress from '../CardioProgress';
 import ProgressPhotos, { addProgressPhoto } from '../ProgressPhotos';
 import { useI18n } from '../i18n';
-import { LEVELS, groupLevels, progressScore, rankScore, levelOfScore, RANK_TOP, RANK_MIN } from '../levels';
+import { LEVELS, groupLevels, rankScore, levelOfScore, RANK_MIN } from '../levels';
 import ExThumb from '../ExThumb.jsx';
 import TrainingSplit from '../TrainingSplit.jsx';
 import Trophies from '../Trophies.jsx';
@@ -157,7 +157,6 @@ function Ranking({ sess, workouts, profiles, me }) {
     }
     return out;
   };
-  const total = (o) => MAIN_LIFTS.reduce((a, l) => a + o[l], 0);
 
   const general = mode === 'ogolna';
   // okres rankingu cardio: dziś / ten tydzień (od pon.) / ten miesiąc / ten rok; strzałka vs poprzedni taki okres

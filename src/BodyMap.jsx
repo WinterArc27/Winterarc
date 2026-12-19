@@ -33,16 +33,6 @@ export function weightAt(weights, t, fallback) {
   return Number(before?.weight_kg) || Number(fallback) || 0;
 }
 
-const Badge = ({ level }) => (
-  <span
-    className="lvl-tag"
-    style={{ background: level >= 0 ? LEVELS[level].color : 'var(--fill-4)', color: level >= 0 ? LEVELS[level].ink : 'var(--text)' }}
-  >
-    {level >= 0 ? tt(LEVELS[level].name) : tt('brak danych')}
-  </span>
-);
-
-const monthsLabel = (m) => (m === 1 ? tt('miesiąc') : tt('{m} mies.', { m }));
 
 // skala 0-100 z kropką; pięć odcinków w kolorach poziomów
 function Scale({ score }) {

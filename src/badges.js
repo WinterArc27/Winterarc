@@ -1,4 +1,4 @@
-import { MUSCLES, MAIN_LIFTS, e1rm, setLoad, sexFactor } from './lib';
+import { MUSCLES, e1rm, setLoad, sexFactor } from './lib';
 import { LEVELS, groupLevels, overallLevel } from './levels';
 import { weekStart, addDays, volumeOfW, weekChallenge, monthChallenge, challengeTable } from './socialData';
 

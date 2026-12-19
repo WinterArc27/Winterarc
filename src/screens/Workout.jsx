@@ -80,7 +80,6 @@ const CheckIcon = () => (
 // Bierze najcięższy ciężar roboczy z ostatniego treningu tego ćwiczenia (tak jak wpisany, przy wyciągu ze stosu).
 // Wszystkie serie na nim z RPE 8 lub mniej → „Spróbuj” ciężar + skok; inaczej (RPE powyżej 8, brak RPE = 10,
 // albo powtórzenia spadły o 2+ w kolejnych seriach) → „Zostań przy”.
-const LEGS = ['Czworogłowe', 'Dwugłowe uda', 'Pośladki', 'Łydki'];
 // skok ciężaru: hantle, sztanga, wyciąg i dodatek przy masie ciała 2,5 (talerzyki 1,25 na stronę), maszyna 5
 function weightStep(ex) {
   if (ex.equipment === 'wyciąg') return 2.5;

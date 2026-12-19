@@ -1368,6 +1368,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
         {editing ? t('Anuluj edycję') : t('Porzuć trening')}
       </button>
 
+      {rest && <div className="rest-gap" aria-hidden="true" />}
       {rest && (
         <div className={`rest ${restLeft <= 0 ? 'over' : ''}`}>
           <div className="row between">

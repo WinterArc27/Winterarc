@@ -5089,3 +5089,18 @@ body:has(.sheet-back, .dialog-back, .modal, .lightbox) .app > .header {
 .mc-pic:empty {
   display: none;
 }
+
+/* historia wagi: zmiana od poprzedniego wpisu pod wagą (neutralnie: przytycie nie jest „złe”) */
+.w-entry {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.1;
+}
+.w-delta {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}

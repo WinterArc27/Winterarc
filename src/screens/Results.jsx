@@ -823,6 +823,16 @@ function WeightLog({ me, person, workouts, weights, reload, onProfileSaved }) {
 
   const from = sinceMonths(range);
   const inRange = weights.filter((w) => new Date(w.day).getTime() >= from);
+  // zmiana względem poprzedniego (wcześniejszego) wpisu z wagą, także sprzed wybranego okresu
+  const deltaOf = {};
+  {
+    let prev = null;
+    for (const w of [...weights].sort((a, b) => String(a.day).localeCompare(String(b.day)))) {
+      if (!w.weight_kg) continue;
+      if (prev !== null) deltaOf[w.id] = Number(w.weight_kg) - prev;
+      prev = Number(w.weight_kg);
+    }
+  }
   const pts = inRange.filter((w) => w.weight_kg).map((w) => ({ x: new Date(w.day).getTime(), y: Number(w.weight_kg) }));
   const first = pts[0]?.y;
   const last = pts[pts.length - 1]?.y;
@@ -947,7 +957,14 @@ function WeightLog({ me, person, workouts, weights, reload, onProfileSaved }) {
               <b>{fmtDate(x.day)}</b>
             </button>
             <span className="row">
-              <span className="stat small-stat">{x.weight_kg ? `${fmt(x.weight_kg, 1)} kg` : '–'}</span>
+              <span className="w-entry">
+                <span className="stat small-stat">{x.weight_kg ? `${fmt(x.weight_kg, 1)} kg` : '–'}</span>
+                {deltaOf[x.id] !== undefined && (
+                  <span className="w-delta">
+                    {Math.abs(deltaOf[x.id]) < 0.05 ? '±0' : `${deltaOf[x.id] > 0 ? '+' : '−'}${fmt(Math.abs(deltaOf[x.id]), 1)}`} kg
+                  </span>
+                )}
+              </span>
               <button className="x" onClick={() => remove(x)} aria-label={t('Usuń wpis')}>
                 ×
               </button>

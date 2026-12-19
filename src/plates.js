@@ -2,9 +2,8 @@
 // Talerze w kolorach jak na siłowni (norma olimpijska): 25 czerwony, 20 niebieski, 15 żółty, 10 zielony, 5 biały,
 // mniejsze czarne/srebrne. Małe 1 i 0,5 kg tylko gdy w Profilu są „małe talerzyki” (po jednej parze).
 export const PLATES = [
-  { kg: 25, bg: '#d93a37', fg: '#fff' },
+  // na siłowni właściciela: 20, 10, 5, 2,5 i 1,25 kg (bez 25 i 15; decyzja 19.12)
   { kg: 20, bg: '#2f6fd6', fg: '#fff' },
-  { kg: 15, bg: '#f2c230', fg: '#3d2c00' },
   { kg: 10, bg: '#3f9d47', fg: '#fff' },
   { kg: 5, bg: '#f2f2ee', fg: '#222' },
   { kg: 2.5, bg: '#2c2c2e', fg: '#fff' },

@@ -462,7 +462,6 @@ table,
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--sp-7) var(--sp-7) var(--sp-9);
-  -webkit-overflow-scrolling: touch;
 }
 
 /* ---------- dolny pasek ---------- */
@@ -2740,8 +2739,9 @@ body:has(.modal) .content {
 }
 .prog-spark {
   display: flex;
-  align-items: center;
-  gap: var(--sp-4);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--sp-1);
 }
 .spark {
   color: var(--mute);
@@ -4940,23 +4940,21 @@ button.card:active,
   border-radius: var(--r-in-card);
 }
 
-/* ---------- zdjęcia: rozmyty zarys do czasu wczytania (blur placeholder) ---------- */
-.content img:not(.loaded),
-.modal img:not(.loaded),
-.header img:not(.loaded) {
+/* ---------- zdjęcia: rozmyty zarys do czasu wczytania (blur placeholder) ----------
+   tylko duże zdjęcia (klasa .blurup: zdjęcia treningów, komentarzy, sylwetki); nie miniatury ćwiczeń
+   i awatary (w Safari rozmycie wychodziło poza zaokrąglenie i zostawiało ciemną ramkę) */
+img.blurup:not(.loaded) {
   background: var(--fill-3);
   filter: blur(10px);
   opacity: 0.5;
 }
-.content img,
-.modal img,
-.header img {
+img.blurup.loaded {
+  filter: none;
+  opacity: 1;
   transition: filter var(--t-slow) var(--ease), opacity var(--t-slow) var(--ease);
 }
 @media (prefers-reduced-motion: reduce) {
-  .content img,
-  .modal img,
-  .header img {
+  img.blurup.loaded {
     transition: none;
   }
 }
@@ -4971,6 +4969,114 @@ button.card:active,
 /* komentarz w trakcie zapisu (optimistic update) */
 .comment.pending {
   opacity: 0.55;
+}
+
+/* trofea: nazwa zawsze zajmuje miejsce na 2 linijki (wyśrodkowana), więc paski postępu i podpisy
+   są na jednej wysokości niezależnie od długości nazwy; podpis może zejść do drugiej linijki zamiast się uciąć */
+.tr-item .tr-name,
+.tr-tile .tr-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.2em;
+}
+.tr-item .tr-prog {
+  max-width: 100%;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+/* ---------- ekipy ---------- */
+.crew-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-5);
+}
+.crew-bar .crew-switch {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+.crew-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crew-more {
+  flex: none;
+  font-size: var(--fs-xl);
+  line-height: 1;
+}
+.crew-form {
+  display: flex;
+  gap: var(--sp-4);
+  margin-top: var(--sp-5);
+}
+.crew-form input {
+  flex: 1;
+  min-width: 0;
+}
+.crew-code {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  padding: var(--sp-5) var(--sp-6);
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+}
+.crew-code b {
+  flex: 1;
+  font-family: var(--display);
+  font-size: var(--fs-3xl);
+  letter-spacing: 0.08em;
+  word-break: break-all;
+}
+.crew-notes {
+  display: grid;
+  gap: var(--sp-5);
+  margin-top: var(--sp-5);
+}
+.crew-note {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+}
+
+/* wybór ekip pod „Cała ekipa” (gdy ktoś jest w kilku): ta sama lista co „Wybrane osoby” */
+.crew-pick {
+  margin-top: var(--sp-5);
+}
+.crew-pick-row + .crew-pick-row > .list-item {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.crew-pick-row:has(+ .crew-pick-row) > .list-item:only-child,
+.crew-pick-row:has(+ .crew-pick-row):not(:has(.crew-pick-note)) > .list-item {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.crew-pick-note {
+  width: 100%;
+  margin: var(--sp-2) 0 var(--sp-4);
+}
+
+/* Okna i arkusze (menu ekipy, superseria, potwierdzenia, ekrany na cały ekran) są w środku listy, a pasek
+   dolny i nagłówek leżą nad nią; Safari na iPhonie potrafi wtedy narysować pasek NAD oknem (dół arkusza
+   chował się pod paskiem). Gdy okno jest otwarte, pasek i nagłówek się chowają. */
+body:has(.sheet-back, .dialog-back, .modal, .lightbox) .app > .nav,
+body:has(.sheet-back, .dialog-back, .modal, .lightbox) .app > .header {
+  visibility: hidden;
+}
+/* kilka ekip: opisy są pod ekipami, u góry zostaje tylko aparat (po prawej) */
+.share-desc:not(:has(textarea)) {
+  justify-content: flex-end;
 }
 
 .mc-pic {
@@ -4988,4 +5094,19 @@ button.card:active,
 }
 .mc-pic:empty {
   display: none;
+}
+
+/* historia wagi: zmiana od poprzedniego wpisu pod wagą (neutralnie: przytycie nie jest „złe”) */
+.w-entry {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.1;
+}
+.w-delta {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
 }

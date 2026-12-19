@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Medal, { TIER_NAMES } from './Medal';
-import { BADGES, BADGE_CATS, computeBadges, tierText } from './badges';
+import { BADGES, BADGE_CATS, computeBadges } from './badges';
 import { fetchReactions } from './socialData';
 import { LEVELS } from './levels';
 import { supabase } from './supabase';

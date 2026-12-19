@@ -99,7 +99,7 @@ export default function ProgressPhotos({ me, person, workouts, weights, refresh 
           <div className="pp-cmp">
             {[oldest, newest].map((x) => (
               <div key={x.id}>
-                {urls[x.photo_path] && <img src={urls[x.photo_path]} alt="" onClick={() => setOpen(x)} />}
+                {urls[x.photo_path] && <img className="blurup" src={urls[x.photo_path]} alt="" onClick={() => setOpen(x)} />}
                 <Stats x={x} />
               </div>
             ))}

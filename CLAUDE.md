@@ -53,7 +53,10 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 - Tło ze zdjęciem wyłączone (`BG_ON` w `src/App.jsx`), dopóki nie ma plików w `public/bg/`.
 - Obrazki właściciela (sylwetki `public/body/`, miniatury `public/ex/`) nie są zastępowane własnymi rysunkami.
 
+## Ekipy (v42)
+
+- Wiele ekip (`crews`, `crew_members`, `workout_crews` z opisem dla ekipy). Widoczność w bazie: profile i treningi tylko osób z tej samej ekipy (`is_crewmate`). Logika w `src/crews.js`, UI w `src/CrewBar.jsx`. Szczegóły w `docs/FUNKCJE.md`.
+
 ## Plany na później
 
 - Apple Zdrowie i zero kaloryczne: przywrócić z `archiwum/zdrowie-kalorie/` (README).
-- Różne ekipy zamiast jednej wspólnej.

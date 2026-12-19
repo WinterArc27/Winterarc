@@ -124,7 +124,7 @@ export function Photo({ path, className = '' }) {
     <>
     {big && <Lightbox src={url} onClose={() => setBig(false)} />}
     <img
-      className={`post-photo ${className}`}
+      className={`post-photo blurup ${className}`}
       src={url}
       alt={t('Zdjęcie')}
       loading="lazy"
@@ -574,7 +574,7 @@ export function PersonView({ userId, workouts, profiles, me, reactions, setReact
 
 // ---------- udostępnianie treningu (pole nad „Zakończ trening”) ----------
 // Bez odhaczenia trening nie jest udostępniany. Odhaczenie: cała ekipa albo wybrane osoby (z wyszukiwarką).
-export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDropPhoto, note, onNote }) {
+export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDropPhoto, note, onNote, crews = [] }) {
   const { t } = useI18n();
   const [q, setQ] = useState('');
   // zwinięcie pola na czas treningu (pamiętane na tym urządzeniu)
@@ -593,8 +593,14 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
       /* brak localStorage nie psuje działania */
     }
   };
-  const others = profiles.filter((p) => p.id !== me.id);
   const { on, visibility, users } = value;
+  // kilka ekip: wybór, którym udostępnić (każda może mieć własny opis); osoby do wyboru tylko z tych ekip
+  const picked = crews.length > 1 ? (value.crews || []).filter((id) => crews.some((c) => c.id === id)) : crews.map((c) => c.id);
+  // „Wybrane osoby”: ludzie ze wszystkich moich ekip
+  const others = profiles.filter((p) => p.id !== me.id && (crews.length === 0 || crews.some((c) => c.members.includes(p.id))));
+  // kilka ekip i „Cała ekipa”: opis wpisuje się pod każdą zaznaczoną ekipą zamiast u góry
+  const perCrew = crews.length > 1 && visibility === 'crew';
+  const toggleCrew = (id) => onChange({ ...value, crews: picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id] });
   const set = (patch) => onChange({ ...value, ...patch });
   const toggleUser = (id) => set({ users: users.includes(id) ? users.filter((u) => u !== id) : [...users, id] });
   const found = others.filter((p) => (p.name || '').toLowerCase().includes(q.trim().toLowerCase()));
@@ -622,7 +628,7 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
 
       {!folded && on && (onNote || onPhoto) && (
         <div className="share-desc">
-          {onNote && (
+          {onNote && !perCrew && (
             <textarea
               className="wo-desc-input"
               rows={1}
@@ -672,6 +678,35 @@ export function ShareBox({ profiles, me, value, onChange, photo, onPhoto, onDrop
               {t('Wybrane osoby')}{users.length ? ` (${users.length})` : ''}
             </button>
           </div>
+          {/* kilka ekip: pod „Cała ekipa” lista ekip do zaznaczenia (jak lista osób); przy drugiej i kolejnej
+              zaznaczonej ekipie można wpisać inny opis */}
+          {visibility === 'crew' && crews.length > 1 && (
+            <div className="crew-pick">
+              {crews.map((c) => {
+                const on2 = picked.includes(c.id);
+                const first = picked.indexOf(c.id) === 0;
+                return (
+                  <div key={c.id} className={`crew-pick-row ${on2 ? 'picked' : ''}`}>
+                    <button type="button" className="list-item" onClick={() => toggleCrew(c.id)} aria-pressed={on2}>
+                      <span>{c.name}</span>
+                      <span aria-hidden="true">{on2 ? '✓' : ''}</span>
+                    </button>
+                    {on2 && onNote && (
+                      <textarea
+                        className="wo-desc-input crew-pick-note"
+                        rows={1}
+                        maxLength={500}
+                        value={first ? note || '' : value.notes?.[c.id] || ''}
+                        onChange={(e) => (first ? onNote(e.target.value) : onChange({ ...value, notes: { ...(value.notes || {}), [c.id]: e.target.value } }))}
+                        placeholder={t('Opis dla ekipy {n} (opcjonalnie)', { n: c.name })}
+                        aria-label={t('Opis dla: {n}', { n: c.name })}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
           {visibility === 'selected' && (
             <>
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Szukaj osoby…')} aria-label={t('Szukaj osoby')} />

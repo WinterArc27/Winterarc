@@ -37,7 +37,7 @@ export default function Auth() {
       // zły kod zaproszenia kończy się błędem w bazie
       setErr(
         error.message.includes('Database error')
-          ? t('Nieprawidłowy kod zaproszenia.')
+          ? t('Nie ma ekipy z takim kodem. Sprawdź kod albo zostaw puste pole.')
           : error.message
       );
     }
@@ -83,8 +83,8 @@ export default function Auth() {
         </label>
         {mode === 'signup' && (
           <label className="field">
-            {t('Kod zaproszenia (dostajesz go od właściciela)')}
-            <input value={f.code} onChange={set('code')} required autoCapitalize="off" />
+            {t('Kod ekipy (opcjonalnie, od znajomego)')}
+            <input value={f.code} onChange={set('code')} autoCapitalize="characters" placeholder="K7P2QX" />
           </label>
         )}
         <label className="row small" style={{ marginBottom: 'var(--sp-7)' }}>

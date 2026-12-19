@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { fetchAll, sessions } from '../data';
+import { fetchAll, fetchWeights, sessions } from '../data';
 import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel, sexFactor, e1rm, parseNum , setLoad, getLocale } from '../lib';
 import { supabase } from '../supabase';
 import BodyMap, { RANGES, sinceMonths, weightAt, ExerciseByName } from '../BodyMap';
@@ -13,7 +13,7 @@ import Spark from '../Spark';
 import CardioProgress from '../CardioProgress';
 import ProgressPhotos, { addProgressPhoto } from '../ProgressPhotos';
 import { useI18n } from '../i18n';
-import { LEVELS, groupLevels, progressScore, rankScore, levelOfScore, RANK_TOP, RANK_MIN } from '../levels';
+import { LEVELS, groupLevels, rankScore, levelOfScore, RANK_MIN } from '../levels';
 import ExThumb from '../ExThumb.jsx';
 import TrainingSplit from '../TrainingSplit.jsx';
 import Trophies from '../Trophies.jsx';
@@ -21,19 +21,31 @@ import { shakeLast } from '../shake';
 import Chevron from '../Chevron';
 import Skeleton from '../Skeleton';
 import Empty from '../Empty';
+import { crewData, fetchCrews, onCrewsChange, selectCrew, selectedCrew } from '../crews';
 
 // ostatnio wczytane wpisy wagi: powrót do Wyników pokazuje wynik od razu (i tak odświeżamy w tle)
 let weightsMemo = null;
 
 export default function Results({ me, onProfileSaved, reopen = null, onReopened }) {
   const { t } = useI18n();
-  const [data, setData] = useState(null);
+  const [all, setData] = useState(null);
   const [view, setView] = useState('progres');
+  // ranking i rekordy ekipy: wybrana ekipa (ta sama co w zakładce Ekipa)
+  const [crews, setCrews] = useState(null);
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const load = () => fetchCrews().then((c) => (setCrews(c), setTick((n) => n + 1)));
+    load();
+    return onCrewsChange(load);
+  }, []);
 
   useEffect(() => {
     fetchAll().then(setData);
+    fetchWeights(); // równolegle, żeby sylwetka nie czekała po wczytaniu reszty
   }, []);
 
+  const crew = crews ? selectedCrew(crews) : null;
+  const data = useMemo(() => (all && crews ? crewData(all, crew) : null), [all, crews, crew?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const sess = useMemo(() => (data ? sessions(data.workouts) : []), [data]);
 
   if (!data) return <Skeleton />;
@@ -55,6 +67,15 @@ export default function Results({ me, onProfileSaved, reopen = null, onReopened 
         ))}
       </div>
 
+      {crews?.length > 1 && view !== 'progres' && (
+        <div className="tabs scroll crew-switch" style={{ marginTop: 'calc(-1 * var(--sp-3))' }}>
+          {crews.map((c) => (
+            <button key={c.id} className={`chip ${c.id === crew?.id ? 'on' : ''}`} onClick={() => selectCrew(c.id)}>
+              {c.name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="tab-in" key={view}>
       {view === 'rekordy' && <Records sess={sess} names={names} me={me} />}
       {view === 'ranking' && <Ranking sess={sess} workouts={data.workouts} profiles={data.profiles} me={me} />}
@@ -136,7 +157,6 @@ function Ranking({ sess, workouts, profiles, me }) {
     }
     return out;
   };
-  const total = (o) => MAIN_LIFTS.reduce((a, l) => a + o[l], 0);
 
   const general = mode === 'ogolna';
   // okres rankingu cardio: dziś / ten tydzień (od pon.) / ten miesiąc / ten rok; strzałka vs poprzedni taki okres
@@ -355,14 +375,10 @@ function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReo
   const isMe = uid === me.id;
 
   const loadWeights = () =>
-    supabase
-      .from('body_weights')
-      .select('id,day,weight_kg,note')
-      .order('day')
-      .then(({ data }) => {
-        weightsMemo = data || [];
-        setWeightsRaw(weightsMemo);
-      });
+    fetchWeights().then((data) => {
+      weightsMemo = data;
+      setWeightsRaw(weightsMemo);
+    });
   useEffect(() => {
     loadWeights();
   }, []);
@@ -803,6 +819,16 @@ function WeightLog({ me, person, workouts, weights, reload, onProfileSaved }) {
 
   const from = sinceMonths(range);
   const inRange = weights.filter((w) => new Date(w.day).getTime() >= from);
+  // zmiana względem poprzedniego (wcześniejszego) wpisu z wagą, także sprzed wybranego okresu
+  const deltaOf = {};
+  {
+    let prev = null;
+    for (const w of [...weights].sort((a, b) => String(a.day).localeCompare(String(b.day)))) {
+      if (!w.weight_kg) continue;
+      if (prev !== null) deltaOf[w.id] = Number(w.weight_kg) - prev;
+      prev = Number(w.weight_kg);
+    }
+  }
   const pts = inRange.filter((w) => w.weight_kg).map((w) => ({ x: new Date(w.day).getTime(), y: Number(w.weight_kg) }));
   const first = pts[0]?.y;
   const last = pts[pts.length - 1]?.y;
@@ -927,7 +953,14 @@ function WeightLog({ me, person, workouts, weights, reload, onProfileSaved }) {
               <b>{fmtDate(x.day)}</b>
             </button>
             <span className="row">
-              <span className="stat small-stat">{x.weight_kg ? `${fmt(x.weight_kg, 1)} kg` : '–'}</span>
+              <span className="w-entry">
+                <span className="stat small-stat">{x.weight_kg ? `${fmt(x.weight_kg, 1)} kg` : '–'}</span>
+                {deltaOf[x.id] !== undefined && (
+                  <span className="w-delta">
+                    {Math.abs(deltaOf[x.id]) < 0.05 ? '±0' : `${deltaOf[x.id] > 0 ? '+' : '−'}${fmt(Math.abs(deltaOf[x.id]), 1)}`} kg
+                  </span>
+                )}
+              </span>
               <button className="x" onClick={() => remove(x)} aria-label={t('Usuń wpis')}>
                 ×
               </button>

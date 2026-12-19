@@ -109,7 +109,6 @@ export default function Profile({ me, profile, onSaved }) {
   const [msg, setMsg] = useState('');
   const [data, setData] = useState(null);
   const [reactions, setReactions] = useState([]);
-  const [day, setDay] = useState(null);
   const [open, setOpen] = useState(null);
   const [person, setPerson] = useState(null);
 

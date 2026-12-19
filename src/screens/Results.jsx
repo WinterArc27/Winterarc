@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { fetchAll, sessions } from '../data';
+import { fetchAll, fetchWeights, sessions } from '../data';
 import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel, sexFactor, e1rm, parseNum , setLoad, getLocale } from '../lib';
 import { supabase } from '../supabase';
 import BodyMap, { RANGES, sinceMonths, weightAt, ExerciseByName } from '../BodyMap';
@@ -41,6 +41,7 @@ export default function Results({ me, onProfileSaved, reopen = null, onReopened 
 
   useEffect(() => {
     fetchAll().then(setData);
+    fetchWeights(); // równolegle, żeby sylwetka nie czekała po wczytaniu reszty
   }, []);
 
   const crew = crews ? selectedCrew(crews) : null;
@@ -375,14 +376,10 @@ function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReo
   const isMe = uid === me.id;
 
   const loadWeights = () =>
-    supabase
-      .from('body_weights')
-      .select('id,day,weight_kg,note')
-      .order('day')
-      .then(({ data }) => {
-        weightsMemo = data || [];
-        setWeightsRaw(weightsMemo);
-      });
+    fetchWeights().then((data) => {
+      weightsMemo = data;
+      setWeightsRaw(weightsMemo);
+    });
   useEffect(() => {
     loadWeights();
   }, []);

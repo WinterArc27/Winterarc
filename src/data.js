@@ -4,14 +4,40 @@ import { e1rm, setLoad, tagRatio } from './lib';
 // Pobiera treningi całej ekipy i profile. Dla ~12 osób to małe dane,
 // więc całą resztę (rekordy, ranking, wykresy) liczymy w przeglądarce.
 // Pamięć podręczna: ten sam wynik przez 20 s, o ile w międzyczasie nic nie zapisano (zmiana zakładki nie pobiera wszystkiego od nowa).
-let cache = null; // { at, n, p }
+// Po 20 s (bez własnych zapisów) od razu oddajemy ostatni wynik, a świeży pobieramy w tle na następne wejście:
+// zakładki otwierają się natychmiast zamiast czekać na sieć.
+let cache = null; // { at, n, p, done }
 export function fetchAll() {
-  if (cache && cache.n === writes.n && Date.now() - cache.at < 20000) return cache.p;
+  if (cache && cache.n === writes.n) {
+    if (Date.now() - cache.at < 20000 || !cache.done) return cache.p;
+    const old = cache.done;
+    refresh();
+    return Promise.resolve(old);
+  }
+  return refresh();
+}
+function refresh() {
   const p = load();
-  cache = { at: Date.now(), n: writes.n, p };
+  const entry = { at: Date.now(), n: writes.n, p, done: cache?.n === writes.n ? cache.done : null };
+  cache = entry;
   p.then((r) => {
-    if (r.error && cache?.p === p) cache = null; // błąd nie zostaje w pamięci
+    if (r.error) {
+      if (cache === entry) cache = entry.done ? { ...entry, p: Promise.resolve(entry.done) } : null; // błąd nie zostaje w pamięci
+    } else entry.done = r;
   });
+  return p;
+}
+
+// wpisy wagi (tylko własne): wspólna pamięć, pobierane z wyprzedzeniem razem z resztą danych
+let wCache = null; // { n, p }
+export function fetchWeights() {
+  if (wCache && wCache.n === writes.n) return wCache.p;
+  const p = supabase
+    .from('body_weights')
+    .select('id,day,weight_kg,note')
+    .order('day')
+    .then(({ data }) => data || []);
+  wCache = { n: writes.n, p };
   return p;
 }
 

@@ -18,6 +18,10 @@ const preload = () => {
   import('./screens/Crew');
   import('./screens/Profile');
   import('./screens/Summary');
+  // dane do Wyników i Ekipy pobierane z wyprzedzeniem (zakładka otwiera się od razu)
+  prefetchAll();
+  fetchWeights();
+  fetchCrews();
 };
 import { applyTheme } from './theme';
 import { ConfirmHost, confirmDialog } from './Confirm';
@@ -28,6 +32,8 @@ import { useI18n, readLang } from './i18n';
 import Skeleton from './Skeleton';
 import Empty from './Empty';
 import ColorIcon from './Icon';
+import { fetchAll as prefetchAll, fetchWeights } from './data';
+import { fetchCrews } from './crews';
 
 const DRAFT_KEY = 'silownia_draft_v1';
 

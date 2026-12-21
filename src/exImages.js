@@ -179,4 +179,7 @@ export const EX_IMG = {
   "Przysiad Zercher": "e185.webp",
   "Sissy squat": "e186.webp",
   "Thruster": "e187.webp",
+  "Glute-ham raise": "e188.webp",
+  "Uginanie nóg na piłce": "e189.webp",
+  "Martwy ciąg rumuński jednonóż z hantlą": "e190.webp",
 };

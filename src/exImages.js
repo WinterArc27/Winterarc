@@ -168,4 +168,10 @@ export const EX_IMG = {
   "Zarzut sztangi (clean)": "e174.webp",
   "Ściąganie drążka do klatki na maszynie": "e175.webp",
   "Wiosłowanie na maszynie z oparciem klatki": "e176.webp",
+  "Landmine press": "e177.webp",
+  "Y-raise": "e178.webp",
+  "Turecka pobudka": "e179.webp",
+  "Rwanie sztangi (snatch)": "e180.webp",
+  "Spacer niedźwiedzia": "e181.webp",
+  "Wyciskanie sztangi nad głowę siedząc": "e182.webp",
 };

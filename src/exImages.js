@@ -160,4 +160,7 @@ export const EX_IMG = {
   "Uginanie ramion na wyciągu": "e165.webp",
   "Uginanie ramion ze sztangą łamaną": "e166.webp",
   "Uginanie ramion ze sztangą stojąc": "e167.webp",
+  "Wyciskanie na wyciągach stojąc": "e169.webp",
+  "Wyciskanie Svend": "e170.webp",
+  "Burpees": "e171.webp",
 };

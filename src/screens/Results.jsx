@@ -16,6 +16,8 @@ import { useI18n } from '../i18n';
 import { LEVELS, groupLevels, rankScore, levelOfScore, RANK_MIN } from '../levels';
 import ExThumb from '../ExThumb.jsx';
 import TrainingSplit from '../TrainingSplit.jsx';
+import WeeklyVolume from '../WeeklyVolume.jsx';
+import Goals from '../Goals.jsx';
 import Trophies from '../Trophies.jsx';
 import { shakeLast } from '../shake';
 import Chevron from '../Chevron';
@@ -406,6 +408,10 @@ function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReo
       )}
 
       <TrainingSplit workouts={workouts} uid={uid} />
+
+      <WeeklyVolume workouts={workouts} uid={uid} />
+
+      {isMe && <Goals me={me} />}
 
       {isMe && (
         <div className="tabs" style={{ marginTop: 'var(--sp-2)' }}>

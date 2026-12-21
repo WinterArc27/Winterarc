@@ -12,6 +12,7 @@ import { hintOf } from '../prefill';
 import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight, defaultRatio, e1rm, effKg } from '../lib';
 import { useI18n, exLabel } from '../i18n';
 import ExThumb from '../ExThumb.jsx';
+import BusyMachine from '../BusyMachine.jsx';
 import { autoGrow } from '../autoGrow';
 import { shake, shakeLast } from '../shake';
 
@@ -198,6 +199,7 @@ const filledSet = (it, s) => (isCardio(it.exercise) ? parseNum(s.dur) > 0 : pars
 
 export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const [picking, setPicking] = useState(false);
+  const [busyFor, setBusyFor] = useState(null); // indeks ćwiczenia, dla którego szukamy zamiennika („zajęte”)
   const [swapFor, setSwapFor] = useState(null); // indeks ćwiczenia do zamiany (picker w trybie zamiany)
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
@@ -1100,6 +1102,17 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                   >
                     {t('Zamień ćwiczenie')}
                   </button>
+                  {!isCardio(it.exercise) && (
+                    <button
+                      role="menuitem"
+                      onClick={() => {
+                        setMenu(null);
+                        setBusyFor(i);
+                      }}
+                    >
+                      {t('Zajęte? Zamiennik')}
+                    </button>
+                  )}
                   <button
                     role="menuitem"
                     className="danger-text"
@@ -1457,6 +1470,20 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           </div>
         </div>,
         document.body
+      )}
+
+      {busyFor !== null && items[busyFor] && (
+        <BusyMachine
+          me={me}
+          current={items[busyFor].exercise}
+          taken={items.map((x) => x.exercise.id)}
+          onClose={() => setBusyFor(null)}
+          onPick={(ex) => {
+            const i = busyFor;
+            setBusyFor(null);
+            swapExercise(i, ex);
+          }}
+        />
       )}
 
       {picking && (

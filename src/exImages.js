@@ -174,4 +174,6 @@ export const EX_IMG = {
   "Rwanie sztangi (snatch)": "e180.webp",
   "Spacer niedźwiedzia": "e181.webp",
   "Wyciskanie sztangi nad głowę siedząc": "e182.webp",
+  "Spider curl": "e183.webp",
+  "JM press": "e184.webp",
 };

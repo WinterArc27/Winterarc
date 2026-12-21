@@ -182,4 +182,8 @@ export const EX_IMG = {
   "Glute-ham raise": "e188.webp",
   "Uginanie nóg na piłce": "e189.webp",
   "Martwy ciąg rumuński jednonóż z hantlą": "e190.webp",
+  "Pull-through na wyciągu": "e191.webp",
+  "Wykroki boczne": "e192.webp",
+  "Kettlebell swing": "e193.webp",
+  "Hip thrust jednonóż": "e194.webp",
 };

@@ -176,4 +176,7 @@ export const EX_IMG = {
   "Wyciskanie sztangi nad głowę siedząc": "e182.webp",
   "Spider curl": "e183.webp",
   "JM press": "e184.webp",
+  "Przysiad Zercher": "e185.webp",
+  "Sissy squat": "e186.webp",
+  "Thruster": "e187.webp",
 };

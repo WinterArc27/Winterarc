@@ -9,7 +9,6 @@ import { useI18n } from '../i18n';
 import { U } from '../Num';
 import Skeleton from '../Skeleton';
 import Icon from '../Icon';
-import Goals from '../Goals';
 
 export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onProfileSaved }) {
   const { t, tp, group } = useI18n();
@@ -62,7 +61,6 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onPro
       <PlanWeek me={me} recent={list || []} onStart={onRepeat} onProfileSaved={onProfileSaved} />
 
       <StarterCard me={me} list={list} />
-      <Goals me={me} compact />
       <Recovery me={me} />
 
       <div className="section-title">{t('Ostatnie treningi')}</div>

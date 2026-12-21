@@ -20,8 +20,7 @@ const plusDays = (n) => {
 };
 
 // Cele siłowe (prywatne): ćwiczenie, ciężar × powtórzenia, termin. Postęp i prognoza z trendu szac. maksa.
-// compact = jedna karta (najbliższy termin) na ekran Start.
-export default function Goals({ me, compact = false }) {
+export default function Goals({ me }) {
   const { t, exName } = useI18n();
   const [goals, setGoals] = useState(null);
   const [hist, setHist] = useState([]);
@@ -61,17 +60,6 @@ export default function Goals({ me, compact = false }) {
   if (goals === null) return null;
   const active = rows.filter((r) => !r.g.achieved_at && !r.f.achieved);
   const done = rows.filter((r) => r.g.achieved_at || r.f.achieved);
-
-  if (compact) {
-    const top = active.find((r) => r.f.left > -1) || null;
-    if (!top) return null;
-    return (
-      <>
-        <div className="section-title">{t('Cel')}</div>
-        <GoalCard r={top} compact />
-      </>
-    );
-  }
 
   const remove = async (g) => {
     if (!(await confirmDialog(t('Usunąć cel: {name}?', { name: exName(g.exercises) }), { ok: t('Usuń'), danger: true }))) return;
@@ -120,7 +108,7 @@ export default function Goals({ me, compact = false }) {
   );
 }
 
-function GoalCard({ r, compact = false, onRemove }) {
+function GoalCard({ r, onRemove }) {
   const { t, exName } = useI18n();
   const { g, f } = r;
   const expired = f.left <= 0;
@@ -160,8 +148,8 @@ function GoalCard({ r, compact = false, onRemove }) {
           <div className="goal-chance">
             {t('Szansa')}: <b>{Math.round((f.p * 100) / 5) * 5}%</b> <span className="mute">· {t(chanceLabel(f.p))}</span>
           </div>
-          {!compact && f.cur >= f.target && <div className="mute small">{t('Szac. max jest już na poziomie celu: sprawdź to w serii z ciężarem celu.')}</div>}
-          {!compact && f.cur < f.target && (
+          {f.cur >= f.target && <div className="mute small">{t('Szac. max jest już na poziomie celu: sprawdź to w serii z ciężarem celu.')}</div>}
+          {f.cur < f.target && (
             <div className="mute small">
               {t('Tempo')}: {f.slope >= 0 ? '+' : '−'}
               {fmt(Math.abs(f.slope), 1)} kg/{t('tydz.')} · {t('potrzeba')}: +{fmt(Math.max(0, f.need), 1)} kg/{t('tydz.')}

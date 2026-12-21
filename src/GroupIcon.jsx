@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import MiniFigure, { load } from './MiniFigure';
 import { GROUPS, groupAt } from './Figure';
 
@@ -48,20 +48,92 @@ export default function GroupIcon({ group, sex, size = 44, color, bare = false }
       alive = false;
     };
   }, [group, sex]);
-  // Cardio nie ma partii na sylwetce: osobna grafika (tors + serce), serce podświetlane jak partie ciała.
-  if (group === 'Cardio') {
-    const heart = color || 'var(--lime)';
-    return (
-      <span className={`group-icon cardio-ic ${bare ? 'bare' : ''}`} style={bare ? { width: '100%', aspectRatio: '1' } : { width: size, height: size }}>
-        <img src="/body/cardio_ikona.webp" alt="" draggable="false" />
-        <span className="cardio-heart" style={{ background: heart, WebkitMaskImage: 'url(/body/cardio_serce.webp)', maskImage: 'url(/body/cardio_serce.webp)' }} />
-      </span>
-    );
-  }
+  if (group === 'Cardio') return <CardioIcon bare={bare} size={size} color={color} />;
   if (!GROUPS.includes(group)) return null;
   return (
     <span className={`group-icon ${bare ? 'bare' : ''}`} style={bare ? { width: '100%', aspectRatio: '1' } : { width: size, height: size }}>
       {c && <MiniFigure side={c.side} sex={sex} groups={[group]} color={color} crop={c.crop} label="" />}
+    </span>
+  );
+}
+
+// Cardio nie ma partii na sylwetce: osobna grafika (tors + serce). Serce jest podświetlane tak samo jak partie w MiniFigure
+// (kolor z zachowaniem cieni, reszta ciała przyciemniona ×0.75, poświata 0.42).
+const imgs = {};
+const loadImg = (src) =>
+  (imgs[src] ||= new Promise((res) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.src = src;
+  }));
+
+function accent() {
+  const v = getComputedStyle(document.documentElement).getPropertyValue('--lime').trim();
+  const h = v.startsWith('#') && v.length === 7 ? v : '#b6ff2e';
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function CardioIcon({ bare, size, color }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    let alive = true;
+    Promise.all([loadImg('/body/cardio_ikona.webp'), loadImg('/body/cardio_serce.png')]).then(([body, heart]) => {
+      if (!alive || !ref.current) return;
+      const N = 320;
+      const mk = () => {
+        const c = document.createElement('canvas');
+        c.width = N;
+        c.height = N;
+        return c;
+      };
+      const bc = mk();
+      const bx = bc.getContext('2d');
+      bx.drawImage(body, 0, 0, N, N);
+      const out = bx.getImageData(0, 0, N, N);
+      const hc = mk();
+      const hx = hc.getContext('2d');
+      hx.drawImage(heart, 0, 0, N, N);
+      const hd = hx.getImageData(0, 0, N, N).data;
+      const col = color ? [parseInt(color.slice(1, 3), 16), parseInt(color.slice(3, 5), 16), parseInt(color.slice(5, 7), 16)] : accent();
+      const o = out.data;
+      const mask = new Uint8ClampedArray(o.length);
+      for (let i = 0; i < o.length; i += 4) {
+        const a = hd[i + 3] / 255;
+        o[i] *= 0.75;
+        o[i + 1] *= 0.75;
+        o[i + 2] *= 0.75;
+        if (a <= 0) continue;
+        const k = 0.55 + 0.45 * (hd[i] / 255);
+        for (let j = 0; j < 3; j++) o[i + j] = o[i + j] * (1 - a) + Math.min(255, col[j] * k * 1.1) * a;
+        mask[i] = col[0];
+        mask[i + 1] = col[1];
+        mask[i + 2] = col[2];
+        mask[i + 3] = hd[i + 3];
+      }
+      const glow = mk();
+      glow.getContext('2d').putImageData(new ImageData(mask, N, N), 0, 0);
+      const fig = mk();
+      fig.getContext('2d').putImageData(out, 0, 0);
+      const ctx = ref.current.getContext('2d');
+      ctx.clearRect(0, 0, N, N);
+      // przybliżenie na klatkę piersiową z sercem, tak jak ikony innych partii pokazują wycinek sylwetki
+      const z = 1.45;
+      ctx.setTransform(z, 0, 0, z, 160 - 160 * z, 160 - 135 * z);
+      ctx.save();
+      ctx.filter = 'blur(9px)';
+      ctx.globalAlpha = 0.42;
+      ctx.drawImage(glow, 0, 0);
+      ctx.restore();
+      ctx.drawImage(fig, 0, 0);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [color]);
+  return (
+    <span className={`group-icon cardio-ic ${bare ? 'bare' : ''}`} style={bare ? { width: '100%', aspectRatio: '1' } : { width: size, height: size }}>
+      <canvas ref={ref} width={320} height={320} role="img" aria-label="" />
     </span>
   );
 }

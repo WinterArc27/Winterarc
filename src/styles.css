@@ -4292,6 +4292,9 @@ body {
 .group-tile { flex: none; position: relative; width: 100px; height: 114px; padding: 0; overflow: hidden; border-radius: var(--r-xl); border: 2px solid transparent; background: var(--card); color: var(--text); cursor: pointer; }
 .group-tile .gt-img { position: absolute; inset: 0 0 auto 0; display: block; }
 .group-tile .gt-img::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: linear-gradient(to bottom, transparent, var(--card)); }
+.cardio-ic { position: relative; }
+.cardio-ic img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.cardio-ic .cardio-heart { position: absolute; inset: 0; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
 .group-tile .group-icon.bare { border: 0; border-radius: 0; background: transparent; display: block; }
 .group-tile .gt-all { display: flex; justify-content: center; gap: var(--sp-2); padding-top: var(--sp-3); }
 .group-tile .gt-all .mini-fig { width: 43px; height: auto; }

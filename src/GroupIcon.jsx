@@ -48,6 +48,16 @@ export default function GroupIcon({ group, sex, size = 44, color, bare = false }
       alive = false;
     };
   }, [group, sex]);
+  // Cardio nie ma partii na sylwetce: osobna grafika (tors + serce), serce podświetlane jak partie ciała.
+  if (group === 'Cardio') {
+    const heart = color || 'var(--lime)';
+    return (
+      <span className={`group-icon cardio-ic ${bare ? 'bare' : ''}`} style={bare ? { width: '100%', aspectRatio: '1' } : { width: size, height: size }}>
+        <img src="/body/cardio_ikona.webp" alt="" draggable="false" />
+        <span className="cardio-heart" style={{ background: heart, WebkitMaskImage: 'url(/body/cardio_serce.webp)', maskImage: 'url(/body/cardio_serce.webp)' }} />
+      </span>
+    );
+  }
   if (!GROUPS.includes(group)) return null;
   return (
     <span className={`group-icon ${bare ? 'bare' : ''}`} style={bare ? { width: '100%', aspectRatio: '1' } : { width: size, height: size }}>

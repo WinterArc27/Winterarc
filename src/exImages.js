@@ -163,4 +163,9 @@ export const EX_IMG = {
   "Wyciskanie na wyciągach stojąc": "e169.webp",
   "Wyciskanie Svend": "e170.webp",
   "Burpees": "e171.webp",
+  "Ściąganie prostymi rękami": "e172.webp",
+  "Podciąganie australijskie": "e173.webp",
+  "Zarzut sztangi (clean)": "e174.webp",
+  "Ściąganie drążka do klatki na maszynie": "e175.webp",
+  "Wiosłowanie na maszynie z oparciem klatki": "e176.webp",
 };

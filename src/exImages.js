@@ -187,4 +187,8 @@ export const EX_IMG = {
   "Kettlebell swing": "e193.webp",
   "Hip thrust jednonóż": "e194.webp",
   "Wałek do nadgarstków": "e195.webp",
+  "Dragon flag": "e196.webp",
+  "Pallof press": "e197.webp",
+  "Wood chop na wyciągu": "e198.webp",
+  "Hollow body hold": "e199.webp",
 };

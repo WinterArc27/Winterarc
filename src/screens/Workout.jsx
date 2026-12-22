@@ -8,7 +8,7 @@ import Info from '../Info';
 import { confirmDialog, askSwap } from '../Confirm';
 import { saveSharing, uploadPhoto } from '../socialData';
 import { fitJpeg } from '../Avatar';
-import { hintOf } from '../prefill';
+import { hintOf, strongFirst } from '../prefill';
 import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, hasPulley, effortText, effortName, isBodyweight, defaultRatio, e1rm, effKg } from '../lib';
 import { useI18n, exLabel } from '../i18n';
 import ExThumb from '../ExThumb.jsx';
@@ -366,7 +366,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       .order('started_at', { ascending: false })
       .limit(30);
     // podpowiedzi tylko z ostatniego treningu z tym ćwiczeniem
-    const past = (data || []).slice(0, 1).map((w) => [...(w.workout_exercises?.[0]?.sets || [])].sort((a, b) => a.set_number - b.set_number));
+    const past = (data || []).slice(0, 1).map((w) => strongFirst(w.workout_exercises?.[0]?.sets || []));
     const longest = Math.max(0, ...past.map((p) => p.length));
     // podpowiedź: pola są puste, w środku przygaszony ciężar/powtórzenia/RPE.
     // Wpisanie czegoś zastępuje podpowiedź, a ptaszek przy pustym polu przepisuje ją do serii.
@@ -385,7 +385,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const cut14 = Date.now() - 14 * 864e5;
     const recent = (data || [])
       .filter((w) => new Date(w.started_at).getTime() >= cut14)
-      .map((w) => [...(w.workout_exercises?.[0]?.sets || [])].sort((a, b) => a.set_number - b.set_number).filter((x) => !x.is_warmup && Number(x.reps) > 0).map(hintOf))
+        .map((w) => strongFirst(w.workout_exercises?.[0]?.sets || []).filter((x) => !x.is_warmup && Number(x.reps) > 0).map(hintOf))
       .filter((hs) => hs.length);
     return { lastSets, recent };
   }

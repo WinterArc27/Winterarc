@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { fmtDateLong } from './lib';
 import { confirmDialog } from './Confirm';
-import { lastByExercise, recentByExercise, hintOf, hintedSets } from './prefill';
+import { lastByExercise, recentByExercise, hintOf, hintedSets, strongFirst } from './prefill';
 import { useI18n } from './i18n';
 import WorkoutView from './screens/WorkoutView';
 
@@ -21,8 +21,7 @@ export const toItems = (w, edit = false) =>
     .sort((a, b) => a.position - b.position)
     .map((we) => ({
       exercise: we.exercises,
-      sets: [...(we.sets || [])]
-        .sort((a, b) => a.set_number - b.set_number)
+      sets: (edit ? [...(we.sets || [])].sort((a, b) => a.set_number - b.set_number) : strongFirst(we.sets || []))
         .map((s) => {
           const v = {
             weight: String(s.weight_kg).replace('.', ','),

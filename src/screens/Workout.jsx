@@ -108,7 +108,7 @@ function weightGrid(step, micro) {
 // w = wpisany ciężar (przy masie ciała: dodatek), bwKg = masa ciała (tylko ćwiczenia z masą ciała, inaczej 0).
 // Brak wpisanego RIR: w treningu z planu = zgodnie z planem (rt), poza planem = RIR 0.
 // Zmiana ciężaru liczona z siły „ostatnio +1 powtórzenie” (Epley), zaokrąglona do skoku sprzętu.
-// grid = sztanga ze standardowymi talerzykami: ciężar spoza siatki (np. 78,5 przy skoku 2,5) da się założyć tylko
+// grid = sztanga albo hantle przy standardowych talerzykach (siatka co 2,5 kg, hantle 12,5 → 15): ciężar spoza siatki (np. 78,5 przy skoku 2,5) da się założyć tylko
 // po zaokrągleniu, więc podpowiedź schodzi w dół (77,5), a brakującą siłę oddaje powtórzeniami, choćby ponad zakres
 // (decyzja 22.12: RIR zostaje jak w planie, większy ciężar poniżej zakresu odpada).
 export function progressSet({ w, r, rpe, bwKg = 0, step, micro = false, range, rt = null, inPlan = false, grid = false }) {
@@ -177,7 +177,7 @@ function weightTip(lastSets, ex, opt = {}) {
   const range = opt.range && Number(opt.range.max) > 0 ? { min: Number(opt.range.min) || Number(opt.range.max), max: Number(opt.range.max) } : null;
   const rt = opt.rir ? opt.rir.all : null;
   const bwKg = bw ? Number(opt.bodyWeight) || 0 : 0;
-  const base = { w: top, r: repsMin, rpe: weakest.rpe, bwKg, step, micro, rt, inPlan: opt.inPlan, grid: ex.equipment === 'sztanga' };
+  const base = { w: top, r: repsMin, rpe: weakest.rpe, bwKg, step, micro, rt, inPlan: opt.inPlan, grid: ['sztanga', 'hantle'].includes(ex.equipment) };
   const out = (kg, extra) => ({ kg, up: kg > top, down: kg < top, rir: opt.rir || null, ...extra });
   if (range) {
     // to samo liczenie co podpowiedzi serii (progresja podwójna, jeden skok ciężaru), żeby się nie różniły
@@ -692,7 +692,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       bwKg: isBodyweight(it.exercise) ? Number(me.bodyWeight) || 0 : 0,
       step: weightStep(it.exercise),
       micro: Number(me.plateStep) === 1 && usesPlates(it.exercise),
-      grid: it.exercise.equipment === 'sztanga',
+      grid: ['sztanga', 'hantle'].includes(it.exercise.equipment),
       range: rangeOf(it),
       rt,
       inPlan,

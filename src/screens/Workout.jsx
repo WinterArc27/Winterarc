@@ -108,7 +108,10 @@ function weightGrid(step, micro) {
 // w = wpisany ciężar (przy masie ciała: dodatek), bwKg = masa ciała (tylko ćwiczenia z masą ciała, inaczej 0).
 // Brak wpisanego RIR: w treningu z planu = zgodnie z planem (rt), poza planem = RIR 0.
 // Zmiana ciężaru liczona z siły „ostatnio +1 powtórzenie” (Epley), zaokrąglona do skoku sprzętu.
-export function progressSet({ w, r, rpe, bwKg = 0, step, micro = false, range, rt = null, inPlan = false }) {
+// grid = sztanga ze standardowymi talerzykami: ciężar spoza siatki (np. 78,5 przy skoku 2,5) da się założyć tylko
+// po zaokrągleniu, więc podpowiedź schodzi w dół (77,5), a brakującą siłę oddaje powtórzeniami, choćby ponad zakres
+// (decyzja 22.12: RIR zostaje jak w planie, większy ciężar poniżej zakresu odpada).
+export function progressSet({ w, r, rpe, bwKg = 0, step, micro = false, range, rt = null, inPlan = false, grid = false }) {
   const g = weightGrid(step, micro);
   const lastRir = rpe === null || rpe === undefined || rpe === '' ? (inPlan && rt !== null ? rt : 0) : Math.max(0, 10 - Number(rpe));
   const rir = rt ?? lastRir;
@@ -140,6 +143,18 @@ export function progressSet({ w, r, rpe, bwKg = 0, step, micro = false, range, r
     const lastE1 = (w + bwKg) * (1 + (r + lastRir) / 30);
     for (let k = 0; k < 20 && (kg + bwKg) * (1 + (reps + rir) / 30) <= lastE1; k++) kg = g.up(kg);
   }
+  if (grid && canLoad && !micro) {
+    const onGrid = (x) => Math.abs(x / step - Math.round(x / step)) < 1e-6;
+    if (kg > w && !onGrid(w)) kg = Math.floor(w / step + 1e-9) * step + step; // 78,5 → 80, nie 81
+    if (!onGrid(kg)) {
+      const target = (kg + bwKg) * (1 + (reps + rir) / 30);
+      const down = Math.floor(kg / step + 1e-9) * step;
+      let n = reps;
+      while ((down + bwKg) * (1 + (n + rir) / 30) < target - 1e-9 && n < reps + 5) n++;
+      kg = down;
+      reps = n;
+    }
+  }
   return { kg: Math.round(kg * 100) / 100, reps, lastRir };
 }
 
@@ -162,7 +177,7 @@ function weightTip(lastSets, ex, opt = {}) {
   const range = opt.range && Number(opt.range.max) > 0 ? { min: Number(opt.range.min) || Number(opt.range.max), max: Number(opt.range.max) } : null;
   const rt = opt.rir ? opt.rir.all : null;
   const bwKg = bw ? Number(opt.bodyWeight) || 0 : 0;
-  const base = { w: top, r: repsMin, rpe: weakest.rpe, bwKg, step, micro, rt, inPlan: opt.inPlan };
+  const base = { w: top, r: repsMin, rpe: weakest.rpe, bwKg, step, micro, rt, inPlan: opt.inPlan, grid: ex.equipment === 'sztanga' };
   const out = (kg, extra) => ({ kg, up: kg > top, down: kg < top, rir: opt.rir || null, ...extra });
   if (range) {
     // to samo liczenie co podpowiedzi serii (progresja podwójna, jeden skok ciężaru), żeby się nie różniły
@@ -677,6 +692,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
       bwKg: isBodyweight(it.exercise) ? Number(me.bodyWeight) || 0 : 0,
       step: weightStep(it.exercise),
       micro: Number(me.plateStep) === 1 && usesPlates(it.exercise),
+      grid: it.exercise.equipment === 'sztanga',
       range: rangeOf(it),
       rt,
       inPlan,

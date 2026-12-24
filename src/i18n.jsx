@@ -8,10 +8,8 @@ export function typo(s) {
   if (typeof s !== 'string' || s.indexOf(' ') < 0) return s;
   return s
     .replace(/(?<=^|[\s(„"])([aiouwzAIOUWZ]) /g, `$1${NB}`)
-    .replace(/(?<=\s)(na|do|ze|od|po|za|we|ku|co|ok\.|np\.) (?=\S)/g, `$1${NB}`) // krótkie przyimki trzymają się następnego słowa
-    .replace(/(\d) (kg|g|pkt|powt\.?|min|km|s|h|%|×|x|dni|dnia|kcal|os\.|tyg\.?|mies\.?|lat|serii|serie|seria|treningów|treningi|trening)(?=[\s.,;:!?)”]|$)/g, `$1${NB}$2`)
-    .replace(/\b(RIR|RPE) (?=\d)/g, `$1${NB}`)
-    .replace(/ ([–—·÷]) /g, `${NB}$1 `); // myślnik i kropka rozdzielająca nigdy nie zaczynają wiersza
+    .replace(/(\d) (kg|g|pkt|powt\.?|min|km|s|h|%|×|x|dni|dnia|tyg\.?|mies\.?|lat|serii|serie|seria|treningów|treningi|trening)(?=[\s.,;:!?)”]|$)/g, `$1${NB}$2`)
+    .replace(/ ([–—]) /g, `${NB}$1 `);
 }
 
 

@@ -28,7 +28,7 @@ const contrast = (a, b) => {
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
 // tło kart (najjaśniejsze, na którym stoi tekst w akcencie), kontrast min. 4,5:1 (czytelny tekst)
-const BG = { dark: [48, 48, 50], light: [236, 236, 234] };
+const BG = { dark: [28, 28, 30], light: [255, 255, 255] };
 
 // kolor tekstu w akcencie: przyciemniony/rozjaśniony tak, żeby był czytelny na tle
 function readableAccent(rgb, mode) {
@@ -41,7 +41,7 @@ function readableAccent(rgb, mode) {
 
 // kolor akcentu jako wypełnienie (przyciski, „+”, ptaszki): min. 3:1 względem tła strony (WCAG dla elementów UI).
 // Bardzo ciemny akcent (np. bordowy na czarnym tle) zostaje w tym samym odcieniu, ale jaśniejszy, żeby był widoczny.
-const PAGE = { dark: [19, 19, 21], light: [244, 244, 241] };
+const PAGE = { dark: [9, 9, 9], light: [244, 244, 241] };
 function visibleAccent(rgb, mode) {
   const bg = PAGE[mode];
   if (contrast(rgb, bg) >= 3) return rgb;
@@ -106,7 +106,7 @@ function paint() {
   // tekst na tle akcentu (np. na zielonym przycisku): czarny albo biały, co lepiej widać
   root.style.setProperty('--on-accent', contrast(rgb, [11, 11, 11]) >= contrast(rgb, [255, 255, 255]) ? '#0b0b0b' : '#ffffff');
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', mode === 'light' ? '#f4f4f1' : '#131315');
+  if (meta) meta.setAttribute('content', mode === 'light' ? '#f4f4f1' : '#0b0b0b');
 }
 
 // nakłada motyw; persist = zapamiętaj na tym urządzeniu jako start

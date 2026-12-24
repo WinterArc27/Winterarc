@@ -44,6 +44,11 @@ function Scale({ score }) {
         ))}
         {score !== null && <span className="scale-dot" style={{ left: `${score}%` }} />}
       </div>
+      <div className="scale-nums">
+        <span>0</span>
+        <b>{score ?? '–'}</b>
+        <span>100</span>
+      </div>
     </div>
   );
 }
@@ -93,12 +98,8 @@ export default function BodyMap({ me, workouts, uid, person, weights, isMe, star
             <Figure sex={person?.sex} level={Math.max(0, lvNow)} side="back" levels={now} />
           </div>
         </button>
-        <div className="score-row">
-          <div className="score-num">
-            <b>{scoreNow ?? '–'}</b>
-            <span>/100</span>
-          </div>
-          <span className="score-lvl" style={lvNow >= 0 ? { background: LEVELS[lvNow].color, color: LEVELS[lvNow].ink } : { background: 'var(--fill-3)', color: 'var(--mute)' }}>
+        <div className="lvl-name">
+          <span style={lvNow >= 0 ? { background: LEVELS[lvNow].color, color: LEVELS[lvNow].ink } : { color: 'var(--mute)' }}>
             {lvNow >= 0 ? t(LEVELS[lvNow].name) : t('Brak danych')}
           </span>
         </div>
@@ -619,8 +620,8 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, back
   const nowMax = (x.ratio * bwNow) / sf;
   const on8 = (kg) => {
     const w = kg / (1 + 8 / 30);
-    if (!bodyW) return `${fmt(w, 1)}\u00A0kg`;
-    return w > bwNow ? `+${fmt(w - bwNow, 1)}\u00A0kg` : t('masa ciała');
+    if (!bodyW) return `${fmt(w, 1)} kg`;
+    return w > bwNow ? `+${fmt(w - bwNow, 1)} kg` : t('masa ciała');
   };
   // wiersz „Ty” wstawiony między zdobyty a następny próg
   const youLvl = Math.min(4, Math.max(0, x.level));
@@ -628,7 +629,7 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, back
     <div className="lvl-th you" style={{ '--lc': LEVELS[youLvl].color }}>
       <span className="lvl-th-name">{uid === me?.id || !who ? t('Ty') : who}</span>
       <span>{fmt(x.ratio / sf, 2)}×</span>
-      <span>{fmt(nowMax, 1)}&nbsp;kg</span>
+      <span>{fmt(nowMax, 1)} kg</span>
       <span>{on8(nowMax)}</span>
     </div>
   );
@@ -678,7 +679,7 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, back
                     <div className={`lvl-th ${done ? 'done' : ''}`} style={{ '--lc': LEVELS[i + 1].color }}>
                       <span className="lvl-th-name" style={{ color: LEVELS[i + 1].color }}>{t(LEVELS[i + 1].name)}</span>
                       <span>{fmt(r / sf, 2)}×</span>
-                      <span>{fmt(kg, 1)}&nbsp;kg</span>
+                      <span>{fmt(kg, 1)} kg</span>
                       <span>{on8(kg)}</span>
                     </div>
                   </Fragment>

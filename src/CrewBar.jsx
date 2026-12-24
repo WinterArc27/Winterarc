@@ -5,7 +5,6 @@ import { confirmDialog } from './Confirm';
 import { shakeLast } from './shake';
 import Empty from './Empty';
 import Chevron from './Chevron';
-import Glyph from './Glyph';
 
 // Bez ekipy: dołącz kodem albo załóż własną
 export function CrewOnboard({ onDone }) {
@@ -119,7 +118,7 @@ export function CrewBar({ crews, crew, me }) {
           <b className="crew-name">{crew.name}</b>
         )}
         <button className="btn small crew-more" onClick={() => setMenu(true)} aria-label={t('Ustawienia ekipy')}>
-          <Glyph name="dots" size={20} />
+          ⋯
         </button>
       </div>
 

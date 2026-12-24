@@ -86,7 +86,6 @@ export function sessions(workouts) {
           name: we.exercises?.name,
           name_en: we.exercises?.name_en,
           group: we.exercises?.muscle_group,
-          equipment: we.exercises?.equipment,
           best,
         });
       }

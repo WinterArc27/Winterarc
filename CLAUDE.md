@@ -49,7 +49,7 @@ Prywatna aplikacja do zapisywania treningów siłowych i oglądania progresu zna
 
 ## Wygląd
 
-- **System projektowy w `DESIGN.md`** (część 9 = przegląd 24.12, część 10 = typografia, część 11 = wygląd jak w dużych aplikacjach, część 12 = spokojny Start, część 13 = wygląd ze zrzutów właściciela, część 14 = cienie; przy sprzecznościach ważniejsza późniejsza część). Przed zmianą wyglądu przeczytaj potrzebne części, przed commitem przejdź listę „0. Jak stosować”, nowe ustalenia właściciela dopisz w części 6. Tokeny w `:root` (`src/styles.css`), bez liczb na sztywno.
+- **System projektowy w `DESIGN.md`.** Przed zmianą wyglądu przeczytaj potrzebne części, przed commitem przejdź listę „0. Jak stosować”, nowe ustalenia właściciela dopisz w części 6. Tokeny w `:root` (`src/styles.css`), bez liczb na sztywno.
 - Tło ze zdjęciem wyłączone (`BG_ON` w `src/App.jsx`), dopóki nie ma plików w `public/bg/`.
 - Obrazki właściciela (sylwetki `public/body/`, miniatury `public/ex/`) nie są zastępowane własnymi rysunkami.
 

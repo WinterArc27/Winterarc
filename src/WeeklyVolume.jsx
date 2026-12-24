@@ -7,7 +7,7 @@ import { weekStart, addDays } from './socialData';
 const WEEKS = 12;
 const AVG_OF = 8; // średnia z ostatnich pełnych tygodni
 
-const fmtTon = (kg) => (kg >= 1000 ? `${fmt(kg / 1000, 1)}\u00A0t` : `${fmt(kg, 0)}\u00A0kg`);
+const fmtTon = (kg) => (kg >= 1000 ? `${fmt(kg / 1000, 1)} t` : `${fmt(kg, 0)} kg`);
 
 // „Objętość tygodniowa”: słupki tygodni (pon.–niedz.) dla wybranej partii; serie robocze albo tonaż (prawdziwe kg).
 export default function WeeklyVolume({ workouts, uid }) {

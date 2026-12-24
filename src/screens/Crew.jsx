@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
-import { fmt, fmtDate, fmtDateTime, rpeLabel, setText, sexFactor, getLocale } from '../lib';
+import { fmt, fmtDate, fmtDateTime, rpeLabel, sexFactor, getLocale } from '../lib';
 import Chart from '../Chart';
 import Avatar from '../Avatar';
 import Select from '../Select';
@@ -11,7 +11,6 @@ import ExThumb from '../ExThumb.jsx';
 import Skeleton from '../Skeleton';
 import Empty from '../Empty';
 import Icon from '../Icon';
-import Chevron from '../Chevron';
 import { crewData, fetchCrews, noteFor, onCrewsChange, selectedCrew, sharedTo, sinceJoin } from '../crews';
 import { CrewBar, CrewOnboard } from '../CrewBar';
 
@@ -90,7 +89,7 @@ export default function Crew({ me }) {
           ['vs', t('Ja vs')],
           ['wyzwanie', t('Wyzwanie')],
         ].map(([k, label]) => (
-          <button key={k} className={`chip ${view === k ? 'on' : ''}`} onClick={(e) => { setView(k); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }}>
+          <button key={k} className={`chip ${view === k ? 'on' : ''}`} onClick={() => setView(k)}>
             {label}
           </button>
         ))}
@@ -137,7 +136,7 @@ function Feed({ data, crewId, me, names, reactions, setReactions, comments, setC
     .slice(0, 30)
     .map((w) => ({ ...w, note: noteFor(w, crewId) }));
   const profilesById = Object.fromEntries(data.profiles.map((p) => [p.id, p]));
-  if (!feed.length) return <div className="card"><Empty icon="lift" text={t('Nikt jeszcze niczego nie udostępnił. Pierwszy udostępniony trening pojawi się tutaj.')} /></div>;
+  if (!feed.length) return <p className="mute">{t('Nikt jeszcze niczego nie udostępnił. Pierwszy udostępniony trening pojawi się tutaj.')}</p>;
 
   return feed.map((w) => {
     const partial = !fullView(w, me.id);
@@ -161,29 +160,24 @@ function Feed({ data, crewId, me, names, reactions, setReactions, comments, setC
     const head = (
       <div className="row between">
         {w.user_id === me.id ? (
-          <span className="feed-who">
-            <Avatar profile={profilesById[w.user_id]} size={40} />
-            <span>
-              <b>{t('Ty')}</b>
-              <span className="mute small">{fmtDateTime(w.started_at)}</span>
-            </span>
+          <span className="who">
+            <Avatar profile={profilesById[w.user_id]} size={32} />
+            <b>{t('Ty')}</b>
           </span>
         ) : (
           <button
-            className="linklike feed-who"
+            className="linklike who"
             onClick={(e) => {
               e.stopPropagation();
               onPerson(w.user_id);
             }}
           >
-            <Avatar profile={profilesById[w.user_id]} size={40} />
-            <span>
-              <b>{names[w.user_id] || '?'}</b>
-              <span className="mute small">{fmtDateTime(w.started_at)}</span>
-            </span>
+            <Avatar profile={profilesById[w.user_id]} size={32} />
+            <b>{names[w.user_id] || '?'}</b>
+            {isNew(profilesById[w.user_id]) && <span className="new-pill">{t('Nowy w ekipie')}</span>}
           </button>
         )}
-        {isNew(profilesById[w.user_id]) && <span className="new-pill">{t('Nowy w ekipie')}</span>}
+        <span className="mute small">{fmtDateTime(w.started_at)}</span>
       </div>
     );
 
@@ -216,42 +210,43 @@ function Feed({ data, crewId, me, names, reactions, setReactions, comments, setC
       <div className={`card ${w.user_id === me.id ? 'hot' : ''}`} key={w.id}>
         <div className="tap" onClick={() => onOpen(w)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(w)}>
           {head}
-          {/* układ jak w dużych aplikacjach: tytuł, opis na całą szerokość, statystyki w kolumnach, rekordy z pucharem */}
-          <div className="feed-title">{w.name || groupsDone.join(', ')}</div>
-          {w.note && <div className="feed-text">{w.note}</div>}
-          <div className="feed-grid">
+          {/* nazwa treningu po lewej, opis dla ekipy po prawej (granica na środku); bez nazwy opis na całą szerokość */}
+          {(w.name || w.note) && (
+            <div className={`feed-sum ${w.name && w.note ? 'split' : ''}`}>
+              {w.name && <div className="wo-title">{w.name}</div>}
+              {w.note && <div className="feed-note">{w.note}</div>}
+            </div>
+          )}
+          <div className="mute small" style={{ margin: 'var(--sp-2) 0' }}>
+            {groupsDone.join('\u00A0· ')}
+          </div>
+          <div className="mute small feed-stats">
             {[
               w.duration_min ? [w.duration_min, 'min'] : null,
               [vis.length, tp(vis.length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')],
               [nSets, tp(nSets, 'seria', 'serie', 'serii')],
-              [fmt(visibleVolume(w, me.id), 0), t('kg objętości')],
+              [fmt(visibleVolume(w, me.id), 0), 'kg'],
             ]
               .filter(Boolean)
               .map(([n, u], k) => (
                 <span key={k}>
+                  {k > 0 && '\u00A0· '}
                   <b>{n}</b>
+                  {'\u00A0'}
                   {u}
                 </span>
               ))}
+            {w.visibility === 'selected' ? ` · ${t('dla wybranych')}` : ''}
           </div>
-          {(w.name || w.visibility === 'selected') && (
-            <div className="mute small" style={{ marginBottom: 'var(--sp-4)' }}>
-              {[w.name && groupsDone.join(', '), w.visibility === 'selected' && t('dla wybranych')].filter(Boolean).join('\u00A0· ')}
+          {prs.map((s, i) => (
+            <div key={i} className="small pr-line">
+              <span className="badge">{t('REKORD')}</span>
+              <span>
+                {exName(s)}: {fmt(s.best.w)}&nbsp;kg&nbsp;×&nbsp;{s.best.r}
+                {rpeLabel(s.best.rpe, me.effortMode)}
+              </span>
             </div>
-          )}
-          {prs.length > 0 && (
-            <div className="feed-prs">
-              {prs.map((s, i) => (
-                <div key={i} className="feed-pr">
-                  <Icon name="trophy" size={16} />
-                  <span>
-                    {exName(s)} <b>{setText(s.best.w, s.best.r, s, t)}</b>
-                    <span className="mute">{rpeLabel(s.best.rpe, me.effortMode)}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+          ))}
         </div>
         {w.photo_path && <Photo path={w.photo_path} />}
         <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} me={me} />
@@ -283,7 +278,7 @@ function Week({ data, me, onPerson }) {
         <Avatar profile={p} size={32} />
         {p.id === me.id ? t('Ty') : p.name}
       </span>
-      <span className="mute small li-val">{right}</span>
+      <span className="mute small">{right}</span>
     </button>
   );
 
@@ -291,16 +286,17 @@ function Week({ data, me, onPerson }) {
     <>
       <div className="row between" style={{ marginBottom: 'var(--sp-3)' }}>
         <button className="btn small" onClick={() => setBack(back + 1)} aria-label={t('Poprzedni tydzień')}>
-          <Chevron dir="left" />
+          ‹
         </button>
-        <div className="week-nav">
-          <b>{back === 0 ? t('Ten tydzień') : back === 1 ? t('Poprzedni tydzień') : label}</b>
-          {back < 2 && <span className="mute small">{label}</span>}
-        </div>
+        <b>{back === 0 ? t('Ten tydzień') : back === 1 ? t('Poprzedni tydzień') : label}</b>
         <button className="btn small" onClick={() => setBack(back - 1)} disabled={back === 0} aria-label={t('Następny tydzień')}>
-          <Chevron />
+          ›
         </button>
       </div>
+      <p className="mute small" style={{ marginTop: 0 }}>
+        {label}
+      </p>
+
       <div className="section-title">{t('Najwięcej treningów')}</div>
       {byCount.length === 0 && <p className="mute">{t('W tym tygodniu jeszcze nikt nie trenował.')}</p>}
       {byCount.map((r, i) => (
@@ -314,7 +310,7 @@ function Week({ data, me, onPerson }) {
           key={r.p.id}
           i={i}
           p={r.p}
-          right={anyWomen && r.fair !== r.volume ? t('{a} pkt ({b} kg)', { a: fmt(r.fair, 0), b: fmt(r.volume, 0) }) : `${fmt(r.volume, 0)}\u00A0kg`}
+          right={anyWomen && r.fair !== r.volume ? t('{a} pkt ({b} kg)', { a: fmt(r.fair, 0), b: fmt(r.volume, 0) }) : `${fmt(r.volume, 0)} kg`}
         />
       ))}
       {anyWomen && (
@@ -401,7 +397,7 @@ function Versus({ data, me }) {
                   {t('najlepszy wynik, kg')}
                   {mixed && ` · ${t('{n} pkt z wyrównaniem płci', { n: fmt(fair(u, u === me.id ? meP : other), 1) })}`}
                 </div>
-                <Chart pts={pts(u)} small />
+                <Chart pts={pts(u)} />
               </div>
             ))}
           </div>
@@ -430,7 +426,7 @@ function Challenge({ data, me, onPerson }) {
         ))}
       </div>
       <div className="card hot">
-        <div className="mute small cap-first">
+        <div className="mute small" style={{ textTransform: 'capitalize' }}>
           {per === 'week'
             ? `${fmtDate(ch.start)} – ${fmtDate(new Date(ch.end.getTime() - 1))}`
             : ch.start.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })}
@@ -449,7 +445,7 @@ function Challenge({ data, me, onPerson }) {
             <Avatar profile={r.p} size={32} />
             {r.p.id === me.id ? t('Ty') : r.p.name}
           </span>
-          <span className="mute small li-val">
+          <span className="mute small">
             {fmt(r.score, ch.digits ?? 0)} {t(ch.unit)}
           </span>
         </button>

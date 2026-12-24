@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
-import { cardioText, cardioSum, cardioRecords, e1rm, fmt, rpeLabel, setText, setLoad, tagRatio, effKg, getLocale, volKg } from '../lib';
+import { cardioText, cardioSum, cardioRecords, e1rm, fmt, rpeLabel, setLoad, tagRatio, effKg, getLocale, volKg } from '../lib';
 import { useI18n, exLabel } from '../i18n';
 import { LEVELS, groupLevels, overallLevel } from '../levels';
 import { weightAt } from '../BodyMap';
@@ -8,7 +8,6 @@ import Figure from '../Figure';
 import ExThumb from '../ExThumb.jsx';
 import { shakeLast } from '../shake';
 import Chevron from '../Chevron';
-import Glyph from '../Glyph';
 import { U } from '../Num';
 import Skeleton from '../Skeleton';
 
@@ -146,7 +145,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
             {actions && (
               <div className="menu-wrap">
                 <button className="dots" onClick={() => setMenu(!menu)} aria-label={t('Więcej opcji treningu')} aria-expanded={menu}>
-                  <Glyph name="dots" size={20} />
+                  ⋯
                 </button>
                 {menu && (
                   <div className="menu" role="menu">
@@ -232,7 +231,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
                     {!p.label && (
                       <>
                         <b>{fmt(p.now, 1)}<U>kg</U></b>
-                        <div className="wv-pr small">▲ {fmt(p.diff, 1)}&nbsp;kg</div>
+                        <div className="wv-pr small">▲ {fmt(p.diff, 1)} kg</div>
                       </>
                     )}
                   </div>
@@ -264,8 +263,8 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
                   if (!cur || !prev) return null;
                   const dm = Math.round((cur.dur - prev.dur) / 60);
                   const dk = cur.dist - prev.dist;
-                  const parts = [`${dm >= 0 ? '+' : '−'}${Math.abs(dm)}\u00A0min`];
-                  if (cur.dist && prev.dist) parts.push(`${dk >= 0 ? '+' : '−'}${fmt(Math.abs(dk), 2)}\u00A0km`);
+                  const parts = [`${dm >= 0 ? '+' : '−'}${Math.abs(dm)} min`];
+                  if (cur.dist && prev.dist) parts.push(`${dk >= 0 ? '+' : '−'}${fmt(Math.abs(dk), 2)} km`);
                   if (cur.pace && prev.pace) parts.push(cur.pace < prev.pace ? t('szybsze tempo') : cur.pace > prev.pace ? t('wolniejsze tempo') : t('to samo tempo'));
                   return <div className={`small ${dm > 0 || dk > 0 ? 'up' : 'mute'}`}>{t('vs ostatnio')}: {parts.join(' · ')}</div>;
                 })()}
@@ -276,7 +275,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
                       <div key={j} className="wv-set">
                         <span className="wv-num">{s.is_warmup ? 'R' : (n += 1)}</span>
                         <span>
-                          {s.duration_sec != null ? cardioText(s) : setText(s.weight_kg, s.reps, we.exercises, t)}
+                          {s.duration_sec != null ? cardioText(s) : <>{fmt(Number(s.weight_kg))} kg × {s.reps}</>}
                           {(we.pulley_ratio || 1) > 1 && <span className="mute"> → {fmt(effKg(s.weight_kg, we.pulley_ratio), 2)} kgf</span>}
                           <span className="mute">{rpeLabel(s.rpe, me.effortMode)}</span>
                         </span>

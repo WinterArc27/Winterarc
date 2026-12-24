@@ -120,7 +120,9 @@ Zasady:
 
 ### 2.4 Typografia
 
-Czcionki (zmiana 24.12, część 11): Inter na każdym urządzeniu. `--display` = ta sama rodzina. `--brand` (Barlow Condensed Italic) tylko dla napisu BEYOND. **Rozmiary w tabeli niżej od `--fs-xl` w górę zastępuje część 11.**
+Czcionki:
+- `--display` (Barlow Condensed): nagłówki, liczby, wyniki, nazwy treningów, znaczniki („REKORD”).
+- `--body` (Barlow): cała reszta.
 
 | Token | px | Do czego |
 |---|---|---|
@@ -448,82 +450,3 @@ Wynik pierwszego audytu (15.12, 375 px, 4 zakładki): emoji tylko w treściach w
 - **Paleta ciemna (15.12, ocena):** tło prawie czarne #090909 i karty #1c1c1e to układ jak w ciemnym trybie iOS (systemBackground / secondarySystemBackground) – zostaje (OLED, dobra czytelność, karty wyraźnie oddzielone). Akcent jako wypełnienie musi mieć ≥ 3:1 względem tła: zbyt ciemny akcent wybrany w Profilu jest automatycznie rozjaśniany w tym samym odcieniu (`visibleAccent` w `theme.js`). Własny trening w feedzie: cienka ramka akcentu dookoła zamiast paska z lewej (pasek z jednej strony + zaokrąglenie = krzywo).
 - **Udostępnianie przy kilku ekipach (16.12):** wybór ekip nie nad opisem, tylko pod przyciskiem „Cała ekipa”, jako lista z ✓ (ten sam wygląd co „Wybrane osoby”); pod każdą zaznaczoną ekipą jej pole opisu, a pole opisu u góry znika (zostaje tylko aparat). Przy „Wybrane osoby” i przy jednej ekipie opis u góry jak dotąd. Przy jednej ekipie nic się nie pokazuje.
 - **Talerze (19.12):** kalkulator używa tylko 20, 10, 5, 2,5, 1,25 kg (+ 1 i 0,5 przy małych talerzykach); bez 25 i 15.
-
-## 9. Przegląd całej aplikacji (24.12)
-
-Każdy ekran obejrzany na 360 i 375 px, w ciemnym i jasnym motywie, z różnymi akcentami i na pustym koncie. Nowe zasady:
-
-1. **Wartość po prawej się nie łamie** (`.li-val`, `.rec-val`), zawija się nazwa po lewej. Kolumna wartości jest zawsze w tym samym miejscu.
-2. **Znaki ⋯ × + − w przyciskach tylko jako `src/Glyph.jsx`** (SVG na środku), strzałki tylko `Chevron`.
-3. **Opisy na jaśniejszych powierzchniach** (okna, menu, pasek przerwy) mają jaśniejsze `--mute`; na kolorowej karcie planu podpis to `--text` 82%.
-4. **Awatar bez zdjęcia jest neutralny**, numery miejsc i wyniki w rankingu też (`--text`). Rekordy zawsze w złocie (`--gold`), nie w akcencie.
-5. **Masa ciała bez dodatku** to „10 powt.”, nie „0 kg × 10” (`setText` w `src/lib.js`).
-6. **Rekordy ekipy:** jeden blok na partię; po lewej ćwiczenie, osoba i „Twój”, po prawej wynik.
-7. **Nazwa obok miniatury** zawija się obok niej, nigdy pod nią (`.ex-name`).
-8. **Bez paska koloru z jednej strony karty** (także w edycji planu: kolor pokazuje kropka przy nazwie). Siedem dni tygodnia w jednym rzędzie.
-9. **Uważać na wspólne nazwy klas:** `.ring` i `.unit` trafiały w obce style (wielkie kółko przy pominiętym dniu, „kg” w osobnej linii). Reguły typu `.x span` pisać z `>`.
-
-## 10. Typografia (24.12)
-
-Źródła: Apple HIG (Typography), WCAG 2.2 (1.4.12 Text Spacing), Butterick „Practical Typography”, polskie normy składu (BN-76/7440-02, PN-68/N-01050).
-
-1. **Wielkość:** nic poniżej 11 px (minimum Apple dla iPhone'a), pola wpisywania 16 px.
-2. **Interlinia (tokeny):** nagłówki i liczby `--lh-tight` 1,1; przyciski i etykiety `--lh-snug` 1,3; opisy i akapity `--lh-body` 1,45. Nigdy w px.
-3. **Światło liter:** małe wersaliki `--track-caps` 0,06em, duże `--track-caps-lg` 0,015em. Zwykły tekst bez zmian.
-4. **Prawdziwe odmiany czcionki:** `font-synthesis: none`; pochylenie „BEYOND” i nazwy poziomu to osobny plik Barlow Condensed 800 Italic. Dostępne grubości: Barlow 400/500/600, Barlow Condensed 600/700/800.
-5. **Czcionka wąska tylko dla nagłówków i dużych liczb.** Przełączniki (`.seg`) mają tę samą czcionkę co zakładki (`.tabs`).
-6. **Cyfry równej szerokości** w każdej kolumnie liczb i przy licznikach; liczby w kolumnie do prawej.
-7. **Twarda spacja:** liczba i jednostka („80 kg”), „RIR 2”, „×” w serii, jednoliterowe słowa. Półpauza i kropka „·” nigdy nie zaczynają wiersza. Teksty przez `t()` robią to same (`typo()`); sklejane ręcznie: `\u00A0`.
-8. **Tysiące:** odstęp dopiero od pięciu cyfr: 4920, ale 12 450 (`fmt`).
-9. **Miesiące i dni małą literą**; wielka tylko na początku wiersza (`.cap-first`, nie `text-transform: capitalize`).
-10. **Bez samotnych słów:** nazwy i tytuły `text-wrap: balance`, akapity `pretty`.
-11. **Wyrównanie:** tekst do lewej; do środka tylko krótkie rzeczy (pusty stan, podpis pod grafiką). Bez justowania.
-12. **Odporność:** przy odstępach z WCAG (interlinia 1,5, litery 0,12em, słowa 0,16em) żaden tekst nie może się uciąć.
-
-## 11. Wygląd jak w dużych aplikacjach (24.12)
-
-Właściciel oddał decyzję („zdaję się na ciebie, ma wyglądać mega profesjonalnie”). Wzorce: Apple HIG, Hevy, Strong, Strava. Ta część zastępuje wcześniejsze ustalenia, gdy są sprzeczne.
-
-1. **Jedna czcionka:** Inter wszędzie (systemowa na iPhonie właściciela była za gruba i za szeroka). Hierarchię robi wielkość i grubość 400 / 500 / 600; **700 i więcej nie używamy**. Odstępy liter: tekst −0,011em, duże napisy −0,022em. Zastępuje punkty 4–5 części 10.
-2. **Skala dużych rozmiarów:** xl 20, 2xl 22, 3xl 24, 4xl 28, 5xl 30, 6xl 32, 7xl 48. Pola serii 18.
-3. **Nagłówek ekranu:** tytuł do lewej, 32 px. Logo i BEYOND tylko na Start, na innych zakładkach sam tytuł.
-4. **Bez zbędnych podpisów:** pole, które samo mówi, czym jest (wybór osoby), nie ma etykiety; zostaje `aria-label`.
-5. **Wynik siły:** duża liczba „80/100” po lewej, poziom w pigułce po prawej, pod spodem skala.
-6. **Karta w Ekipie:** osoba i data, tytuł, opis na całą szerokość, statystyki w kolumnach, partie, rekordy z pucharem. Zastępuje układ dwukolumnowy i znaczek REKORD przy każdej linijce.
-7. **Kolor niesie liczba, nie tło:** podsumowanie = kolor zmiany. Wyjątki: karta planu na Start i **podium w rankingu: całe tło złote / srebrne / brązowe (decyzja właściciela)**.
-8. **Dolny pasek:** aktywna zakładka tylko kolorem ikony i podpisu, bez kreski.
-9. **Edycja planu:** nazwa, zamiana i usuwanie w pierwszym rzędzie; serie i zakres w drugim.
-10. **Wzrost zielony (`--up`), spadek czerwony (`--danger`)**, nigdy w kolorze akcentu.
-
-## 12. Spokojny Start (24.12)
-
-Właściciel: „coś mi tu mega nie gra, coś jest brzydkie”. Przyczyny i zasady na przyszłość (ważniejsze niż wcześniejsze części):
-
-1. **Główny przycisk nigdy na tle w tym samym kolorze.** Karta planu jest neutralna; kolor treningu to mała kropka, postęp tygodnia to kreski (cały tydzień = złote), „Zrobione” na zielono.
-2. **Bez pudełek w pudełkach:** partie jako zwykła szara linijka, trzy pierwsze i „+2”.
-3. **Kolory stanu stonowane:** `--rec-ok`, `--rec-mid`, `--rec-low` zamiast czystego #008000 / #FFFF00 / #8B0000. Status to kolorowy tekst („za ok. 11 h”), nie pigułka.
-4. **Najpierw najważniejsze:** szczegóły („ostatnio 2 dni temu, 4 serie”) i zastrzeżenie o szacunku dopiero po „Zobacz więcej”.
-5. **Szarości bez odcienia:** `--text` #f5f5f7, `--mute` #98989f. Tło płaskie #090909, bez poświaty, takie samo jak pasek telefonu.
-6. **Karty bez ramki w ciemnym motywie** (`--card-line`), promień 20, elementy w środku 12. Bez jasnej kreski u góry kart i przycisków.
-7. **Dni tygodnia:** wybrany dzień to kółko na liczbie, nie duża pigułka.
-8. **BEYOND raz:** na Start sam napis, bez obrazka logo z tym samym napisem.
-
-## 13. Wygląd ze zrzutów właściciela (24.12) — obowiązuje, ważniejszy niż części 11–12
-
-Właściciel przysłał zrzuty aplikacji, której wygląd mu się podoba: „ma być wzięty sam wygląd”, **bez zmiany funkcji, układu i informacji**. Bierzemy styl (barwy, promienie, proporcje), nie grafiki, ikony ani logo.
-
-1. **Warstwy (ciemny):** tło `--bg` #1c1c1d, karta #252526, tor zakładek i dolny pasek `--track` / `--nav-bg` #131314 (ciemniej niż tło), okna #303032. Płasko: bez cieni, bez ramek kart.
-2. **Kształty:** karty 28 px, padding 20, odstęp 8; zakładki, przełączniki, przyciski i chipy to pigułki; miniatury zaokrąglone 26%.
-3. **Dwie czcionki o różnych rolach:** `--hero` (Barlow Condensed 600) tylko dla tytułu ekranu, nazwy treningu na karcie planu, okien i liczb-bohaterów (wynik, przerwa, czas). Cała reszta Inter 400 / 500 / 600; 700 tylko nagłówki sekcji.
-4. **Zakładka wybrana:** pigułka z obwódką w akcencie i delikatną poświatą od dołu, tekst biały.
-5. **Karta planu:** gradient w kolorze treningu (zrobiony = zielony, cały tydzień = złoty, dzień wolny = akcent; bez czerwieni dla „niezrobiony”), biały tekst, biały przycisk.
-6. **Dni tygodnia:** wybrany dzień = duża biała pigułka, liczby białe, kropki 8 px (pominięty = obwódka).
-7. **Dolny pasek:** unosząca się pigułka, aktywna zakładka = czarna pigułka z białą ikoną i podpisem; „+” okrągły. Treść miękko znika pod paskiem i nagłówkiem.
-8. **Regeneracja:** wszystkie opisy widoczne jak dawniej, stan w stonowanej pigułce.
-9. Na Start znowu logo i BEYOND.
-
-## 14. Poziomy cienia (24.12, właściciel)
-
-Cień leciutki, prawie niezauważalny. Im głębiej leży warstwa, tym większy i bardziej miękki cień: karta na tle `--elev-card` > karta w karcie albo w oknie `--elev-mid` > pole, przycisk, miniatura na karcie `--elev-btn`. Przezroczyste elementy (przycisk z samą obwódką, zrobiona seria) bez cienia. Zmienia punkt „bez cieni” z części 13.
-
-Tło ciemnego motywu przyciemnione do #131315 (właściciel 24.12: „żeby było widać ten cień”), karta #252526, tor i dolny pasek #1b1b1d. Na ciemniejszym tle czarny cień słabnie, więc jest odpowiednio mocniejszy (0,5 / 0,22 / 0,26).

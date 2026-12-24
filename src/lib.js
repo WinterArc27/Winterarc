@@ -117,20 +117,17 @@ export function cardioRecords(cur, prevs, t) {
 // opis zapisanej serii cardio: „32 min · 5,2 km · 410 kcal · 148 bpm”
 export const cardioText = (s) =>
   [
-    s.duration_sec != null && `${Math.round(s.duration_sec / 60)}\u00A0min`,
-    s.distance_km != null && `${String(Number(s.distance_km)).replace('.', ',')}\u00A0km`,
-    s.kcal != null && `${s.kcal}\u00A0kcal`,
-    s.avg_hr != null && `${s.avg_hr}\u00A0bpm`,
+    s.duration_sec != null && `${Math.round(s.duration_sec / 60)} min`,
+    s.distance_km != null && `${String(Number(s.distance_km)).replace('.', ',')} km`,
+    s.kcal != null && `${s.kcal} kcal`,
+    s.avg_hr != null && `${s.avg_hr} bpm`,
   ]
     .filter(Boolean)
-    .join('\u00A0· ');
+    .join(' · ');
 
 export const fmt = (n, digits = 1) => {
   const m = 10 ** digits;
-  const [int, dec] = String(Math.round(Number(n) * m) / m).split('.');
-  // polska norma: liczby od pięciu cyfr dzieli się odstępem co trzy (4920, ale 12 450)
-  const grouped = int.replace('-', '').length > 4 ? int.replace(/\B(?=(\d{3})+$)/g, '\u00A0') : int;
-  return dec ? `${grouped},${dec}` : grouped;
+  return String(Math.round(Number(n) * m) / m).replace('.', ',');
 };
 
 export const fmtDate = (iso) =>
@@ -176,8 +173,6 @@ export const fmtDateTime = (iso) =>
 // Ćwiczenia z masą ciała (pompki, dipy, podciąganie…): wpisany ciężar to obciążenie DODATKOWE,
 // a do siły liczy się masa ciała + dodatek (podciąganie 10 kg = masa ciała + 10 kg).
 export const isBodyweight = (ex) => ex?.equipment === 'masa ciała';
-// „80 kg × 5”; ćwiczenie z masą ciała bez dodatku: „10 powt.” zamiast mylącego „0 kg × 10”
-export const setText = (w, reps, ex, t) => (isBodyweight(ex) && !Number(w) ? `${reps}\u00A0${t('powt.')}` : `${fmt(Number(w))}\u00A0kg\u00A0×\u00A0${reps}`);
 
 // Układ bloczków N:1 (1 = zwykła jedna linka, tak jest domyślnie).
 // Ciężar na uchwycie = ciężar na stosie / N. To idealna wartość z mechaniki bloczków, bez strat na tarcie.

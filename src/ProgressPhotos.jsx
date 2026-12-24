@@ -69,7 +69,7 @@ export default function ProgressPhotos({ me, person, workouts, weights, refresh 
       <div className="pp-stats">
         <b>{fmtDay(x.day)}</b>
         <span className="mute small">
-          {s.kg ? `${fmt(s.kg)}\u00A0kg` : ''}
+          {s.kg ? `${fmt(s.kg)} kg` : ''}
           {s.score !== null && s.score !== undefined ? `${s.kg ? ' · ' : ''}${s.score}/100` : ''}
         </span>
         {s.level >= 0 && (
@@ -122,7 +122,7 @@ export default function ProgressPhotos({ me, person, workouts, weights, refresh 
         <Lightbox
           src={urls[open.photo_path]}
           onClose={() => setOpen(null)}
-          caption={`${fmtDay(open.day)}${stats[open.id]?.level >= 0 ? ` · ${t(LEVELS[stats[open.id].level].name)}` : ''}${stats[open.id]?.kg ? ` · ${fmt(stats[open.id].kg)}\u00A0kg` : ''}${stats[open.id]?.score != null ? ` · ${stats[open.id].score}/100` : ''}${open.note ? ` · ${open.note}` : ''}`}
+          caption={`${fmtDay(open.day)}${stats[open.id]?.level >= 0 ? ` · ${t(LEVELS[stats[open.id].level].name)}` : ''}${stats[open.id]?.kg ? ` · ${fmt(stats[open.id].kg)} kg` : ''}${stats[open.id]?.score != null ? ` · ${stats[open.id].score}/100` : ''}${open.note ? ` · ${open.note}` : ''}`}
           onDelete={() => remove(open)}
           download
         />

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, fetchWeights, sessions } from '../data';
-import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel, setText, sexFactor, e1rm, parseNum , setLoad, getLocale } from '../lib';
+import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel, sexFactor, e1rm, parseNum , setLoad, getLocale } from '../lib';
 import { supabase } from '../supabase';
 import BodyMap, { RANGES, sinceMonths, weightAt, ExerciseByName } from '../BodyMap';
 import Avatar from '../Avatar';
@@ -93,7 +93,7 @@ function Records({ sess, names, me }) {
   const byEx = {};
   for (const s of sess) {
     if (!s.name) continue;
-    const o = (byEx[s.name] ||= { name: s.name, name_en: s.name_en, group: s.group, equipment: s.equipment, top: null, mine: null });
+    const o = (byEx[s.name] ||= { name: s.name, name_en: s.name_en, group: s.group, top: null, mine: null });
     if (!o.top || s.best.e1rm > o.top.best.e1rm) o.top = s;
     if (s.user_id === me.id && (!o.mine || s.best.e1rm > o.mine.best.e1rm)) o.mine = s;
   }
@@ -107,21 +107,20 @@ function Records({ sess, names, me }) {
       <section key={g}>
         <div className="section-title">{group(g)}</div>
         {rows.map((o) => (
-          <div className="list-item rec-row" key={o.name}>
-            <ExThumb ex={o} size={36} />
-            <div className="rec-main">
-              <b>{exName(o)}</b>
-              <div className="mute small">{o.top.user_id === me.id ? t('Ty') : names[o.top.user_id] || '?'}</div>
-              {o.mine && o.mine.user_id !== o.top.user_id && (
-                <div className="mute small">
-                  {t('Twój:')} {setText(o.mine.best.w, o.mine.best.r, o, t)}{rpeLabel(o.mine.best.rpe, me.effortMode)}
-                </div>
-              )}
+          <div className="card" key={o.name}>
+            <div className="ex-row-t"><ExThumb ex={o} size={36} /><b>{exName(o)}</b></div>
+            <div className="small" style={{ marginTop: 'var(--sp-2)' }}>
+              {t('Rekord ekipy:')}{' '}
+              <span style={{ color: 'var(--accent-text)' }}>
+                {fmt(o.top.best.w)} kg × {o.top.best.r}{rpeLabel(o.top.best.rpe, me.effortMode)}
+              </span>{' '}
+              · {names[o.top.user_id] || '?'}
             </div>
-            <div className="rec-val">
-              <b>{setText(o.top.best.w, o.top.best.r, o, t)}</b>
-              <div className="mute small">{rpeLabel(o.top.best.rpe, me.effortMode).replace(/^[\s·]+/, '')}</div>
-            </div>
+            {o.mine && o.mine.user_id !== o.top.user_id && (
+              <div className="mute small">
+                {t('Twój:')} {fmt(o.mine.best.w)} kg × {o.mine.best.r}{rpeLabel(o.mine.best.rpe, me.effortMode)}
+              </div>
+            )}
           </div>
         ))}
       </section>
@@ -221,9 +220,9 @@ function Ranking({ sess, workouts, profiles, me }) {
   const rows = all.filter((r) => r.ratio > 0).sort((a, b) => b.ratio - a.ratio);
   const noWeight = cardio || raw ? [] : all.filter((r) => (general ? workouts.some((w) => w.user_id === r.p.id) : r.sum > 0) && !r.bw);
   const kgMode = raw && !general && !cardio;
-  const shown = (v) => (cardio ? `${Math.round(v)}\u00A0min` : general ? `${Math.round(v)}/100` : kgMode ? `${fmt(v, 0)}\u00A0kg` : `${fmt(v, 2)}×`);
+  const shown = (v) => (cardio ? `${Math.round(v)} min` : general ? `${Math.round(v)}/100` : kgMode ? `${fmt(v, 0)} kg` : `${fmt(v, 2)}×`);
   const deltaTxt = (d) =>
-    cardio ? `${Math.round(Math.abs(d))}\u00A0min` : general ? `${Math.round(Math.abs(d))}` : kgMode ? `${fmt(Math.abs(d), 1)}\u00A0kg` : fmt(Math.abs(d), 2);
+    cardio ? `${Math.round(Math.abs(d))} min` : general ? `${Math.round(Math.abs(d))}` : kgMode ? `${fmt(Math.abs(d), 1)} kg` : fmt(Math.abs(d), 2);
 
   return (
     <>
@@ -342,7 +341,7 @@ function Ranking({ sess, workouts, profiles, me }) {
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div className="rank-score">{shown(r.ratio)}</div>
+                <div style={{ color: 'var(--accent-text)', fontWeight: 800, fontSize: 18 }}>{shown(r.ratio)}</div>
                 {trend}
               </div>
             </div>
@@ -389,8 +388,8 @@ function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReo
 
   return (
     <>
-      {/* bez podpisu „Osoba”: imię w polu mówi samo za siebie */}
       <div className="field">
+        {t('Osoba')}
         <Select
           value={uid}
           onChange={(v) => {
@@ -583,7 +582,7 @@ function ExerciseProgress({ profiles, workouts, uid, me, person, weights, reopen
                 )}
               </b>
               <span className="mute small">
-                {t('Start: {v}', { v: `${fmt(x.base.w)}\u00A0kg\u00A0×\u00A0${x.base.r}` })} · {ago(x.lastDate) || fmtDate(x.lastDate)}
+                {t('Start: {v}', { v: `${fmt(x.base.w)} kg × ${x.base.r}` })} · {ago(x.lastDate) || fmtDate(x.lastDate)}
               </span>
             </span>
             <span className="prog-side">
@@ -596,7 +595,7 @@ function ExerciseProgress({ profiles, workouts, uid, me, person, weights, reopen
                   <span className="mute small">{t('nowe')}</span>
                 ) : (
                   <span className={`small ${dir || 'mute'}`}>
-                    {dir === 'down' ? '▼' : dir === 'up' ? '▲' : '→'} {fmt(Math.abs(x.last - x.first), 1)}&nbsp;kg
+                    {dir === 'down' ? '▼' : dir === 'up' ? '▲' : '→'} {fmt(Math.abs(x.last - x.first), 1)} kg
                   </span>
                 )}
                 <Spark values={x.series} className={dir} />
@@ -650,7 +649,7 @@ function ExerciseProgress({ profiles, workouts, uid, me, person, weights, reopen
       {years && <YearsGrid workouts={workouts} onlyUser={uid} onClose={() => setYears(false)} />}
       {day && (
         <div className="card">
-          <b className="cap-first">{day.d.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</b>
+          <b style={{ textTransform: 'capitalize' }}>{day.d.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</b>
           {day.l.map((w) => (
             <div key={w.id} className="mute small" style={{ marginTop: 'var(--sp-2)' }}>
               {w.name || [...new Set((w.workout_exercises || []).map((e) => e.exercises?.muscle_group).filter(Boolean))].join(', ') || t('Trening')}
@@ -684,7 +683,7 @@ function ExerciseDetail({ name, rowsAll, me, person, weights, onBack }) {
   return (
     <>
       <div className="row between" style={{ margin: 'var(--sp-7) 0 var(--sp-4)' }}>
-        <b style={{ fontSize: 'var(--fs-lg)' }}>{exName(rowsAll.find((r) => r.name === name) || { name })}</b>
+        <b style={{ fontSize: 18 }}>{exName(rowsAll.find((r) => r.name === name) || { name })}</b>
         <button className="btn small" onClick={onBack}>
           <Chevron dir="left" /> {t('Lista')}
         </button>
@@ -729,7 +728,7 @@ function ExerciseDetail({ name, rowsAll, me, person, weights, onBack }) {
             <span className="small">
               {r.best ? (
                 <>
-                  {setText(r.best.w, r.best.r, { equipment: canBw ? 'masa ciała' : '' }, t)}
+                  {fmt(r.best.w)} kg × {r.best.r}
                   <span className="mute">{rpeLabel(r.best.rpe, me.effortMode)}</span>
                 </>
               ) : (
@@ -961,10 +960,10 @@ function WeightLog({ me, person, workouts, weights, reload, onProfileSaved }) {
             </button>
             <span className="row">
               <span className="w-entry">
-                <span className="stat small-stat">{x.weight_kg ? `${fmt(x.weight_kg, 1)}\u00A0kg` : '–'}</span>
+                <span className="stat small-stat">{x.weight_kg ? `${fmt(x.weight_kg, 1)} kg` : '–'}</span>
                 {deltaOf[x.id] !== undefined && (
                   <span className="w-delta">
-                    {Math.abs(deltaOf[x.id]) < 0.05 ? '±0' : `${deltaOf[x.id] > 0 ? '+' : '−'}${fmt(Math.abs(deltaOf[x.id]), 1)}`}&nbsp;kg
+                    {Math.abs(deltaOf[x.id]) < 0.05 ? '±0' : `${deltaOf[x.id] > 0 ? '+' : '−'}${fmt(Math.abs(deltaOf[x.id]), 1)}`} kg
                   </span>
                 )}
               </span>

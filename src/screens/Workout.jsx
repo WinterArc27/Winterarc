@@ -207,7 +207,6 @@ import Icon from '../Icon';
 import { restDone, tick, unlockAudio } from '../beep';
 import { platesFor } from '../plates';
 import Chevron from '../Chevron';
-import Glyph from '../Glyph';
 import { fetchCrews, lastShareCrews, rememberShareCrews } from '../crews';
 
 // seria do zapisu: cardio = wpisany czas, reszta = powtórzenia
@@ -998,7 +997,6 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             >
               {ssTag(i) && <span className="ss-tag">{ssTag(i)}</span>}
               <ExThumb ex={it.exercise} size={32} />
-              <span className="ex-name">
               {exName(it.exercise)}
               {isUni(it) && <span className="uni-tag">{t('unilateralnie')}</span>}
               {ratioOf(it) > 1 && <span className="ratio-badge">{ratioOf(it)}:1</span>}
@@ -1022,7 +1020,6 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                   </label>
                 </span>
               )}
-              </span>
             </h3>
             <div className="menu-wrap">
               <button
@@ -1031,7 +1028,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 aria-label={t('Więcej opcji ćwiczenia')}
                 aria-expanded={menu === i}
               >
-                <Glyph name="dots" size={20} />
+                ⋯
               </button>
               {menu === i && (
                 <div className="menu" role="menu">
@@ -1159,7 +1156,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                     {' · '}
                     {/* ten sam ciężar we wszystkich seriach: „30 kg × 7, 7, 6”; różne: „30×7, 32,5×6” */}
                     {new Set(work.map((x) => String(x.weight || 0))).size === 1
-                      ? `${work[0]?.weight || 0}\u00A0kg\u00A0×\u00A0${work.map((x) => x.reps || 0).join(', ')}`
+                      ? `${work[0]?.weight || 0} kg × ${work.map((x) => x.reps || 0).join(', ')}`
                       : work.map((x) => `${x.weight || 0}×${x.reps || 0}`).join(', ')}
                     {pr && <span className="exc-pr"> · {t('rekord')}</span>}
                   </span>

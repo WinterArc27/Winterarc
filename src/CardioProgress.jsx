@@ -59,7 +59,7 @@ export default function CardioProgress({ workouts, uid, goal }) {
           <div className="row between">
             <span>{t('Cardio w tym tygodniu')}</span>
             <b>
-              {now} / {goal}&nbsp;min
+              {now} / {goal} min
             </b>
           </div>
           <div className="goal-bar">
@@ -85,7 +85,7 @@ export default function CardioProgress({ workouts, uid, goal }) {
             <span className="prog-main">
               <b>{exName(x.ex)}</b>
               <span className="mute small">
-                {new Date(lastS.at).toLocaleDateString(getLocale(), { day: 'numeric', month: 'short' })} · {Math.round(lastS.s.duration_sec / 60)}&nbsp;min · {fmt(Number(lastS.s.distance_km), 2)}&nbsp;km · {lastS.s.avg_hr} bpm
+                {new Date(lastS.at).toLocaleDateString(getLocale(), { day: 'numeric', month: 'short' })} · {Math.round(lastS.s.duration_sec / 60)} min · {fmt(Number(lastS.s.distance_km), 2)} km · {lastS.s.avg_hr} bpm
               </span>
             </span>
             <span className="prog-side">

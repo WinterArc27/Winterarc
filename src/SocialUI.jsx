@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Lightbox from './Lightbox';
 import { supabase } from './supabase';
 import { createPortal } from 'react-dom';
-import { fmt, fmtDateLong, fmtDateTime, rpeLabel, setText, getLocale , cardioText } from './lib';
+import { fmt, fmtDateLong, fmtDateTime, rpeLabel, getLocale , cardioText } from './lib';
 import Avatar from './Avatar';
 import { REACTIONS, canSee, fullView, visibleExercises, visibleVolume, toggleReaction, dayKey, weekStreak, addDays, fetchComments, addComment, deleteComment, photoUrls, uploadPhoto } from './socialData';
 import { fitJpeg } from './Avatar';
@@ -268,7 +268,7 @@ export function ExerciseSets({ we, me }) {
                 cardioText(s)
               ) : (
                 <>
-                  {setText(s.weight_kg, s.reps, we.exercises, t)}
+                  {fmt(s.weight_kg)} kg × {s.reps}
                   <span className="mute">{rpeLabel(s.rpe, me.effortMode)}</span>
                 </>
               )}
@@ -309,7 +309,7 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
             ) : (
               <b>{who}</b>
             )}
-            <span className="mute small li-val">{fmtDateTime(w.started_at)}</span>
+            <span className="mute small">{fmtDateTime(w.started_at)}</span>
           </div>
           {w.name && !partial && <div className="wo-title">{w.name}</div>}
           {w.note && !partial && <p className="wo-desc">{w.note}</p>}
@@ -410,7 +410,7 @@ export function Calendar({ workouts, profiles, me, onlyUser = null, onDay, compa
         <button className="btn small" onClick={() => setOffset(offset - 1)} aria-label={t('Poprzedni miesiąc')}>
           <Chevron dir="left" />
         </button>
-        <b className="cap-first">
+        <b style={{ textTransform: 'capitalize' }}>
           {month.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })}
           {onYears && (
             <button className="link-btn cal-years" onClick={onYears}>

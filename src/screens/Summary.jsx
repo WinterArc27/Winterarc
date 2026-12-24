@@ -3,7 +3,7 @@ import { supabase } from '../supabase';
 import { fetchAll } from '../data';
 import Medal, { TIER_NAMES } from '../Medal';
 import { computeBadges, newBadges } from '../badges';
-import { e1rm, fmt, fmtDateLong, rpeLabel, setText, setLoad , cardioSum, cardioRecords } from '../lib';
+import { e1rm, fmt, fmtDateLong, rpeLabel, setLoad , cardioSum, cardioRecords } from '../lib';
 import { LEVELS, exerciseScore, groupLevels, overallLevel, progressScore } from '../levels';
 import { weightAt } from '../BodyMap';
 import { volumeOfW } from '../socialData';
@@ -137,7 +137,7 @@ export default function Summary({ me, workoutId, onClose }) {
   return (
     <>
       <div className="card hot center-text celebrate">
-        <div className="lvl-name" style={{ margin: 'var(--sp-2) 0' }}>
+        <div className="lvl-name" style={{ color: 'var(--accent-text)', margin: 'var(--sp-2) 0' }}>
           {t('Trening zakończony')}
         </div>
         {view.w.name && <div className="wo-title">{view.w.name}</div>}
@@ -168,7 +168,7 @@ export default function Summary({ me, workoutId, onClose }) {
           </div>
           <div>
             <div className="stat"><CountUp value={view.volume} format={(v) => fmt(v, 0)} /></div>
-            <div className="mute small">{t('kg')}</div>
+            <div className="mute small">{t('kg objętości')}</div>
           </div>
         </div>
       </div>
@@ -197,7 +197,7 @@ export default function Summary({ me, workoutId, onClose }) {
 
       {view.newB.length > 0 && (
         <div className="card center-text">
-          <div className="lvl-name" style={{ margin: 'var(--sp-1) 0 var(--sp-3)' }}>
+          <div className="lvl-name" style={{ color: 'var(--accent-text)', margin: 'var(--sp-1) 0 var(--sp-3)' }}>
             {view.newB.length === 1 ? t('Nowe trofeum!') : t('Nowe trofea!')}
           </div>
           <div className="tr-showcase" style={{ flexWrap: 'wrap' }}>
@@ -223,8 +223,8 @@ export default function Summary({ me, workoutId, onClose }) {
             <div style={{ minWidth: 0 }}>
               <b>{exLabel(r.we.exercises) || r.name}</b>
               <div className="mute small">
-                {Math.round(r.cardio.dur / 60)}&nbsp;min{r.cardio.dist ? ` · ${fmt(r.cardio.dist, 2)}\u00A0km` : ''}
-                {r.cprev && ` · ${t('ostatnio')}: ${Math.round(r.cprev.dur / 60)}\u00A0min${r.cprev.dist ? ` · ${fmt(r.cprev.dist, 2)}\u00A0km` : ''}`}
+                {Math.round(r.cardio.dur / 60)} min{r.cardio.dist ? ` · ${fmt(r.cardio.dist, 2)} km` : ''}
+                {r.cprev && ` · ${t('ostatnio')}: ${Math.round(r.cprev.dur / 60)} min${r.cprev.dist ? ` · ${fmt(r.cprev.dist, 2)} km` : ''}`}
               </div>
               {r.records.map((x) => (
                 <div className="wv-pr small" key={x}>
@@ -245,7 +245,7 @@ export default function Summary({ me, workoutId, onClose }) {
             <div className="mute small">
               {r.best ? (
                 <>
-                  {t('najlepiej')} {setText(r.best.w, r.best.r, r.we.exercises, t)}
+                  {t('najlepiej')} {fmt(r.best.w)} kg × {r.best.r}
                   {rpeLabel(r.best.rpe, me.effortMode)}
                 </>
               ) : (

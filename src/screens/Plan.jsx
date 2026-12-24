@@ -9,7 +9,6 @@ import { weekIdxOf, rirVal } from '../rir';
 import ExThumb from '../ExThumb.jsx';
 import { shakeLast } from '../shake';
 import Empty from '../Empty';
-import Glyph from '../Glyph';
 
 // Własny plan (Start, u góry): kalendarz bieżącego tygodnia z kropkami w kolorach treningów z planu,
 // karta wybranego dnia („Zacznij”) i lista tygodnia. Plan: tabela workout_plans (v18),
@@ -281,7 +280,7 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
               <span className="pw-name">{d.toLocaleDateString(getLocale(), { weekday: 'short' }).replace('.', '')}</span>
               <span className="pw-num">{d.getDate()}</span>
               <i
-                className={`pw-dot ${missed ? 'missed' : ''} ${!p && !did ? 'none' : ''}`}
+                className={`pw-dot ${missed ? 'ring' : ''} ${!p && !did ? 'none' : ''}`}
                 style={p || did ? (missed ? { borderColor: p.color } : { background: p?.color || 'var(--lime)' }) : undefined}
               />
             </button>
@@ -303,8 +302,9 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
         <div
           key={sel}
           className="card plan-card clickable day-in"
-          // kolor karty (ten sam gradient): cały tydzień z planu zrobiony = złoty; zrobiony = zielony, zaplanowany = kolor treningu z planu, dzień wolny = kolor akcentu
-          style={{ '--plan': allDone ? 'var(--gold)' : selDone ? 'var(--done)' : selPlan ? selPlan.color : 'var(--lime)' }}
+          // kolor karty (ten sam gradient): cały tydzień z planu zrobiony = złoty; zrobiony = zielony, zaplanowany i niezrobiony (dziś albo pominięty) = czerwony,
+          // dzień wolny = kolor akcentu, przyszły zaplanowany = kolor treningu z planu
+          style={{ '--plan': allDone ? 'var(--gold)' : selDone ? 'var(--done)' : selPlan ? (sel <= today ? 'var(--danger)' : selPlan.color) : 'var(--lime)' }}
           role="button"
           tabIndex={0}
           aria-label={t('Mój plan')}
@@ -327,7 +327,7 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
                 {countEl}
               </div>
               <div className="plan-meta">
-                {[...groupsOf(selPlan).map((g) => group(g).replace(/ /g, '\u00A0')), `${(selPlan.exercises || []).length}\u00A0${tp((selPlan.exercises || []).length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`].join('\u00A0· ')}
+                {[...groupsOf(selPlan).map(group), `${(selPlan.exercises || []).length}\u00A0${tp((selPlan.exercises || []).length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`].join('\u00A0· ')}
               </div>
               {selDone ? (
                 <div className="plan-done">{t('✓ Zrobione')}</div>
@@ -617,28 +617,26 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
               <div className="pe-ex">
                 <span className="ex-row-t"><ExThumb ex={exMap[e.id]} size={32} />{exMap[e.id] ? exName(exMap[e.id]) : '…'}</span>
                 <span className="pe-sets">
-                  <button className="btn small pe-swap" aria-label={t('Zamień ćwiczenie')} title={t('Zamień ćwiczenie')} onClick={() => setSwapping({ pid: p.id, k })}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3" /></svg>
-                  </button>
-                  <button className="btn small danger" aria-label={t('Usuń ćwiczenie')} onClick={() => save(p.id, { exercises: p.exercises.filter((_, j) => j !== k) })}>
-                    <Glyph name="x" />
-                  </button>
-                </span>
-              </div>
-              <div className="pe-row2">
-                <span className="pe-sets">
                   <button className="btn small" aria-label={t('Mniej serii')} onClick={() => save(p.id, { exercises: p.exercises.map((x, j) => (j === k ? { ...x, sets: Math.max(1, (x.sets || 1) - 1) } : x)) })}>
-                    <Glyph name="minus" />
+                    −
                   </button>
                   <span className="small">
                     {e.sets || 1} {tp(e.sets || 1, 'seria', 'serie', 'serii')}
                   </span>
                   <button className="btn small" aria-label={t('Więcej serii')} onClick={() => save(p.id, { exercises: p.exercises.map((x, j) => (j === k ? { ...x, sets: Math.min(10, (x.sets || 1) + 1) } : x)) })}>
-                    <Glyph name="plus" />
+                    +
+                  </button>
+                  {!me.suggest && (<button className="btn small pe-swap" aria-label={t('Zamień ćwiczenie')} title={t('Zamień ćwiczenie')} onClick={() => setSwapping({ pid: p.id, k })}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3" /></svg>
+                  </button>)}
+                  <button className="btn small danger" aria-label={t('Usuń ćwiczenie')} onClick={() => save(p.id, { exercises: p.exercises.filter((_, j) => j !== k) })}>
+                    ×
                   </button>
                 </span>
+              </div>
               {me.suggest && (
                 <div className="pe-range">
+                  <span className="mute small">{t('Zakres powtórzeń')}</span>
                   <input
                     inputMode="numeric"
                     defaultValue={e.min || ''}
@@ -661,9 +659,11 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
                     }}
                   />
                   <span className="mute small">{t('powt.')}</span>
+                  <button className="btn small pe-swap" aria-label={t('Zamień ćwiczenie')} title={t('Zamień ćwiczenie')} onClick={() => setSwapping({ pid: p.id, k })}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3" /></svg>
+                  </button>
                 </div>
               )}
-              </div>
               </div>
             ))}
             <div className="row" style={{ gap: 'var(--sp-4)', marginTop: 'var(--sp-5)' }}>

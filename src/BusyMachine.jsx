@@ -78,7 +78,7 @@ export default function BusyMachine({ me, current, taken, onPick, onClose }) {
                   <span>{exName(ex)}</span>
                   <span className="mute small">
                     {equip(ex.equipment)}
-                    {u.last ? ` · ${t('ostatnio')} ${fmt(u.last.w, 1)}\u00A0kg\u00A0×\u00A0${u.last.r}` : ` · ${t('jeszcze nie robione')}`}
+                    {u.last ? ` · ${t('ostatnio')} ${fmt(u.last.w, 1)} kg × ${u.last.r}` : ` · ${t('jeszcze nie robione')}`}
                   </span>
                 </span>
               </button>

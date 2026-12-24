@@ -494,3 +494,16 @@ Właściciel oddał decyzję („zdaję się na ciebie, ma wyglądać mega profe
 8. **Dolny pasek:** aktywna zakładka tylko kolorem ikony i podpisu, bez kreski.
 9. **Edycja planu:** nazwa, zamiana i usuwanie w pierwszym rzędzie; serie i zakres w drugim.
 10. **Wzrost zielony (`--up`), spadek czerwony (`--danger`)**, nigdy w kolorze akcentu.
+
+## 12. Spokojny Start (24.12)
+
+Właściciel: „coś mi tu mega nie gra, coś jest brzydkie”. Przyczyny i zasady na przyszłość (ważniejsze niż wcześniejsze części):
+
+1. **Główny przycisk nigdy na tle w tym samym kolorze.** Karta planu jest neutralna; kolor treningu to mała kropka, postęp tygodnia to kreski (cały tydzień = złote), „Zrobione” na zielono.
+2. **Bez pudełek w pudełkach:** partie jako zwykła szara linijka, trzy pierwsze i „+2”.
+3. **Kolory stanu stonowane:** `--rec-ok`, `--rec-mid`, `--rec-low` zamiast czystego #008000 / #FFFF00 / #8B0000. Status to kolorowy tekst („za ok. 11 h”), nie pigułka.
+4. **Najpierw najważniejsze:** szczegóły („ostatnio 2 dni temu, 4 serie”) i zastrzeżenie o szacunku dopiero po „Zobacz więcej”.
+5. **Szarości bez odcienia:** `--text` #f5f5f7, `--mute` #98989f. Tło płaskie #090909, bez poświaty, takie samo jak pasek telefonu.
+6. **Karty bez ramki w ciemnym motywie** (`--card-line`), promień 20, elementy w środku 12. Bez jasnej kreski u góry kart i przycisków.
+7. **Dni tygodnia:** wybrany dzień to kółko na liczbie, nie duża pigułka.
+8. **BEYOND raz:** na Start sam napis, bez obrazka logo z tym samym napisem.

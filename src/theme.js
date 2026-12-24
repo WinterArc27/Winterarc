@@ -106,7 +106,7 @@ function paint() {
   // tekst na tle akcentu (np. na zielonym przycisku): czarny albo biały, co lepiej widać
   root.style.setProperty('--on-accent', contrast(rgb, [11, 11, 11]) >= contrast(rgb, [255, 255, 255]) ? '#0b0b0b' : '#ffffff');
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', mode === 'light' ? '#f4f4f1' : '#0b0b0b');
+  if (meta) meta.setAttribute('content', mode === 'light' ? '#f4f4f1' : '#090909');
 }
 
 // nakłada motyw; persist = zapamiętaj na tym urządzeniu jako start

@@ -197,8 +197,11 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
   const allDone = planned.length > 0 && doneCount === planned.length; // cały tydzień z planu zrobiony = złota karta
 
   const countEl = planned.length > 0 && (
-    <span className="plan-count" title={t('Ten tydzień')} aria-label={`${t('Ten tydzień')}: ${doneCount}/${planned.length}`}>
-      {doneCount}/{planned.length}
+    <span className={`plan-prog ${allDone ? 'all' : ''}`} title={t('Ten tydzień')} aria-label={`${t('Ten tydzień')}: ${doneCount}/${planned.length}`}>
+      {planned.length <= 7 && planned.map((_, k) => <i key={k} className={k < doneCount ? 'on' : ''} />)}
+      <b>
+        {doneCount}/{planned.length}
+      </b>
     </span>
   );
 
@@ -317,18 +320,26 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
             }
           }}
         >
-          <span className="mute small">
+          <div className="plan-top">
+            {selPlan && <i style={{ background: selPlan.color }} />}
+            <span>
             {sel === today ? t('Dziś') : selDate.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
             {me.suggest && me.rirPlanOn && weekIdxOf(me.rirPlan, selDate) >= 0 && ` · ${t('Tydzień {n}', { n: weekIdxOf(me.rirPlan, selDate) + 1 })}`}
-          </span>
+            </span>
+            {countEl}
+          </div>
           {selPlan ? (
             <>
               <div className="row between plan-head">
                 <div className="plan-title">{selPlan.name}</div>
-                {countEl}
               </div>
               <div className="plan-meta">
-                {[...groupsOf(selPlan).map((g) => group(g).replace(/ /g, '\u00A0')), `${(selPlan.exercises || []).length}\u00A0${tp((selPlan.exercises || []).length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`].join('\u00A0· ')}
+                {(() => {
+                  const gs = groupsOf(selPlan).map(group);
+                  const n = (selPlan.exercises || []).length;
+                  // trzy główne partie, reszta jako „+2”: jedna spokojna linijka zamiast listy na dwa wiersze
+                  return `${gs.slice(0, 3).join(', ')}${gs.length > 3 ? `\u00A0+${gs.length - 3}` : ''}${gs.length ? '\u00A0· ' : ''}${n}\u00A0${tp(n, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`;
+                })()}
               </div>
               {selDone ? (
                 <div className="plan-done">{t('✓ Zrobione')}</div>
@@ -353,7 +364,6 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
             <>
               <div className="row between plan-head">
                 <div className="plan-title">{selDone ? t('Trening zrobiony') : t('Dzień wolny')}</div>
-                {countEl}
               </div>
               <div className="plan-meta">{t('Nic zaplanowanego na ten dzień.')}</div>
             </>

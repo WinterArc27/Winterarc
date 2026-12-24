@@ -40,8 +40,13 @@
   --on-accent: #0b0b0b;
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.14);
-  --text: #f3f3ee;
-  --mute: #8f8f88;
+  /* biel i szarość bez odcienia: ciepła szarość (#8f8f88) wyglądała przy czerni na brudną */
+  --text: #f5f5f7;
+  --mute: #98989f;
+  --card-line: transparent; /* w ciemnym motywie kartę oddziela jasność, nie ramka */
+  --rec-ok: #34c26e;
+  --rec-mid: #f2b84b;
+  --rec-low: #ec5b56;
   --danger: #ff6b5c;
   --done: #2fbf71;
   --gold: #d6b66f;
@@ -49,7 +54,7 @@
   --fill-2: rgba(255, 255, 255, 0.06);
   --fill-3: rgba(255, 255, 255, 0.08);
   --fill-4: rgba(255, 255, 255, 0.16);
-  --nav-bg: rgba(9, 9, 9, 0.72);
+  --nav-bg: rgba(9, 9, 9, 0.86);
   /* warstwy nad kartą (okna, menu, listy wyboru) jaśniejsze niż karta: im wyżej, tym jaśniej (iOS) */
   --menu-bg: #2c2c2e;
   --shade-1: rgba(0, 0, 0, 0.7);
@@ -80,8 +85,8 @@
   --r-xl: 20px;
   --r-pill: 999px;
   /* promienie koncentryczne: wewnętrzny = zewnętrzny − odstęp (karta 24 − padding 16 = 8 dla pól w karcie) */
-  --r-card: 24px;
-  --r-in-card: calc(var(--r-card) - var(--sp-7));
+  --r-card: 20px;
+  --r-in-card: var(--r-md); /* 12: przy 4 px (dokładnie współśrodkowo) przyciski byłyby ostre obok miękkiej karty */
   /* rozmiary tekstu */
   /* interlinia i światło liter (DESIGN.md część 10) */
   --lh-tight: 1.1; /* nagłówki i liczby */
@@ -119,9 +124,9 @@
   --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
   --shadow-3: 0 12px 32px rgba(0, 0, 0, 0.55);
   /* cienie kafelków (warstwowe: ostry blisko + miękki dalej) + jasna krawędź u góry = „światło z góry” */
-  --elev-card: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.35), 0 14px 28px rgba(0, 0, 0, 0.3);
-  --elev-btn: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4), 0 3px 8px rgba(0, 0, 0, 0.3);
-  --elev-accent: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px color-mix(in srgb, var(--lime) 16%, transparent);
+  --elev-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.35), 0 14px 28px rgba(0, 0, 0, 0.3);
+  --elev-btn: 0 1px 2px rgba(0, 0, 0, 0.4), 0 3px 8px rgba(0, 0, 0, 0.3);
+  --elev-accent: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px color-mix(in srgb, var(--lime) 16%, transparent);
   /* ostrzeżenie (np. plateau), przyciemnienie tła pod oknem */
   --warn: #ffbe3c;
   --warn-soft: rgba(255, 190, 60, 0.16);
@@ -145,6 +150,10 @@
   --elev-card: 0 1px 2px rgba(30, 30, 20, 0.06), 0 4px 10px rgba(30, 30, 20, 0.05), 0 12px 24px rgba(30, 30, 20, 0.05);
   --elev-btn: 0 1px 2px rgba(30, 30, 20, 0.07), 0 2px 6px rgba(30, 30, 20, 0.05);
   --elev-accent: 0 1px 2px rgba(30, 30, 20, 0.12), 0 4px 12px rgba(30, 30, 20, 0.1);
+  --card-line: rgba(0, 0, 0, 0.08);
+  --rec-ok: #1e9e57;
+  --rec-mid: #d99a1c;
+  --rec-low: #cf3f3a;
   --text: #141412;
   --mute: #6b6b66;
   --danger: #d63c2c;
@@ -278,11 +287,8 @@ table,
   max-width: 520px;
   margin: 0 auto;
   padding-top: env(safe-area-inset-top);
-  /* zdjęcie z public/bg/*.jpg pod przyciemnioną warstwą; brak pliku = czarne tło */
-  /* delikatna poświata w kolorze akcentu u góry, żeby czarne tło nie było płaskie */
-  /* bardzo delikatna, szeroka poświata (bez jasnego środka) */
-  background: radial-gradient(160% 60% at 50% -10%, color-mix(in srgb, var(--lime) 4%, transparent), transparent 75%),
-    linear-gradient(var(--shade-1), var(--shade-2)), var(--photo, none) center / cover no-repeat, var(--bg);
+  /* płaskie tło w kolorze paska telefonu: bez poświaty i widocznego szwu u góry; zdjęcie tylko przy BG_ON */
+  background: var(--photo, none) center / cover no-repeat, var(--bg);
 }
 
 .app.center {
@@ -394,8 +400,8 @@ table,
      (kreska ok. 8 px nad krawędzią, 5 px wysoka → przyciski kończą się ok. 21 px nad krawędzią) */
   padding: var(--sp-3) var(--sp-3) max(var(--sp-4), calc(env(safe-area-inset-bottom) - 13px));
   background: var(--nav-bg);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border-top: 1px solid var(--line);
 }
 
@@ -465,7 +471,7 @@ table,
 /* ---------- karty ---------- */
 .card {
   background: var(--card);
-  border: 1px solid var(--line);
+  border: 1px solid var(--card-line);
   border-radius: var(--r-card);
   padding: var(--sp-7) var(--sp-7);
   margin-bottom: var(--sp-5);
@@ -2039,18 +2045,9 @@ textarea.note:focus {
   background: color-mix(in srgb, currentColor 16%, transparent);
 }
 
-.recov-tag.ok {
-  color: color-mix(in srgb, #008000 60%, #fff);
-}
-
-.recov-tag.mid {
-  color: #ffff00;
-}
-
-.recov-tag.low {
-  /* kolor właściciela rozjaśniony tylko w napisie, żeby był czytelny na ciemnym tle */
-  color: color-mix(in srgb, #8b0000 40%, #fff);
-}
+.recov-tag.ok { color: var(--rec-ok); }
+.recov-tag.mid { color: var(--rec-mid); }
+.recov-tag.low { color: var(--rec-low); }
 
 .recov-bar {
   height: 6px;
@@ -2066,17 +2063,9 @@ textarea.note:focus {
   border-radius: var(--r-xs);
 }
 
-.recov-bar i.ok {
-  background: #008000;
-}
-
-.recov-bar i.mid {
-  background: #ffff00;
-}
-
-.recov-bar i.low {
-  background: #8b0000;
-}
+.recov-bar i.ok { background: var(--rec-ok); }
+.recov-bar i.mid { background: var(--rec-mid); }
+.recov-bar i.low { background: var(--rec-low); }
 
 .recov-note {
   font-size: var(--fs-xs);
@@ -2750,11 +2739,7 @@ body:has(.modal) .content {
   background: var(--line);
 }
 
-.plan-card {
-  background: linear-gradient(140deg, color-mix(in srgb, var(--plan, var(--lime)) 55%, transparent), color-mix(in srgb, var(--plan, var(--lime)) 12%, transparent));
-  border-color: color-mix(in srgb, var(--plan, var(--lime)) 50%, transparent);
-}
-
+/* neutralna karta: kolor treningu w kropce, jedyny mocny kolor to przycisk */
 .plan-card.empty {
   background: var(--fill);
   border-color: var(--line);
@@ -2771,17 +2756,7 @@ body:has(.modal) .content {
   overflow-wrap: anywhere;
 }
 
-/* partie w jednym polu: zaokrąglony prostokąt (pełna pigułka tylko dla tekstu w jednej linijce) */
-.plan-meta {
-  display: inline-block;
-  max-width: 100%;
-  padding: var(--sp-4) var(--sp-6);
-  border-radius: var(--r-md);
-  background: var(--fill-3);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  line-height: 1.4;
-}
+.plan-meta { font-size: var(--fs-base); color: var(--mute); line-height: var(--lh-snug); }
 
 .plan-done {
   margin-top: var(--sp-6);
@@ -4127,8 +4102,8 @@ body {
 }
 .app > .header.scrolled {
   background: var(--nav-bg);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border-bottom-color: var(--line);
 }
 .app > .nav {
@@ -4330,9 +4305,6 @@ body {
 }
 
 /* jasny motyw: napisy stanu regeneracji w ciemniejszych odcieniach (czytelne na białym) */
-:root[data-theme='light'] .recov-tag.ok { color: #006400; }
-:root[data-theme='light'] .recov-tag.mid { color: #7a6a00; }
-:root[data-theme='light'] .recov-tag.low { color: #8b0000; }
 
 /* błędne działanie: delikatne odbicie na boki (350 ms, maks. 5 px, malejące) */
 .shake {
@@ -5047,7 +5019,7 @@ body:has(.sheet-back, .dialog-back, .modal, .lightbox) .app > .header {
 .ex-name { min-width: 0; }
 
 /* na jaśniejszych powierzchniach (okna, menu, pasek przerwy) opisy są jaśniejsze, żeby trzymać 4,5:1 */
-:root:not([data-theme='light']) :is(.sheet, .dialog, .menu, .rest) { --mute: #adada6; }
+:root:not([data-theme='light']) :is(.sheet, .dialog, .menu, .rest) { --mute: #b0b0b7; }
 
 /* wartość po prawej w wierszu listy nie łamie się; zawija się nazwa */
 .li-val { flex: none; white-space: nowrap; text-align: right; }
@@ -5083,8 +5055,6 @@ body:has(.sheet-back, .dialog-back, .modal, .lightbox) .app > .header {
 .crew-more { min-width: 44px; }
 .add-set { min-height: 44px; }
 
-/* kolorowa karta planu: podpis jasny jak tekst, szary ginął na czerwieni i zieleni */
-.plan-card:not(.empty) .mute { color: color-mix(in srgb, var(--text) 82%, transparent); }
 
 /* ---------- typografia (24.12, DESIGN.md część 10) ---------- */
 /* przeglądarka nie dorabia sztucznego pogrubienia ani pochylenia: tylko prawdziwe odmiany czcionki */
@@ -5149,7 +5119,7 @@ div.cap-first { display: block; }
 :root:not([data-theme='light']) .card:is(.rank-1, .rank-2, .rank-3) .up { color: #7fe3a8; }
 
 /* karty treningów na Start: trzy statystyki zawsze w jednym rzędzie */
-.wo-card-stats { flex-wrap: nowrap; gap: var(--sp-6); }
+.wo-card-stats { flex-wrap: nowrap; gap: var(--sp-7); }
 .wo-card-stats b { font-size: var(--fs-lg); font-weight: 600; }
 .wo-card-main { min-width: 0; }
 .mini-fig { width: 62px; }
@@ -5194,3 +5164,34 @@ input[type='range']:not(.dual-range input)::-webkit-slider-thumb { -webkit-appea
 
 /* duże napisy ciaśniej: im większy tekst, tym mniejsze odstępy między literami */
 .header h1:not(.hdr-brand), .section-title, .modal-head, .plan-title, .wv-title, .card h3, .rank-num, .stat, .timer, .rest .time, .pw-num, .lvl-name, .sv-level, .sv-num b { letter-spacing: -0.022em; }
+
+/* ---------- Start na nowo (24.12, DESIGN.md część 12) ---------- */
+.header h1.hdr-brand { font-size: 34px; }
+
+.plan-week { margin-bottom: var(--sp-7); }
+.pw-day { gap: var(--sp-2); padding: var(--sp-2) 0; border-radius: var(--r-md); }
+.pw-name { font-size: var(--fs-xs); }
+.pw-num { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; font-size: var(--fs-lg); font-weight: 500; }
+.pw-day.today .pw-num { font-weight: 600; }
+.pw-day.on { background: none; color: var(--text); }
+.pw-day.on .pw-num { background: var(--text); color: var(--bg); font-weight: 600; }
+.pw-dot { width: 6px; height: 6px; }
+.pw-dot.missed { border-width: 1.5px; }
+.pw-dot.none { width: 6px; height: 6px; margin: 0; background: transparent; }
+
+
+.plan-top { display: flex; align-items: center; gap: var(--sp-4); font-size: var(--fs-md); color: var(--mute); }
+.plan-top > i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--plan); }
+.plan-top > .plan-prog { margin-left: auto; }
+.plan-prog { display: flex; align-items: center; gap: var(--sp-2); }
+.plan-prog i { width: 14px; height: 4px; border-radius: var(--r-pill); background: var(--fill-4); }
+.plan-prog i.on { background: var(--text); }
+.plan-prog.all i { background: var(--gold); }
+.plan-prog b { margin-left: var(--sp-2); font-size: var(--fs-md); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.plan-title { margin: var(--sp-5) 0 var(--sp-2); font-size: var(--fs-4xl); letter-spacing: -0.02em; }
+.plan-card .btn.block { margin-top: var(--sp-8) !important; min-height: 50px; font-size: var(--fs-input); font-weight: 600; }
+.plan-done { margin-top: var(--sp-7); color: var(--rec-ok); }
+
+.recov-top { font-size: var(--fs-base); font-weight: 500; }
+.recov-tag { padding: 0; background: none; font-size: var(--fs-md); font-weight: 500; font-variant-numeric: tabular-nums; }
+.recov-bar { height: 4px; }

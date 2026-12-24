@@ -120,9 +120,7 @@ Zasady:
 
 ### 2.4 Typografia
 
-Czcionki:
-- `--display` (Barlow Condensed): nagłówki, liczby, wyniki, nazwy treningów, znaczniki („REKORD”).
-- `--body` (Barlow): cała reszta.
+Czcionki (zmiana 24.12, część 11): systemowa San Francisco na iPhonie, Inter na Windowsie i Androidzie. `--display` = ta sama rodzina. `--brand` (Barlow Condensed Italic) tylko dla napisu BEYOND. **Rozmiary w tabeli niżej od `--fs-xl` w górę zastępuje część 11.**
 
 | Token | px | Do czego |
 |---|---|---|
@@ -481,3 +479,18 @@ Każdy ekran obejrzany na 360 i 375 px, w ciemnym i jasnym motywie, z różnymi 
 10. **Bez samotnych słów:** nazwy i tytuły `text-wrap: balance`, akapity `pretty`.
 11. **Wyrównanie:** tekst do lewej; do środka tylko krótkie rzeczy (pusty stan, podpis pod grafiką). Bez justowania.
 12. **Odporność:** przy odstępach z WCAG (interlinia 1,5, litery 0,12em, słowa 0,16em) żaden tekst nie może się uciąć.
+
+## 11. Wygląd jak w dużych aplikacjach (24.12)
+
+Właściciel oddał decyzję („zdaję się na ciebie, ma wyglądać mega profesjonalnie”). Wzorce: Apple HIG, Hevy, Strong, Strava. Ta część zastępuje wcześniejsze ustalenia, gdy są sprzeczne.
+
+1. **Jedna czcionka:** systemowa (San Francisco) na iPhonie, zapasowo Inter. Hierarchię robi wielkość i grubość (400 / 600 / 700), nie druga czcionka. Zastępuje punkty 4–5 części 10.
+2. **Skala dużych rozmiarów:** xl 20, 2xl 22, 3xl 24, 4xl 28, 5xl 30, 6xl 32, 7xl 48. Pola serii 18.
+3. **Nagłówek ekranu:** tytuł do lewej, 32 px. Logo i BEYOND tylko na Start, na innych zakładkach sam tytuł.
+4. **Bez zbędnych podpisów:** pole, które samo mówi, czym jest (wybór osoby), nie ma etykiety; zostaje `aria-label`.
+5. **Wynik siły:** duża liczba „80/100” po lewej, poziom w pigułce po prawej, pod spodem skala.
+6. **Karta w Ekipie:** osoba i data, tytuł, opis na całą szerokość, statystyki w kolumnach, partie, rekordy z pucharem. Zastępuje układ dwukolumnowy i znaczek REKORD przy każdej linijce.
+7. **Kolor niesie liczba, nie tło:** podium = kolor numeru i cienka ramka; podsumowanie = kolor zmiany. Bez pełnych gradientów (wyjątek: karta planu na Start).
+8. **Dolny pasek:** aktywna zakładka tylko kolorem ikony i podpisu, bez kreski.
+9. **Edycja planu:** nazwa, zamiana i usuwanie w pierwszym rzędzie; serie i zakres w drugim.
+10. **Wzrost zielony (`--up`), spadek czerwony (`--danger`)**, nigdy w kolorze akcentu.

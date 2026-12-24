@@ -1,100 +1,21 @@
-/* ---------- czcionki: własne pliki (public/fonts, licencja OFL), bez Google Fonts ----------
-   działają offline, nie blokują startu; brakujące litery dobiera zastępcza czcionka o dopasowanych
-   rozmiarach (size-adjust z metryk Barlow vs Arial), więc po doczytaniu tekst nie „skacze” */
+/* ---------- czcionki ----------
+   iPhone i Mac: systemowa San Francisco (nic się nie pobiera, wygląda jak natywna aplikacja).
+   Windows i Android: Inter (prawie te same proporcje), własne pliki w public/fonts, licencja OFL;
+   przeglądarka pobiera je tylko wtedy, gdy nie ma czcionki Apple. Barlow Condensed Italic: tylko znak „BEYOND”. */
 @font-face {
-  font-family: 'Barlow';
+  font-family: 'Inter';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 400 800;
   font-display: swap;
-  src: url('/fonts/barlow-latin-400-normal.woff2') format('woff2');
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'Barlow';
+  font-family: 'Inter';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 400 800;
   font-display: swap;
-  src: url('/fonts/barlow-latin-ext-400-normal.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Barlow';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/fonts/barlow-latin-500-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Barlow';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/fonts/barlow-latin-ext-500-normal.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Barlow';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/fonts/barlow-latin-600-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Barlow';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/fonts/barlow-latin-ext-600-normal.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Barlow Condensed';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/fonts/barlow-condensed-latin-600-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Barlow Condensed';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/fonts/barlow-condensed-latin-ext-600-normal.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Barlow Condensed';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/fonts/barlow-condensed-latin-700-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Barlow Condensed';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/fonts/barlow-condensed-latin-ext-700-normal.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Barlow Condensed';
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url('/fonts/barlow-condensed-latin-800-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Barlow Condensed';
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url('/fonts/barlow-condensed-latin-ext-800-normal.woff2') format('woff2');
+  src: url('/fonts/inter-latin-ext-wght-normal.woff2') format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
@@ -104,31 +25,6 @@
   font-display: swap;
   src: url('/fonts/barlow-condensed-latin-800-italic.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Barlow Condensed';
-  font-style: italic;
-  font-weight: 800;
-  font-display: swap;
-  src: url('/fonts/barlow-condensed-latin-ext-800-italic.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Barlow Fallback';
-  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
-  size-adjust: 93.6%;
-  ascent-override: 106.8%;
-  descent-override: 21.4%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: 'Barlow Condensed Fallback';
-  src: local('Arial Narrow Bold'), local('ArialNarrow-Bold'), local('Liberation Sans Narrow Bold');
-  font-weight: 600 800;
-  size-adjust: 88.6%;
-  ascent-override: 112.8%;
-  descent-override: 22.6%;
-  line-gap-override: 0%;
 }
 
 :root {
@@ -161,8 +57,9 @@
   --chart-grid: rgba(255, 255, 255, 0.12);
   --chart-text: #9a9a9a;
   --body-fill: #3a3a3a;
-  --display: 'Barlow Condensed', 'Barlow Condensed Fallback', 'Arial Narrow', sans-serif;
-  --body: 'Barlow', 'Barlow Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --body: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+  --display: var(--body); /* nagłówki i liczby: ta sama rodzina, różnicę robi wielkość i grubość */
+  --brand: 'Barlow Condensed', 'Arial Narrow', sans-serif; /* tylko napis BEYOND */
   /* ===== Design tokens (opis w DESIGN.md). Nowy CSS bierze wartości stąd, nie wpisuje liczb na sztywno. ===== */
   /* odstępy: skala co 2/4 px */
   --sp-1: 2px;
@@ -199,14 +96,14 @@
   --fs-base: 15px;
   --fs-input: 16px;
   --fs-lg: 18px;
-  --fs-xl: 22px;
-  --fs-2xl: 24px;
-  --fs-3xl: 30px;
-  --fs-4xl: 34px;
-  --fs-5xl: 38px;
-  --fs-6xl: 44px;
-  --fs-7xl: 52px;
-  --fs-8xl: 76px;
+  --fs-xl: 20px;
+  --fs-2xl: 22px;
+  --fs-3xl: 24px;
+  --fs-4xl: 28px;
+  --fs-5xl: 30px;
+  --fs-6xl: 32px;
+  --fs-7xl: 48px;
+  --fs-8xl: 72px;
   /* ruch */
   /* ruch: reakcja na dotyk 120 ms, zmiana stanu 200 ms, okna 300 ms; wejście ease-out, wyjście szybsze */
   --t-fast: 0.12s;
@@ -395,7 +292,7 @@ table,
 /* ---------- nagłówek ---------- */
 .header {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   padding: var(--sp-7) var(--sp-8) var(--sp-1);
 }
@@ -403,10 +300,10 @@ table,
 .header h1 {
   margin: 0;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--fs-6xl);
-  line-height: 0.95;
-  letter-spacing: -0.5px;
+  line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
   color: var(--text);
 }
 
@@ -451,14 +348,14 @@ table,
   background: var(--fill-4);
   color: var(--text);
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
 .brand {
   margin: var(--sp-10) 0 var(--sp-2);
   text-align: center;
-  font-family: var(--display);
+  font-family: var(--brand);
   font-weight: 800;
   font-style: italic;
   font-size: var(--fs-8xl);
@@ -531,16 +428,6 @@ table,
 .nav button.on {
   color: var(--accent-text);
   font-weight: 600;
-}
-
-.nav button.on::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  width: 22px;
-  height: 3px;
-  border-radius: 0 0 var(--r-xs) var(--r-xs);
-  background: var(--lime);
 }
 
 .nav .fab {
@@ -827,7 +714,7 @@ label.field select {
 
 .timer {
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--fs-5xl);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -878,7 +765,7 @@ label.field select {
   text-align: center;
   font-family: var(--display);
   font-weight: 700;
-  font-size: var(--fs-2xl);
+  font-size: var(--fs-lg);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -992,7 +879,7 @@ label.field select {
 
 .rest .time {
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--fs-6xl);
   line-height: 1;
   color: var(--accent-text);
@@ -1047,7 +934,7 @@ label.field select {
   align-items: center;
   padding: var(--sp-7) var(--sp-7) var(--sp-3);
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--fs-3xl);
   line-height: 1;
 }
@@ -1096,7 +983,7 @@ label.field select {
 .rank-num {
   width: 34px;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--fs-4xl);
   line-height: 1;
   color: var(--text);
@@ -1121,7 +1008,7 @@ label.field select {
   border-radius: var(--r-pill);
   color: var(--text);
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--fs-base);
 }
 
@@ -1176,12 +1063,9 @@ label.field select {
   margin: var(--sp-4) 0 var(--sp-3);
   text-align: center;
   font-family: var(--display);
-  font-weight: 800;
-  font-style: italic;
-  font-size: min(var(--fs-3xl), 7.2vw);
-  line-height: 1;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-weight: 700;
+  font-size: var(--fs-3xl);
+  line-height: var(--lh-tight);
 }
 
 .scale {
@@ -1305,7 +1189,7 @@ label.field select {
 
 .delta {
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--fs-lg);
 }
 
@@ -1432,7 +1316,7 @@ label.field select {
   justify-content: center;
   font-family: var(--display);
   font-weight: 700;
-  font-size: var(--fs-xl);
+  font-size: var(--fs-lg);
 }
 
 .sel.compact .sel-list {
@@ -1972,7 +1856,7 @@ textarea.note:focus {
   border-radius: var(--r-md);
   background: transparent;
   color: var(--text);
-  padding: var(--sp-2) var(--sp-1);
+  padding: var(--sp-2) 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2014,12 +1898,13 @@ textarea.note:focus {
 .cal-dots .ini {
   font-style: normal;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--fs-2xs);
-  line-height: 13px;
-  min-width: 13px;
-  height: 13px;
-  padding: 0 var(--sp-1);
+  letter-spacing: -0.04em;
+  line-height: 14px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 1px;
   border-radius: var(--r-sm);
   background: var(--fill-4);
   color: var(--text);
@@ -2627,7 +2512,7 @@ body:has(.modal) .content {
   background: var(--lime);
   color: var(--on-accent);
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--fs-md);
   vertical-align: middle;
 }
@@ -2711,7 +2596,7 @@ body:has(.modal) .content {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
+  font-weight: 700;
 }
 .pick-row.on .pick-num {
   background: var(--lime);
@@ -2876,7 +2761,7 @@ body:has(.modal) .content {
 
 .plan-title {
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--fs-5xl);
   line-height: 1.05;
   letter-spacing: var(--track-caps-lg);
@@ -3290,12 +3175,6 @@ body:has(.modal) .content {
 }
 
 /* podium: działa też na własnym wierszu (.card.hot) */
-.card.rank-1,
-.card.hot.rank-1 { background: linear-gradient(135deg, rgba(214, 182, 111, 0.45), rgba(214, 182, 111, 0.12)); border: 1px solid #d6b66f; border-radius: var(--r-card); }
-.card.rank-2,
-.card.hot.rank-2 { background: linear-gradient(135deg, rgba(200, 205, 212, 0.4), rgba(200, 205, 212, 0.1)); border: 1px solid #c8cdd4; border-radius: var(--r-card); }
-.card.rank-3,
-.card.hot.rank-3 { background: linear-gradient(135deg, rgba(205, 127, 50, 0.42), rgba(205, 127, 50, 0.1)); border: 1px solid #cd7f32; border-radius: var(--r-card); }
 
 .nav-dot {
   position: absolute;
@@ -3343,20 +3222,9 @@ body:has(.modal) .content {
 .sum-body .delta.mute {
   color: var(--mute);
 }
-.sum-row.sum-up {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--done) 40%, transparent), color-mix(in srgb, var(--done) 12%, transparent));
-  border-color: var(--done);
-}
-.sum-row.sum-down {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--danger) 40%, transparent), color-mix(in srgb, var(--danger) 12%, transparent));
-  border-color: var(--danger);
-}
-.sum-row.sum-up .delta,
-.sum-row.sum-down .delta,
-.sum-row.sum-up .sum-small,
-.sum-row.sum-down .sum-small {
-  color: var(--text);
-}
+/* zmiana wyniku: kolor niesie sama liczba, karta zostaje spokojna */
+.sum-row.sum-up .delta { color: var(--done); }
+.sum-row.sum-down .delta { color: var(--danger); }
 
 .pl-actions {
   display: flex;
@@ -3758,8 +3626,8 @@ body:has(.modal) .content {
   inset: 0 0 auto 0;
   height: 60%;
   /* światła w kolorze poziomu sylwetki (--glow ustawiane w StrengthView) */
-  background: radial-gradient(60% 50% at 15% 30%, color-mix(in srgb, var(--glow, var(--lime)) 26%, transparent), transparent 70%),
-    radial-gradient(55% 45% at 90% 35%, color-mix(in srgb, var(--glow, var(--lime)) 22%, transparent), transparent 70%);
+  background: radial-gradient(60% 50% at 15% 30%, color-mix(in srgb, var(--glow, var(--lime)) 12%, transparent), transparent 70%),
+    radial-gradient(55% 45% at 90% 35%, color-mix(in srgb, var(--glow, var(--lime)) 10%, transparent), transparent 70%);
   pointer-events: none;
 }
 .sv-body {
@@ -3824,11 +3692,9 @@ body:has(.modal) .content {
 }
 .sv-level {
   font-family: var(--display);
-  text-transform: uppercase;
   text-align: center;
   font-size: var(--fs-4xl);
   margin: 0;
-  letter-spacing: var(--track-caps-lg);
 }
 .lvl-legend.center {
   justify-content: center;
@@ -3859,10 +3725,10 @@ body:has(.modal) .content {
   font-weight: 700;
 }
 .mv-badge.up {
-  background: color-mix(in srgb, var(--done) 35%, transparent);
+  background: color-mix(in srgb, var(--done) 10%, transparent);
 }
 .mv-badge.down {
-  background: color-mix(in srgb, var(--danger) 35%, transparent);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
 }
 .mv-ex {
   width: 100%;
@@ -4290,7 +4156,7 @@ body {
 
 .tsplit { padding: var(--sp-7) var(--sp-7); }
 .ts-row { display: flex; align-items: center; gap: var(--sp-5); padding: var(--sp-4) 0; }
-.ts-name { width: 96px; flex: none; font-weight: 600; font-size: var(--fs-md); }
+.ts-name { width: 112px; white-space: nowrap; flex: none; font-weight: 600; font-size: var(--fs-md); }
 .ts-track { position: relative; flex: 1; height: 8px; border-radius: var(--r-xs); background: var(--line); }
 .ts-band { position: absolute; top: 0; height: 100%; border-radius: var(--r-xs); background: var(--fill-4); }
 .ts-dot { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 2px var(--card); }
@@ -4330,7 +4196,7 @@ body {
 .pod { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
 .pod-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); }
 .pod-score { font-size: var(--fs-xs); color: var(--accent-text); font-weight: 700; text-align: center; }
-.pod-bar { width: 100%; display: flex; align-items: flex-start; justify-content: center; padding-top: var(--sp-3); border-radius: var(--r-md) var(--r-md) 0 0; font-family: var(--display); font-weight: 800; font-size: var(--fs-2xl); background: var(--fill); border: 1px solid var(--line); border-bottom: 0; }
+.pod-bar { width: 100%; display: flex; align-items: flex-start; justify-content: center; padding-top: var(--sp-3); border-radius: var(--r-md) var(--r-md) 0 0; font-family: var(--display); font-weight: 700; font-size: var(--fs-2xl); background: var(--fill); border: 1px solid var(--line); border-bottom: 0; }
 .pod-1 .pod-bar { height: 86px; background: linear-gradient(to bottom, color-mix(in srgb, var(--gold, #d6b66f) 55%, transparent), var(--fill)); }
 .pod-2 .pod-bar { height: 62px; background: linear-gradient(to bottom, rgba(200, 200, 210, 0.4), var(--fill)); }
 .pod-3 .pod-bar { height: 44px; background: linear-gradient(to bottom, rgba(196, 128, 72, 0.45), var(--fill)); }
@@ -5141,7 +5007,7 @@ body:has(.sheet-back, .dialog-back, .modal, .lightbox) .app > .header {
 .wv-top { display: flex; gap: var(--sp-5); align-items: center; margin-bottom: var(--sp-5); }
 .wv-top > :first-child { flex: 1; min-width: 0; }
 .wv-seg { margin: 0; flex: none; width: 132px; }
-.wv-top .sel-btn { font-size: var(--fs-base); }
+.wv-top .sel-btn { font-size: var(--fs-md); padding-left: var(--sp-5); padding-right: var(--sp-4); min-height: 44px; }
 .wv-chart { position: relative; display: flex; align-items: flex-end; gap: var(--sp-2); height: 120px; border-bottom: 1px solid var(--line); }
 .wv-col { flex: 1; height: 100%; display: flex; align-items: flex-end; padding: 0; border: 0; background: transparent; }
 .wv-col i { display: block; width: 100%; border-radius: var(--r-xs) var(--r-xs) 0 0; background: var(--fill-4); transition: height var(--t-base) var(--ease), background var(--t-fast) var(--ease); }
@@ -5185,7 +5051,7 @@ body:has(.sheet-back, .dialog-back, .modal, .lightbox) .app > .header {
 /* wartość po prawej w wierszu listy nie łamie się; zawija się nazwa */
 .li-val { flex: none; white-space: nowrap; text-align: right; }
 .week-nav { display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); }
-.rank-score { font-weight: 800; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+.rank-score { font-weight: 700; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
 .tabs.scroll::after { content: ''; flex: 0 0 var(--sp-6); }
 
 /* Rekordy: jeden blok na partię, wynik zawsze w tej samej kolumnie po prawej */
@@ -5241,3 +5107,82 @@ html { font-synthesis: none; }
 .cap-first { display: inline-block; }
 div.cap-first { display: block; }
 .cap-first::first-letter { text-transform: uppercase; }
+
+/* ---------- wygląd jak w dużych aplikacjach (24.12, DESIGN.md część 11) ---------- */
+.section-title, .modal-head, .plan-title, .wv-title { letter-spacing: -0.01em; }
+
+/* Start: znak marki zamiast słowa „Start”; pozostałe zakładki: sam tytuł */
+.hdr-brand { font-family: var(--brand); font-style: italic; font-weight: 800; font-size: var(--fs-5xl); line-height: 1; letter-spacing: 0.03em; }
+.header h1.hdr-brand { font-family: var(--brand); font-weight: 800; letter-spacing: 0.03em; }
+
+/* wynik siły: liczba, poziom i skala czytane od lewej */
+.score-row { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-5); margin: var(--sp-7) 0 var(--sp-5); }
+.score-num { line-height: 1; font-variant-numeric: tabular-nums; }
+.score-num b { font-size: var(--fs-7xl); font-weight: 700; letter-spacing: -0.03em; }
+.score-num span { margin-left: var(--sp-2); font-size: var(--fs-input); color: var(--mute); }
+.score-lvl { padding: var(--sp-3) var(--sp-5); border-radius: var(--r-pill); font-size: var(--fs-md); font-weight: 600; white-space: nowrap; }
+
+/* karta w Ekipie: osoba i data, tytuł, opis, cztery statystyki w kolumnach, rekordy */
+.feed-who { display: flex; align-items: center; gap: var(--sp-5); min-width: 0; text-align: left; }
+.feed-who > span:last-child { display: flex; flex-direction: column; min-width: 0; line-height: var(--lh-snug); }
+.feed-title { margin-top: var(--sp-5); font-size: var(--fs-lg); font-weight: 700; line-height: var(--lh-snug); letter-spacing: -0.01em; text-wrap: balance; }
+.feed-text { margin-top: var(--sp-2); font-size: var(--fs-base); line-height: var(--lh-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.feed-grid { display: flex; flex-wrap: wrap; gap: var(--sp-4) var(--sp-9); margin: var(--sp-5) 0; }
+.feed-grid > span { display: flex; flex-direction: column; font-size: var(--fs-xs); color: var(--mute); line-height: var(--lh-snug); }
+.feed-grid b { font-size: var(--fs-lg); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.feed-prs { display: flex; flex-direction: column; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.feed-pr { display: flex; gap: var(--sp-4); font-size: var(--fs-md); line-height: var(--lh-snug); }
+.feed-pr .icon { flex: none; }
+.feed-pr b { font-weight: 600; white-space: nowrap; }
+
+/* ranking: podium po kolorze numeru i cienkiej ramce, bez pełnych teł (medal ma być akcentem, nie tapetą) */
+.card.rank-1 { --medal: var(--gold); }
+.card.rank-2 { --medal: #c8cdd4; }
+.card.rank-3 { --medal: #cd7f32; }
+:root[data-theme='light'] .card.rank-2 { --medal: #7d848d; }
+.card:is(.rank-1, .rank-2, .rank-3) { border: 1px solid color-mix(in srgb, var(--medal) 38%, transparent); }
+.card:is(.rank-1, .rank-2, .rank-3) .rank-num { color: var(--medal); }
+
+/* karty treningów na Start: trzy statystyki zawsze w jednym rzędzie */
+.wo-card-stats { flex-wrap: nowrap; gap: var(--sp-6); }
+.wo-card-stats b { font-size: var(--fs-lg); font-weight: 600; }
+.wo-card-main { min-width: 0; }
+.mini-fig { width: 62px; }
+
+/* edycja planu: nazwa w pierwszym rzędzie, serie i zakres w drugim */
+.pe-ex .ex-row-t { flex: 1; font-weight: 600; }
+.pe-row2 { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding-bottom: var(--sp-5); }
+.pe-row2 .pe-range { padding: 0; }
+.pe-row2 .pe-sets .small { min-width: 44px; text-align: center; white-space: nowrap; }
+.pe-range .mute { flex: none; }
+.pe-range { gap: var(--sp-2); }
+.pe-range input { width: 40px; padding-left: 0; padding-right: 0; }
+
+input[type='checkbox'] { accent-color: var(--lime); }
+
+/* suwak: ciemny tor i jasna gałka zamiast białej belki przeglądarki */
+input[type='range']:not(.dual-range input) { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; }
+input[type='range']:not(.dual-range input)::-webkit-slider-runnable-track { height: 4px; border-radius: var(--r-pill); background: var(--fill-4); }
+input[type='range']:not(.dual-range input)::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; border: 0; background: var(--slider-knob, #fff); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+
+/* zakres powtórzeń: gałki na środku toru, bez ramki pola */
+.dual-range input[type='range'] { height: 36px; padding: 0; border: 0; }
+.dual-range input[type='range']::-webkit-slider-runnable-track { height: 26px; }
+.dual-range input[type='range']::-webkit-slider-thumb { margin-top: 0; }
+
+.crew-code b { font-size: var(--fs-2xl); letter-spacing: 0.04em; word-break: normal; white-space: nowrap; }
+.mv-badge.up { color: var(--done); }
+.mv-badge.down { color: var(--danger); }
+
+/* podsumowanie po treningu */
+.celebrate .lvl-name { color: var(--text); }
+.celebrate .detail-stats { grid-template-columns: repeat(4, auto); justify-content: space-between; }
+.celebrate .wo-title { font-weight: 600; }
+.sum-body.big .lvl-tag { font-size: var(--fs-md); font-weight: 600; white-space: nowrap; }
+.sum-body.big .delta { font-size: var(--fs-xl); }
+
+/* wzrost zawsze zielony, spadek czerwony: przy czerwonym akcencie wzrost w akcencie wyglądał jak spadek */
+:root { --up: var(--done); }
+:root[data-theme='light'] { --up: #1b7a45; }
+.up:not(.mv-badge), .spark.up, .prog-spark .up, .mv-badge.up { color: var(--up); }
+:root[data-theme='light'] .sv-level { color: var(--text) !important; } /* jasne kolory poziomów są nieczytelne na bieli */

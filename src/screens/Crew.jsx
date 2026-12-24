@@ -161,24 +161,29 @@ function Feed({ data, crewId, me, names, reactions, setReactions, comments, setC
     const head = (
       <div className="row between">
         {w.user_id === me.id ? (
-          <span className="who">
-            <Avatar profile={profilesById[w.user_id]} size={32} />
-            <b>{t('Ty')}</b>
+          <span className="feed-who">
+            <Avatar profile={profilesById[w.user_id]} size={40} />
+            <span>
+              <b>{t('Ty')}</b>
+              <span className="mute small">{fmtDateTime(w.started_at)}</span>
+            </span>
           </span>
         ) : (
           <button
-            className="linklike who"
+            className="linklike feed-who"
             onClick={(e) => {
               e.stopPropagation();
               onPerson(w.user_id);
             }}
           >
-            <Avatar profile={profilesById[w.user_id]} size={32} />
-            <b>{names[w.user_id] || '?'}</b>
-            {isNew(profilesById[w.user_id]) && <span className="new-pill">{t('Nowy w ekipie')}</span>}
+            <Avatar profile={profilesById[w.user_id]} size={40} />
+            <span>
+              <b>{names[w.user_id] || '?'}</b>
+              <span className="mute small">{fmtDateTime(w.started_at)}</span>
+            </span>
           </button>
         )}
-        <span className="mute small li-val">{fmtDateTime(w.started_at)}</span>
+        {isNew(profilesById[w.user_id]) && <span className="new-pill">{t('Nowy w ekipie')}</span>}
       </div>
     );
 
@@ -211,43 +216,41 @@ function Feed({ data, crewId, me, names, reactions, setReactions, comments, setC
       <div className={`card ${w.user_id === me.id ? 'hot' : ''}`} key={w.id}>
         <div className="tap" onClick={() => onOpen(w)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(w)}>
           {head}
-          {/* nazwa treningu po lewej, opis dla ekipy po prawej (granica na środku); bez nazwy opis na całą szerokość */}
-          {(w.name || w.note) && (
-            <div className={`feed-sum ${w.name && w.note ? 'split' : ''}`}>
-              {w.name && <div className="wo-title">{w.name}</div>}
-              {w.note && <div className="feed-note">{w.note}</div>}
-            </div>
-          )}
-          <div className="mute small" style={{ margin: 'var(--sp-2) 0' }}>
-            {groupsDone.join('\u00A0· ')}
-          </div>
-          <div className="mute small feed-stats">
+          {/* układ jak w dużych aplikacjach: tytuł, opis na całą szerokość, statystyki w kolumnach, rekordy z pucharem */}
+          <div className="feed-title">{w.name || groupsDone.join(', ')}</div>
+          {w.note && <div className="feed-text">{w.note}</div>}
+          <div className="feed-grid">
             {[
               w.duration_min ? [w.duration_min, 'min'] : null,
               [vis.length, tp(vis.length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')],
               [nSets, tp(nSets, 'seria', 'serie', 'serii')],
-              [fmt(visibleVolume(w, me.id), 0), 'kg'],
+              [fmt(visibleVolume(w, me.id), 0), t('kg objętości')],
             ]
               .filter(Boolean)
               .map(([n, u], k) => (
                 <span key={k}>
-                  {k > 0 && '\u00A0· '}
                   <b>{n}</b>
-                  {'\u00A0'}
                   {u}
                 </span>
               ))}
-            {w.visibility === 'selected' ? ` · ${t('dla wybranych')}` : ''}
           </div>
-          {prs.map((s, i) => (
-            <div key={i} className="small pr-line">
-              <span className="badge">{t('REKORD')}</span>
-              <span>
-                {exName(s)}: {setText(s.best.w, s.best.r, s, t)}
-                {rpeLabel(s.best.rpe, me.effortMode)}
-              </span>
+          {(w.name || w.visibility === 'selected') && (
+            <div className="mute small" style={{ marginBottom: 'var(--sp-4)' }}>
+              {[w.name && groupsDone.join(', '), w.visibility === 'selected' && t('dla wybranych')].filter(Boolean).join('\u00A0· ')}
             </div>
-          ))}
+          )}
+          {prs.length > 0 && (
+            <div className="feed-prs">
+              {prs.map((s, i) => (
+                <div key={i} className="feed-pr">
+                  <Icon name="trophy" size={16} />
+                  <span>
+                    {exName(s)} <b>{setText(s.best.w, s.best.r, s, t)}</b>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
         {w.photo_path && <Photo path={w.photo_path} />}
         <Reactions reactions={reactions} setReactions={setReactions} workoutId={w.id} me={me} />

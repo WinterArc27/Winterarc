@@ -280,8 +280,15 @@ export default function App() {
     <div className="app" ref={appCb} style={BG_ON ? { '--photo': `url(/bg/${BG[tab]}.jpg)` } : undefined}>
       <header className="header" ref={hdrCb}>
         <div className="row hdr-left">
-          <img className="hdr-logo" src="/logo.jpg" alt="BEYOND" width="40" height="40" />
-          <h1>{t(TITLES[tab])}</h1>
+          {/* logo tylko na Start (tam zamiast słowa „Start”); na innych zakładkach sam tytuł */}
+          {tab === 'start' ? (
+            <>
+              <img className="hdr-logo" src="/logo.jpg" alt="" width="40" height="40" />
+              <h1 className="hdr-brand">BEYOND</h1>
+            </>
+          ) : (
+            <h1>{t(TITLES[tab])}</h1>
+          )}
         </div>
         <div className="row hdr-right">
           {tab === 'start' && streak !== null && (

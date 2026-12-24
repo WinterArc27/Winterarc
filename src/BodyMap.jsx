@@ -44,11 +44,6 @@ function Scale({ score }) {
         ))}
         {score !== null && <span className="scale-dot" style={{ left: `${score}%` }} />}
       </div>
-      <div className="scale-nums">
-        <span>0</span>
-        <b>{score ?? '–'}</b>
-        <span>100</span>
-      </div>
     </div>
   );
 }
@@ -98,8 +93,12 @@ export default function BodyMap({ me, workouts, uid, person, weights, isMe, star
             <Figure sex={person?.sex} level={Math.max(0, lvNow)} side="back" levels={now} />
           </div>
         </button>
-        <div className="lvl-name">
-          <span style={lvNow >= 0 ? { background: LEVELS[lvNow].color, color: LEVELS[lvNow].ink } : { color: 'var(--mute)' }}>
+        <div className="score-row">
+          <div className="score-num">
+            <b>{scoreNow ?? '–'}</b>
+            <span>/100</span>
+          </div>
+          <span className="score-lvl" style={lvNow >= 0 ? { background: LEVELS[lvNow].color, color: LEVELS[lvNow].ink } : { background: 'var(--fill-3)', color: 'var(--mute)' }}>
             {lvNow >= 0 ? t(LEVELS[lvNow].name) : t('Brak danych')}
           </span>
         </div>

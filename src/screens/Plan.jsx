@@ -618,6 +618,16 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
               <div className="pe-ex">
                 <span className="ex-row-t"><ExThumb ex={exMap[e.id]} size={32} />{exMap[e.id] ? exName(exMap[e.id]) : '…'}</span>
                 <span className="pe-sets">
+                  <button className="btn small pe-swap" aria-label={t('Zamień ćwiczenie')} title={t('Zamień ćwiczenie')} onClick={() => setSwapping({ pid: p.id, k })}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3" /></svg>
+                  </button>
+                  <button className="btn small danger" aria-label={t('Usuń ćwiczenie')} onClick={() => save(p.id, { exercises: p.exercises.filter((_, j) => j !== k) })}>
+                    <Glyph name="x" />
+                  </button>
+                </span>
+              </div>
+              <div className="pe-row2">
+                <span className="pe-sets">
                   <button className="btn small" aria-label={t('Mniej serii')} onClick={() => save(p.id, { exercises: p.exercises.map((x, j) => (j === k ? { ...x, sets: Math.max(1, (x.sets || 1) - 1) } : x)) })}>
                     <Glyph name="minus" />
                   </button>
@@ -627,17 +637,9 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
                   <button className="btn small" aria-label={t('Więcej serii')} onClick={() => save(p.id, { exercises: p.exercises.map((x, j) => (j === k ? { ...x, sets: Math.min(10, (x.sets || 1) + 1) } : x)) })}>
                     <Glyph name="plus" />
                   </button>
-                  {!me.suggest && (<button className="btn small pe-swap" aria-label={t('Zamień ćwiczenie')} title={t('Zamień ćwiczenie')} onClick={() => setSwapping({ pid: p.id, k })}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3" /></svg>
-                  </button>)}
-                  <button className="btn small danger" aria-label={t('Usuń ćwiczenie')} onClick={() => save(p.id, { exercises: p.exercises.filter((_, j) => j !== k) })}>
-                    <Glyph name="x" />
-                  </button>
                 </span>
-              </div>
               {me.suggest && (
                 <div className="pe-range">
-                  <span className="mute small">{t('Zakres powtórzeń')}</span>
                   <input
                     inputMode="numeric"
                     defaultValue={e.min || ''}
@@ -659,11 +661,10 @@ function PlanEditor({ me, plans: initial, exMap, recent, weekList, onPlans, onPr
                       save(p.id, { exercises: p.exercises.map((x, j) => (j === k ? { ...x, max: v } : x)) });
                     }}
                   />
-                  <button className="btn small pe-swap" aria-label={t('Zamień ćwiczenie')} title={t('Zamień ćwiczenie')} onClick={() => setSwapping({ pid: p.id, k })}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3" /></svg>
-                  </button>
+                  <span className="mute small">{t('powt.')}</span>
                 </div>
               )}
+              </div>
               </div>
             ))}
             <div className="row" style={{ gap: 'var(--sp-4)', marginTop: 'var(--sp-5)' }}>

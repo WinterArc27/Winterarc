@@ -137,7 +137,7 @@ export default function Summary({ me, workoutId, onClose }) {
   return (
     <>
       <div className="card hot center-text celebrate">
-        <div className="lvl-name" style={{ color: 'var(--accent-text)', margin: 'var(--sp-2) 0' }}>
+        <div className="lvl-name" style={{ margin: 'var(--sp-2) 0' }}>
           {t('Trening zakończony')}
         </div>
         {view.w.name && <div className="wo-title">{view.w.name}</div>}
@@ -168,7 +168,7 @@ export default function Summary({ me, workoutId, onClose }) {
           </div>
           <div>
             <div className="stat"><CountUp value={view.volume} format={(v) => fmt(v, 0)} /></div>
-            <div className="mute small">{t('kg objętości')}</div>
+            <div className="mute small">{t('kg')}</div>
           </div>
         </div>
       </div>
@@ -197,7 +197,7 @@ export default function Summary({ me, workoutId, onClose }) {
 
       {view.newB.length > 0 && (
         <div className="card center-text">
-          <div className="lvl-name" style={{ color: 'var(--accent-text)', margin: 'var(--sp-1) 0 var(--sp-3)' }}>
+          <div className="lvl-name" style={{ margin: 'var(--sp-1) 0 var(--sp-3)' }}>
             {view.newB.length === 1 ? t('Nowe trofeum!') : t('Nowe trofea!')}
           </div>
           <div className="tr-showcase" style={{ flexWrap: 'wrap' }}>

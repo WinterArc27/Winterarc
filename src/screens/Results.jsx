@@ -389,8 +389,8 @@ function Progress({ workouts, profiles, me, onProfileSaved, reopen = null, onReo
 
   return (
     <>
+      {/* bez podpisu „Osoba”: imię w polu mówi samo za siebie */}
       <div className="field">
-        {t('Osoba')}
         <Select
           value={uid}
           onChange={(v) => {

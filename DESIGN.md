@@ -525,3 +525,5 @@ Właściciel przysłał zrzuty aplikacji, której wygląd mu się podoba: „ma 
 ## 14. Poziomy cienia (24.12, właściciel)
 
 Cień leciutki, prawie niezauważalny. Im głębiej leży warstwa, tym większy i bardziej miękki cień: karta na tle `--elev-card` > karta w karcie albo w oknie `--elev-mid` > pole, przycisk, miniatura na karcie `--elev-btn`. Przezroczyste elementy (przycisk z samą obwódką, zrobiona seria) bez cienia. Zmienia punkt „bez cieni” z części 13.
+
+Tło ciemnego motywu przyciemnione do #131315 (właściciel 24.12: „żeby było widać ten cień”), karta #252526, tor i dolny pasek #1b1b1d. Na ciemniejszym tle czarny cień słabnie, więc jest odpowiednio mocniejszy (0,5 / 0,22 / 0,26).

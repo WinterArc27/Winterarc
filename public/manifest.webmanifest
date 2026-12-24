@@ -3,8 +3,8 @@
   "short_name": "BEYOND",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1c1c1d",
-  "theme_color": "#1c1c1d",
+  "background_color": "#131315",
+  "theme_color": "#131315",
   "icons": [
     {
       "src": "/icon-192.png",

@@ -611,7 +611,7 @@ export default function Profile({ me, profile, onSaved }) {
                   <Avatar profile={p} size={32} />
                   {p.id === me.id ? tr('{name} (Ty)', { name: p.name }) : p.name}
                 </span>
-                <span className="mute small">{n > 0 ? <><Icon name="fire" size={14} /> {n} {tr('tyg.')}</> : ''} <Chevron /></span>
+                <span className="mute small li-val">{n > 0 ? <><Icon name="fire" size={14} /> {n} {tr('tyg.')}</> : ''} <Chevron /></span>
               </button>
             );
           })}

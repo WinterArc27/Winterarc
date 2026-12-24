@@ -3,7 +3,7 @@ import { supabase } from '../supabase';
 import { fetchAll } from '../data';
 import Medal, { TIER_NAMES } from '../Medal';
 import { computeBadges, newBadges } from '../badges';
-import { e1rm, fmt, fmtDateLong, rpeLabel, setLoad , cardioSum, cardioRecords } from '../lib';
+import { e1rm, fmt, fmtDateLong, rpeLabel, setText, setLoad , cardioSum, cardioRecords } from '../lib';
 import { LEVELS, exerciseScore, groupLevels, overallLevel, progressScore } from '../levels';
 import { weightAt } from '../BodyMap';
 import { volumeOfW } from '../socialData';
@@ -245,7 +245,7 @@ export default function Summary({ me, workoutId, onClose }) {
             <div className="mute small">
               {r.best ? (
                 <>
-                  {t('najlepiej')} {fmt(r.best.w)} kg × {r.best.r}
+                  {t('najlepiej')} {setText(r.best.w, r.best.r, r.we.exercises, t)}
                   {rpeLabel(r.best.rpe, me.effortMode)}
                 </>
               ) : (

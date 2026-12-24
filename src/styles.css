@@ -425,8 +425,9 @@ table,
 }
 
 .av-ini {
-  background: var(--lime);
-  color: var(--on-accent);
+  /* brak zdjęcia = neutralne kółko: akcent zostaje dla działań (zasada 60:30:10) */
+  background: var(--fill-4);
+  color: var(--text);
   font-family: var(--display);
   font-weight: 800;
   line-height: 1;
@@ -1076,7 +1077,7 @@ label.field select {
   font-weight: 800;
   font-size: var(--fs-4xl);
   line-height: 1;
-  color: var(--accent-text);
+  color: var(--text);
 }
 
 .up {
@@ -1155,7 +1156,7 @@ label.field select {
   font-family: var(--display);
   font-weight: 800;
   font-style: italic;
-  font-size: var(--fs-3xl);
+  font-size: min(var(--fs-3xl), 7.2vw);
   line-height: 1;
   letter-spacing: 0.5px;
   text-transform: uppercase;
@@ -2361,7 +2362,7 @@ body:has(.modal) .content {
 }
 
 .wv-pr {
-  color: var(--accent-text);
+  color: var(--gold);
 }
 
 .wv-groups {
@@ -2393,7 +2394,7 @@ body:has(.modal) .content {
   width: 42px;
   height: 42px;
   border-radius: var(--r-md);
-  background: var(--lime-soft);
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
   display: grid;
   place-items: center;
 }
@@ -2402,7 +2403,7 @@ body:has(.modal) .content {
   width: 22px;
   height: 22px;
   fill: none;
-  stroke: var(--accent-text);
+  stroke: var(--gold);
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -2510,6 +2511,9 @@ body:has(.modal) .content {
 .ex-head h3 {
   flex: 1;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
 }
 
 /* koło barw + suwak jasności */
@@ -2826,7 +2830,7 @@ body:has(.modal) .content {
   border-radius: 50%;
 }
 
-.pw-dot.ring {
+.pw-dot.missed {
   background: transparent;
   border: 2px solid;
 }
@@ -2917,10 +2921,6 @@ body:has(.modal) .content {
   min-width: 0;
 }
 
-.pe-card {
-  border-left: 4px solid var(--plan);
-}
-
 .pe-dot {
   width: 12px;
   height: 12px;
@@ -2987,7 +2987,7 @@ body:has(.modal) .content {
   margin-top: var(--sp-5);
 }
 
-.wo-card-stats span {
+.wo-card-stats > span {
   display: flex;
   flex-direction: column;
 }
@@ -4261,7 +4261,7 @@ body {
 
 .ex-thumb { flex: none; border-radius: var(--r-md); background: #fff; object-fit: contain; display: block; }
 .ex-row-t { display: flex; align-items: center; gap: var(--sp-5); min-width: 0; }
-.ex-head h3 .ex-thumb, .pick-row .ex-thumb { display: inline-block; vertical-align: middle; margin-right: var(--sp-4); }
+.pick-row .ex-thumb { display: inline-block; vertical-align: middle; margin-right: var(--sp-4); }
 .prog-row .ex-thumb, .mv-ex .ex-thumb, .sum-row .ex-thumb { margin-right: var(--sp-1); }
 .sum-row > .ex-thumb { order: -1; }
 
@@ -4362,6 +4362,7 @@ body {
   border: 2px solid var(--gold);
   box-shadow: var(--shadow-3);
   color: var(--text);
+  width: max-content;
   max-width: calc(100vw - 32px);
   animation: pr-in var(--t-celebrate) var(--ease-spring);
 }
@@ -4532,7 +4533,7 @@ body {
 .unit {
   margin-left: 0.2em;
   font-family: var(--body);
-  font-size: 0.62em;
+  font-size: max(0.62em, var(--fs-2xs));
   font-weight: 600;
   letter-spacing: 0;
   color: var(--mute);
@@ -5116,7 +5117,8 @@ body:has(.sheet-back, .dialog-back, .modal, .lightbox) .app > .header {
 .wvol { padding: var(--sp-7); }
 .wv-top { display: flex; gap: var(--sp-5); align-items: center; margin-bottom: var(--sp-5); }
 .wv-top > :first-child { flex: 1; min-width: 0; }
-.wv-seg { margin: 0; flex: none; width: 150px; }
+.wv-seg { margin: 0; flex: none; width: 132px; }
+.wv-top .sel-btn { font-size: var(--fs-base); }
 .wv-chart { position: relative; display: flex; align-items: flex-end; gap: var(--sp-2); height: 120px; border-bottom: 1px solid var(--line); }
 .wv-col { flex: 1; height: 100%; display: flex; align-items: flex-end; padding: 0; border: 0; background: transparent; }
 .wv-col i { display: block; width: 100%; border-radius: var(--r-xs) var(--r-xs) 0 0; background: var(--fill-4); transition: height var(--t-base) var(--ease), background var(--t-fast) var(--ease); }
@@ -5146,3 +5148,50 @@ body:has(.sheet-back, .dialog-back, .modal, .lightbox) .app > .header {
 .goal-done { padding: var(--sp-7); }
 .goal-done-row { display: flex; justify-content: space-between; gap: var(--sp-5); padding: var(--sp-4) 0; border-bottom: 1px solid var(--line); font-size: var(--fs-md); }
 .goal-pick { display: flex; align-items: center; justify-content: center; gap: var(--sp-5); }
+
+/* ---------- przegląd 24.12: czytelność i dotyk (DESIGN.md część 9) ---------- */
+.glyph { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.dots, .crew-more, .pe-sets .btn { display: inline-flex; align-items: center; justify-content: center; }
+.dots { padding: 0; }
+.group-tile { font-family: var(--body); }
+.ex-name { min-width: 0; }
+
+/* na jaśniejszych powierzchniach (okna, menu, pasek przerwy) opisy są jaśniejsze, żeby trzymać 4,5:1 */
+:root:not([data-theme='light']) :is(.sheet, .dialog, .menu, .rest) { --mute: #adada6; }
+
+/* wartość po prawej w wierszu listy nie łamie się; zawija się nazwa */
+.li-val { flex: none; white-space: nowrap; text-align: right; }
+.week-nav { display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); }
+.rank-score { font-weight: 800; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+.tabs.scroll::after { content: ''; flex: 0 0 var(--sp-6); }
+
+/* Rekordy: jeden blok na partię, wynik zawsze w tej samej kolumnie po prawej */
+.rec-row { align-items: flex-start; }
+.rec-row:active { transform: none; }
+.rec-main { flex: 1; min-width: 0; }
+.rec-main b { font-weight: 600; }
+.rec-val { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* plan: siedem dni mieści się w jednym rzędzie */
+.pe-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--sp-2); overflow: visible; }
+.pe-days .chip { padding-left: 0; padding-right: 0; text-align: center; }
+.pe-range .mute { flex: 1; white-space: nowrap; }
+.pe-range input { min-height: 44px; }
+.pe-sets .btn { width: 36px; height: 36px; padding: 0; }
+
+/* obszar stuknięcia ok. 44 px bez powiększania elementu */
+:where(.info-q, .setnum, .dots, .drag-handle, .seg button, .link-btn, .sec-toggle, .x, .share-plan, .react-who) { position: relative; }
+:where(.info-q, .setnum, .dots, .drag-handle, .tip-clock, .seg button, .link-btn, .sec-toggle, .x, .share-plan, .react-who)::after { content: ''; position: absolute; inset: -6px; }
+.info-q::after { inset: -11px; }
+.tip-clock::after, .share-plan::after { inset: -7px; }
+.seg button::after { inset: -5px 0; }
+.link-btn::after { inset: -13px -10px; }
+.sec-toggle::after { inset: -10px 0; }
+.x::after { inset: -12px -9px; }
+.linklike::after { inset: -13px -6px; }
+.btn.small::after { inset: -6px 0; }
+.crew-more { min-width: 44px; }
+.add-set { min-height: 44px; }
+
+/* kolorowa karta planu: podpis jasny jak tekst, szary ginął na czerwieni i zieleni */
+.plan-card:not(.empty) .mute { color: color-mix(in srgb, var(--text) 82%, transparent); }

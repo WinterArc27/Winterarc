@@ -450,3 +450,17 @@ Wynik pierwszego audytu (15.12, 375 px, 4 zakładki): emoji tylko w treściach w
 - **Paleta ciemna (15.12, ocena):** tło prawie czarne #090909 i karty #1c1c1e to układ jak w ciemnym trybie iOS (systemBackground / secondarySystemBackground) – zostaje (OLED, dobra czytelność, karty wyraźnie oddzielone). Akcent jako wypełnienie musi mieć ≥ 3:1 względem tła: zbyt ciemny akcent wybrany w Profilu jest automatycznie rozjaśniany w tym samym odcieniu (`visibleAccent` w `theme.js`). Własny trening w feedzie: cienka ramka akcentu dookoła zamiast paska z lewej (pasek z jednej strony + zaokrąglenie = krzywo).
 - **Udostępnianie przy kilku ekipach (16.12):** wybór ekip nie nad opisem, tylko pod przyciskiem „Cała ekipa”, jako lista z ✓ (ten sam wygląd co „Wybrane osoby”); pod każdą zaznaczoną ekipą jej pole opisu, a pole opisu u góry znika (zostaje tylko aparat). Przy „Wybrane osoby” i przy jednej ekipie opis u góry jak dotąd. Przy jednej ekipie nic się nie pokazuje.
 - **Talerze (19.12):** kalkulator używa tylko 20, 10, 5, 2,5, 1,25 kg (+ 1 i 0,5 przy małych talerzykach); bez 25 i 15.
+
+## 9. Przegląd całej aplikacji (24.12)
+
+Każdy ekran obejrzany na 360 i 375 px, w ciemnym i jasnym motywie, z różnymi akcentami i na pustym koncie. Nowe zasady:
+
+1. **Wartość po prawej się nie łamie** (`.li-val`, `.rec-val`), zawija się nazwa po lewej. Kolumna wartości jest zawsze w tym samym miejscu.
+2. **Znaki ⋯ × + − w przyciskach tylko jako `src/Glyph.jsx`** (SVG na środku), strzałki tylko `Chevron`.
+3. **Opisy na jaśniejszych powierzchniach** (okna, menu, pasek przerwy) mają jaśniejsze `--mute`; na kolorowej karcie planu podpis to `--text` 82%.
+4. **Awatar bez zdjęcia jest neutralny**, numery miejsc i wyniki w rankingu też (`--text`). Rekordy zawsze w złocie (`--gold`), nie w akcencie.
+5. **Masa ciała bez dodatku** to „10 powt.”, nie „0 kg × 10” (`setText` w `src/lib.js`).
+6. **Rekordy ekipy:** jeden blok na partię; po lewej ćwiczenie, osoba i „Twój”, po prawej wynik.
+7. **Nazwa obok miniatury** zawija się obok niej, nigdy pod nią (`.ex-name`).
+8. **Bez paska koloru z jednej strony karty** (także w edycji planu: kolor pokazuje kropka przy nazwie). Siedem dni tygodnia w jednym rzędzie.
+9. **Uważać na wspólne nazwy klas:** `.ring` i `.unit` trafiały w obce style (wielkie kółko przy pominiętym dniu, „kg” w osobnej linii). Reguły typu `.x span` pisać z `>`.

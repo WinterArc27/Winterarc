@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
-import { fmt, fmtDate, fmtDateTime, rpeLabel, sexFactor, getLocale } from '../lib';
+import { fmt, fmtDate, fmtDateTime, rpeLabel, setText, sexFactor, getLocale } from '../lib';
 import Chart from '../Chart';
 import Avatar from '../Avatar';
 import Select from '../Select';
@@ -11,6 +11,7 @@ import ExThumb from '../ExThumb.jsx';
 import Skeleton from '../Skeleton';
 import Empty from '../Empty';
 import Icon from '../Icon';
+import Chevron from '../Chevron';
 import { crewData, fetchCrews, noteFor, onCrewsChange, selectedCrew, sharedTo, sinceJoin } from '../crews';
 import { CrewBar, CrewOnboard } from '../CrewBar';
 
@@ -89,7 +90,7 @@ export default function Crew({ me }) {
           ['vs', t('Ja vs')],
           ['wyzwanie', t('Wyzwanie')],
         ].map(([k, label]) => (
-          <button key={k} className={`chip ${view === k ? 'on' : ''}`} onClick={() => setView(k)}>
+          <button key={k} className={`chip ${view === k ? 'on' : ''}`} onClick={(e) => { setView(k); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }}>
             {label}
           </button>
         ))}
@@ -136,7 +137,7 @@ function Feed({ data, crewId, me, names, reactions, setReactions, comments, setC
     .slice(0, 30)
     .map((w) => ({ ...w, note: noteFor(w, crewId) }));
   const profilesById = Object.fromEntries(data.profiles.map((p) => [p.id, p]));
-  if (!feed.length) return <p className="mute">{t('Nikt jeszcze niczego nie udostępnił. Pierwszy udostępniony trening pojawi się tutaj.')}</p>;
+  if (!feed.length) return <div className="card"><Empty icon="lift" text={t('Nikt jeszcze niczego nie udostępnił. Pierwszy udostępniony trening pojawi się tutaj.')} /></div>;
 
   return feed.map((w) => {
     const partial = !fullView(w, me.id);
@@ -242,7 +243,7 @@ function Feed({ data, crewId, me, names, reactions, setReactions, comments, setC
             <div key={i} className="small pr-line">
               <span className="badge">{t('REKORD')}</span>
               <span>
-                {exName(s)}: {fmt(s.best.w)}&nbsp;kg&nbsp;×&nbsp;{s.best.r}
+                {exName(s)}: {setText(s.best.w, s.best.r, s, t)}
                 {rpeLabel(s.best.rpe, me.effortMode)}
               </span>
             </div>
@@ -278,7 +279,7 @@ function Week({ data, me, onPerson }) {
         <Avatar profile={p} size={32} />
         {p.id === me.id ? t('Ty') : p.name}
       </span>
-      <span className="mute small">{right}</span>
+      <span className="mute small li-val">{right}</span>
     </button>
   );
 
@@ -286,17 +287,16 @@ function Week({ data, me, onPerson }) {
     <>
       <div className="row between" style={{ marginBottom: 'var(--sp-3)' }}>
         <button className="btn small" onClick={() => setBack(back + 1)} aria-label={t('Poprzedni tydzień')}>
-          ‹
+          <Chevron dir="left" />
         </button>
-        <b>{back === 0 ? t('Ten tydzień') : back === 1 ? t('Poprzedni tydzień') : label}</b>
+        <div className="week-nav">
+          <b>{back === 0 ? t('Ten tydzień') : back === 1 ? t('Poprzedni tydzień') : label}</b>
+          {back < 2 && <span className="mute small">{label}</span>}
+        </div>
         <button className="btn small" onClick={() => setBack(back - 1)} disabled={back === 0} aria-label={t('Następny tydzień')}>
-          ›
+          <Chevron />
         </button>
       </div>
-      <p className="mute small" style={{ marginTop: 0 }}>
-        {label}
-      </p>
-
       <div className="section-title">{t('Najwięcej treningów')}</div>
       {byCount.length === 0 && <p className="mute">{t('W tym tygodniu jeszcze nikt nie trenował.')}</p>}
       {byCount.map((r, i) => (
@@ -397,7 +397,7 @@ function Versus({ data, me }) {
                   {t('najlepszy wynik, kg')}
                   {mixed && ` · ${t('{n} pkt z wyrównaniem płci', { n: fmt(fair(u, u === me.id ? meP : other), 1) })}`}
                 </div>
-                <Chart pts={pts(u)} />
+                <Chart pts={pts(u)} small />
               </div>
             ))}
           </div>
@@ -426,7 +426,7 @@ function Challenge({ data, me, onPerson }) {
         ))}
       </div>
       <div className="card hot">
-        <div className="mute small" style={{ textTransform: 'capitalize' }}>
+        <div className="mute small" style={per === 'month' ? { textTransform: 'capitalize' } : undefined}>
           {per === 'week'
             ? `${fmtDate(ch.start)} – ${fmtDate(new Date(ch.end.getTime() - 1))}`
             : ch.start.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })}
@@ -445,7 +445,7 @@ function Challenge({ data, me, onPerson }) {
             <Avatar profile={r.p} size={32} />
             {r.p.id === me.id ? t('Ty') : r.p.name}
           </span>
-          <span className="mute small">
+          <span className="mute small li-val">
             {fmt(r.score, ch.digits ?? 0)} {t(ch.unit)}
           </span>
         </button>

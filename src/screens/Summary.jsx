@@ -223,8 +223,8 @@ export default function Summary({ me, workoutId, onClose }) {
             <div style={{ minWidth: 0 }}>
               <b>{exLabel(r.we.exercises) || r.name}</b>
               <div className="mute small">
-                {Math.round(r.cardio.dur / 60)} min{r.cardio.dist ? ` · ${fmt(r.cardio.dist, 2)} km` : ''}
-                {r.cprev && ` · ${t('ostatnio')}: ${Math.round(r.cprev.dur / 60)} min${r.cprev.dist ? ` · ${fmt(r.cprev.dist, 2)} km` : ''}`}
+                {Math.round(r.cardio.dur / 60)}&nbsp;min{r.cardio.dist ? ` · ${fmt(r.cardio.dist, 2)}\u00A0km` : ''}
+                {r.cprev && ` · ${t('ostatnio')}: ${Math.round(r.cprev.dur / 60)}\u00A0min${r.cprev.dist ? ` · ${fmt(r.cprev.dist, 2)}\u00A0km` : ''}`}
               </div>
               {r.records.map((x) => (
                 <div className="wv-pr small" key={x}>

@@ -117,7 +117,7 @@ export default function Exercises({ me, pick = false, onPick }) {
                     {ex.owner_id && <span className="mute small"> · {t('własne')}</span>}
                   </span>
                 </span>
-                <span className="mute small">{equipName(ex.equipment)}</span>
+                <span className="mute small li-val">{equipName(ex.equipment)}</span>
               </button>
             ))}
           </section>

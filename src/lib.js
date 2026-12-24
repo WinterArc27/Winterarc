@@ -117,17 +117,20 @@ export function cardioRecords(cur, prevs, t) {
 // opis zapisanej serii cardio: „32 min · 5,2 km · 410 kcal · 148 bpm”
 export const cardioText = (s) =>
   [
-    s.duration_sec != null && `${Math.round(s.duration_sec / 60)} min`,
-    s.distance_km != null && `${String(Number(s.distance_km)).replace('.', ',')} km`,
-    s.kcal != null && `${s.kcal} kcal`,
-    s.avg_hr != null && `${s.avg_hr} bpm`,
+    s.duration_sec != null && `${Math.round(s.duration_sec / 60)}\u00A0min`,
+    s.distance_km != null && `${String(Number(s.distance_km)).replace('.', ',')}\u00A0km`,
+    s.kcal != null && `${s.kcal}\u00A0kcal`,
+    s.avg_hr != null && `${s.avg_hr}\u00A0bpm`,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join('\u00A0· ');
 
 export const fmt = (n, digits = 1) => {
   const m = 10 ** digits;
-  return String(Math.round(Number(n) * m) / m).replace('.', ',');
+  const [int, dec] = String(Math.round(Number(n) * m) / m).split('.');
+  // polska norma: liczby od pięciu cyfr dzieli się odstępem co trzy (4920, ale 12 450)
+  const grouped = int.replace('-', '').length > 4 ? int.replace(/\B(?=(\d{3})+$)/g, '\u00A0') : int;
+  return dec ? `${grouped},${dec}` : grouped;
 };
 
 export const fmtDate = (iso) =>

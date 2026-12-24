@@ -620,8 +620,8 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, back
   const nowMax = (x.ratio * bwNow) / sf;
   const on8 = (kg) => {
     const w = kg / (1 + 8 / 30);
-    if (!bodyW) return `${fmt(w, 1)} kg`;
-    return w > bwNow ? `+${fmt(w - bwNow, 1)} kg` : t('masa ciała');
+    if (!bodyW) return `${fmt(w, 1)}\u00A0kg`;
+    return w > bwNow ? `+${fmt(w - bwNow, 1)}\u00A0kg` : t('masa ciała');
   };
   // wiersz „Ty” wstawiony między zdobyty a następny próg
   const youLvl = Math.min(4, Math.max(0, x.level));
@@ -629,7 +629,7 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, back
     <div className="lvl-th you" style={{ '--lc': LEVELS[youLvl].color }}>
       <span className="lvl-th-name">{uid === me?.id || !who ? t('Ty') : who}</span>
       <span>{fmt(x.ratio / sf, 2)}×</span>
-      <span>{fmt(nowMax, 1)} kg</span>
+      <span>{fmt(nowMax, 1)}&nbsp;kg</span>
       <span>{on8(nowMax)}</span>
     </div>
   );
@@ -679,7 +679,7 @@ function ExerciseView({ me, x, g, sex, bwNow, workouts, uid, bwFn, onClose, back
                     <div className={`lvl-th ${done ? 'done' : ''}`} style={{ '--lc': LEVELS[i + 1].color }}>
                       <span className="lvl-th-name" style={{ color: LEVELS[i + 1].color }}>{t(LEVELS[i + 1].name)}</span>
                       <span>{fmt(r / sf, 2)}×</span>
-                      <span>{fmt(kg, 1)} kg</span>
+                      <span>{fmt(kg, 1)}&nbsp;kg</span>
                       <span>{on8(kg)}</span>
                     </div>
                   </Fragment>

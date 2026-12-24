@@ -87,7 +87,7 @@ export default function Goals({ me }) {
           {done.map((r) => (
             <div className="goal-done-row" key={r.g.id}>
               <span>
-                {exName(r.g.exercises)} · {fmt(r.g.target_kg, 1)} kg × {r.g.target_reps}
+                {exName(r.g.exercises)} · {fmt(r.g.target_kg, 1)}&nbsp;kg&nbsp;×&nbsp;{r.g.target_reps}
               </span>
               <span className="mute">{fmtDate(r.g.achieved_at || (r.f.hitAt ? new Date(r.f.hitAt).toISOString() : r.g.deadline))}</span>
             </div>
@@ -120,7 +120,7 @@ function GoalCard({ r, onRemove }) {
         <div className="goal-title">
           <b>{exName(g.exercises)}</b>
           <span className="mute small">
-            {fmt(g.target_kg, 1)} kg × {g.target_reps} · {t('do')} {fmtDate(g.deadline)}
+            {fmt(g.target_kg, 1)}&nbsp;kg&nbsp;×&nbsp;{g.target_reps} · {t('do')} {fmtDate(g.deadline)}
             {!expired && ` (${days} ${t('dni')})`}
           </span>
         </div>
@@ -138,7 +138,7 @@ function GoalCard({ r, onRemove }) {
           {t('Szac. max')} <b>{f.cur > 0 ? fmt(f.cur, 1) : '–'}</b> kg
         </span>
         <span className="mute">
-          {t('cel')} {fmt(f.target, 1)} kg
+          {t('cel')} {fmt(f.target, 1)}&nbsp;kg
         </span>
       </div>
       {expired ? (
@@ -152,7 +152,7 @@ function GoalCard({ r, onRemove }) {
           {f.cur < f.target && (
             <div className="mute small">
               {t('Tempo')}: {f.slope >= 0 ? '+' : '−'}
-              {fmt(Math.abs(f.slope), 1)} kg/{t('tydz.')} · {t('potrzeba')}: +{fmt(Math.max(0, f.need), 1)} kg/{t('tydz.')}
+              {fmt(Math.abs(f.slope), 1)}&nbsp;kg/{t('tydz.')} · {t('potrzeba')}: +{fmt(Math.max(0, f.need), 1)}&nbsp;kg/{t('tydz.')}
             </div>
           )}
         </>

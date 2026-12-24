@@ -232,7 +232,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
                     {!p.label && (
                       <>
                         <b>{fmt(p.now, 1)}<U>kg</U></b>
-                        <div className="wv-pr small">▲ {fmt(p.diff, 1)} kg</div>
+                        <div className="wv-pr small">▲ {fmt(p.diff, 1)}&nbsp;kg</div>
                       </>
                     )}
                   </div>
@@ -264,8 +264,8 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
                   if (!cur || !prev) return null;
                   const dm = Math.round((cur.dur - prev.dur) / 60);
                   const dk = cur.dist - prev.dist;
-                  const parts = [`${dm >= 0 ? '+' : '−'}${Math.abs(dm)} min`];
-                  if (cur.dist && prev.dist) parts.push(`${dk >= 0 ? '+' : '−'}${fmt(Math.abs(dk), 2)} km`);
+                  const parts = [`${dm >= 0 ? '+' : '−'}${Math.abs(dm)}\u00A0min`];
+                  if (cur.dist && prev.dist) parts.push(`${dk >= 0 ? '+' : '−'}${fmt(Math.abs(dk), 2)}\u00A0km`);
                   if (cur.pace && prev.pace) parts.push(cur.pace < prev.pace ? t('szybsze tempo') : cur.pace > prev.pace ? t('wolniejsze tempo') : t('to samo tempo'));
                   return <div className={`small ${dm > 0 || dk > 0 ? 'up' : 'mute'}`}>{t('vs ostatnio')}: {parts.join(' · ')}</div>;
                 })()}

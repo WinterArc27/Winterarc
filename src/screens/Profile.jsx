@@ -425,7 +425,7 @@ export default function Profile({ me, profile, onSaved }) {
                   <div className="tabs" style={{ marginTop: 'var(--sp-3)' }}>
                     {[20, 15, 10].map((k) => (
                       <button type="button" key={k} className={`chip ${bar === k ? 'on' : ''}`} onClick={() => setBar(k)}>
-                        {k} kg
+                        {k}&nbsp;kg
                       </button>
                     ))}
                   </div>

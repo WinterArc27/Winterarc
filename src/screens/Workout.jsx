@@ -1159,7 +1159,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                     {' · '}
                     {/* ten sam ciężar we wszystkich seriach: „30 kg × 7, 7, 6”; różne: „30×7, 32,5×6” */}
                     {new Set(work.map((x) => String(x.weight || 0))).size === 1
-                      ? `${work[0]?.weight || 0} kg × ${work.map((x) => x.reps || 0).join(', ')}`
+                      ? `${work[0]?.weight || 0}\u00A0kg\u00A0×\u00A0${work.map((x) => x.reps || 0).join(', ')}`
                       : work.map((x) => `${x.weight || 0}×${x.reps || 0}`).join(', ')}
                     {pr && <span className="exc-pr"> · {t('rekord')}</span>}
                   </span>

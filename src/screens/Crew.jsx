@@ -178,7 +178,7 @@ function Feed({ data, crewId, me, names, reactions, setReactions, comments, setC
             {isNew(profilesById[w.user_id]) && <span className="new-pill">{t('Nowy w ekipie')}</span>}
           </button>
         )}
-        <span className="mute small">{fmtDateTime(w.started_at)}</span>
+        <span className="mute small li-val">{fmtDateTime(w.started_at)}</span>
       </div>
     );
 
@@ -310,7 +310,7 @@ function Week({ data, me, onPerson }) {
           key={r.p.id}
           i={i}
           p={r.p}
-          right={anyWomen && r.fair !== r.volume ? t('{a} pkt ({b} kg)', { a: fmt(r.fair, 0), b: fmt(r.volume, 0) }) : `${fmt(r.volume, 0)} kg`}
+          right={anyWomen && r.fair !== r.volume ? t('{a} pkt ({b} kg)', { a: fmt(r.fair, 0), b: fmt(r.volume, 0) }) : `${fmt(r.volume, 0)}\u00A0kg`}
         />
       ))}
       {anyWomen && (
@@ -426,7 +426,7 @@ function Challenge({ data, me, onPerson }) {
         ))}
       </div>
       <div className="card hot">
-        <div className="mute small" style={per === 'month' ? { textTransform: 'capitalize' } : undefined}>
+        <div className="mute small cap-first">
           {per === 'week'
             ? `${fmtDate(ch.start)} – ${fmtDate(new Date(ch.end.getTime() - 1))}`
             : ch.start.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })}

@@ -221,9 +221,9 @@ function Ranking({ sess, workouts, profiles, me }) {
   const rows = all.filter((r) => r.ratio > 0).sort((a, b) => b.ratio - a.ratio);
   const noWeight = cardio || raw ? [] : all.filter((r) => (general ? workouts.some((w) => w.user_id === r.p.id) : r.sum > 0) && !r.bw);
   const kgMode = raw && !general && !cardio;
-  const shown = (v) => (cardio ? `${Math.round(v)} min` : general ? `${Math.round(v)}/100` : kgMode ? `${fmt(v, 0)} kg` : `${fmt(v, 2)}×`);
+  const shown = (v) => (cardio ? `${Math.round(v)}\u00A0min` : general ? `${Math.round(v)}/100` : kgMode ? `${fmt(v, 0)}\u00A0kg` : `${fmt(v, 2)}×`);
   const deltaTxt = (d) =>
-    cardio ? `${Math.round(Math.abs(d))} min` : general ? `${Math.round(Math.abs(d))}` : kgMode ? `${fmt(Math.abs(d), 1)} kg` : fmt(Math.abs(d), 2);
+    cardio ? `${Math.round(Math.abs(d))}\u00A0min` : general ? `${Math.round(Math.abs(d))}` : kgMode ? `${fmt(Math.abs(d), 1)}\u00A0kg` : fmt(Math.abs(d), 2);
 
   return (
     <>
@@ -583,7 +583,7 @@ function ExerciseProgress({ profiles, workouts, uid, me, person, weights, reopen
                 )}
               </b>
               <span className="mute small">
-                {t('Start: {v}', { v: `${fmt(x.base.w)} kg × ${x.base.r}` })} · {ago(x.lastDate) || fmtDate(x.lastDate)}
+                {t('Start: {v}', { v: `${fmt(x.base.w)}\u00A0kg\u00A0×\u00A0${x.base.r}` })} · {ago(x.lastDate) || fmtDate(x.lastDate)}
               </span>
             </span>
             <span className="prog-side">
@@ -596,7 +596,7 @@ function ExerciseProgress({ profiles, workouts, uid, me, person, weights, reopen
                   <span className="mute small">{t('nowe')}</span>
                 ) : (
                   <span className={`small ${dir || 'mute'}`}>
-                    {dir === 'down' ? '▼' : dir === 'up' ? '▲' : '→'} {fmt(Math.abs(x.last - x.first), 1)} kg
+                    {dir === 'down' ? '▼' : dir === 'up' ? '▲' : '→'} {fmt(Math.abs(x.last - x.first), 1)}&nbsp;kg
                   </span>
                 )}
                 <Spark values={x.series} className={dir} />
@@ -650,7 +650,7 @@ function ExerciseProgress({ profiles, workouts, uid, me, person, weights, reopen
       {years && <YearsGrid workouts={workouts} onlyUser={uid} onClose={() => setYears(false)} />}
       {day && (
         <div className="card">
-          <b style={{ textTransform: 'capitalize' }}>{day.d.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</b>
+          <b className="cap-first">{day.d.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</b>
           {day.l.map((w) => (
             <div key={w.id} className="mute small" style={{ marginTop: 'var(--sp-2)' }}>
               {w.name || [...new Set((w.workout_exercises || []).map((e) => e.exercises?.muscle_group).filter(Boolean))].join(', ') || t('Trening')}
@@ -961,10 +961,10 @@ function WeightLog({ me, person, workouts, weights, reload, onProfileSaved }) {
             </button>
             <span className="row">
               <span className="w-entry">
-                <span className="stat small-stat">{x.weight_kg ? `${fmt(x.weight_kg, 1)} kg` : '–'}</span>
+                <span className="stat small-stat">{x.weight_kg ? `${fmt(x.weight_kg, 1)}\u00A0kg` : '–'}</span>
                 {deltaOf[x.id] !== undefined && (
                   <span className="w-delta">
-                    {Math.abs(deltaOf[x.id]) < 0.05 ? '±0' : `${deltaOf[x.id] > 0 ? '+' : '−'}${fmt(Math.abs(deltaOf[x.id]), 1)}`} kg
+                    {Math.abs(deltaOf[x.id]) < 0.05 ? '±0' : `${deltaOf[x.id] > 0 ? '+' : '−'}${fmt(Math.abs(deltaOf[x.id]), 1)}`}&nbsp;kg
                   </span>
                 )}
               </span>

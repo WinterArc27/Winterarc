@@ -309,7 +309,7 @@ export function WorkoutDetail({ w, names, me, reactions, setReactions, onClose, 
             ) : (
               <b>{who}</b>
             )}
-            <span className="mute small">{fmtDateTime(w.started_at)}</span>
+            <span className="mute small li-val">{fmtDateTime(w.started_at)}</span>
           </div>
           {w.name && !partial && <div className="wo-title">{w.name}</div>}
           {w.note && !partial && <p className="wo-desc">{w.note}</p>}
@@ -410,7 +410,7 @@ export function Calendar({ workouts, profiles, me, onlyUser = null, onDay, compa
         <button className="btn small" onClick={() => setOffset(offset - 1)} aria-label={t('Poprzedni miesiąc')}>
           <Chevron dir="left" />
         </button>
-        <b style={{ textTransform: 'capitalize' }}>
+        <b className="cap-first">
           {month.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })}
           {onYears && (
             <button className="link-btn cal-years" onClick={onYears}>

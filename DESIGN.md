@@ -464,3 +464,20 @@ Każdy ekran obejrzany na 360 i 375 px, w ciemnym i jasnym motywie, z różnymi 
 7. **Nazwa obok miniatury** zawija się obok niej, nigdy pod nią (`.ex-name`).
 8. **Bez paska koloru z jednej strony karty** (także w edycji planu: kolor pokazuje kropka przy nazwie). Siedem dni tygodnia w jednym rzędzie.
 9. **Uważać na wspólne nazwy klas:** `.ring` i `.unit` trafiały w obce style (wielkie kółko przy pominiętym dniu, „kg” w osobnej linii). Reguły typu `.x span` pisać z `>`.
+
+## 10. Typografia (24.12)
+
+Źródła: Apple HIG (Typography), WCAG 2.2 (1.4.12 Text Spacing), Butterick „Practical Typography”, polskie normy składu (BN-76/7440-02, PN-68/N-01050).
+
+1. **Wielkość:** nic poniżej 11 px (minimum Apple dla iPhone'a), pola wpisywania 16 px.
+2. **Interlinia (tokeny):** nagłówki i liczby `--lh-tight` 1,1; przyciski i etykiety `--lh-snug` 1,3; opisy i akapity `--lh-body` 1,45. Nigdy w px.
+3. **Światło liter:** małe wersaliki `--track-caps` 0,06em, duże `--track-caps-lg` 0,015em. Zwykły tekst bez zmian.
+4. **Prawdziwe odmiany czcionki:** `font-synthesis: none`; pochylenie „BEYOND” i nazwy poziomu to osobny plik Barlow Condensed 800 Italic. Dostępne grubości: Barlow 400/500/600, Barlow Condensed 600/700/800.
+5. **Czcionka wąska tylko dla nagłówków i dużych liczb.** Przełączniki (`.seg`) mają tę samą czcionkę co zakładki (`.tabs`).
+6. **Cyfry równej szerokości** w każdej kolumnie liczb i przy licznikach; liczby w kolumnie do prawej.
+7. **Twarda spacja:** liczba i jednostka („80 kg”), „RIR 2”, „×” w serii, jednoliterowe słowa. Półpauza i kropka „·” nigdy nie zaczynają wiersza. Teksty przez `t()` robią to same (`typo()`); sklejane ręcznie: `\u00A0`.
+8. **Tysiące:** odstęp dopiero od pięciu cyfr: 4920, ale 12 450 (`fmt`).
+9. **Miesiące i dni małą literą**; wielka tylko na początku wiersza (`.cap-first`, nie `text-transform: capitalize`).
+10. **Bez samotnych słów:** nazwy i tytuły `text-wrap: balance`, akapity `pretty`.
+11. **Wyrównanie:** tekst do lewej; do środka tylko krótkie rzeczy (pusty stan, podpis pod grafiką). Bez justowania.
+12. **Odporność:** przy odstępach z WCAG (interlinia 1,5, litery 0,12em, słowa 0,16em) żaden tekst nie może się uciąć.

@@ -246,6 +246,7 @@ function Feed({ data, crewId, me, names, reactions, setReactions, comments, setC
                   <Icon name="trophy" size={16} />
                   <span>
                     {exName(s)} <b>{setText(s.best.w, s.best.r, s, t)}</b>
+                    <span className="mute">{rpeLabel(s.best.rpe, me.effortMode)}</span>
                   </span>
                 </div>
               ))}

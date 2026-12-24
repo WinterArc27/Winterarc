@@ -507,3 +507,17 @@ Właściciel: „coś mi tu mega nie gra, coś jest brzydkie”. Przyczyny i zas
 6. **Karty bez ramki w ciemnym motywie** (`--card-line`), promień 20, elementy w środku 12. Bez jasnej kreski u góry kart i przycisków.
 7. **Dni tygodnia:** wybrany dzień to kółko na liczbie, nie duża pigułka.
 8. **BEYOND raz:** na Start sam napis, bez obrazka logo z tym samym napisem.
+
+## 13. Wygląd ze zrzutów właściciela (24.12) — obowiązuje, ważniejszy niż części 11–12
+
+Właściciel przysłał zrzuty aplikacji, której wygląd mu się podoba: „ma być wzięty sam wygląd”, **bez zmiany funkcji, układu i informacji**. Bierzemy styl (barwy, promienie, proporcje), nie grafiki, ikony ani logo.
+
+1. **Warstwy (ciemny):** tło `--bg` #1c1c1d, karta #252526, tor zakładek i dolny pasek `--track` / `--nav-bg` #131314 (ciemniej niż tło), okna #303032. Płasko: bez cieni, bez ramek kart.
+2. **Kształty:** karty 28 px, padding 20, odstęp 8; zakładki, przełączniki, przyciski i chipy to pigułki; miniatury zaokrąglone 26%.
+3. **Dwie czcionki o różnych rolach:** `--hero` (Barlow Condensed 600) tylko dla tytułu ekranu, nazwy treningu na karcie planu, okien i liczb-bohaterów (wynik, przerwa, czas). Cała reszta Inter 400 / 500 / 600; 700 tylko nagłówki sekcji.
+4. **Zakładka wybrana:** pigułka z obwódką w akcencie i delikatną poświatą od dołu, tekst biały.
+5. **Karta planu:** gradient w kolorze treningu (zrobiony = zielony, cały tydzień = złoty, dzień wolny = akcent; bez czerwieni dla „niezrobiony”), biały tekst, biały przycisk.
+6. **Dni tygodnia:** wybrany dzień = duża biała pigułka, liczby białe, kropki 8 px (pominięty = obwódka).
+7. **Dolny pasek:** unosząca się pigułka, aktywna zakładka = czarna pigułka z białą ikoną i podpisem; „+” okrągły. Treść miękko znika pod paskiem i nagłówkiem.
+8. **Regeneracja:** wszystkie opisy widoczne jak dawniej, stan w stonowanej pigułce.
+9. Na Start znowu logo i BEYOND.

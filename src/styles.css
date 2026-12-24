@@ -1,7 +1,7 @@
 /* ---------- czcionki ----------
    Inter na każdym telefonie (public/fonts, licencja OFL): grubość i szerokość są wszędzie takie same.
    Systemowa czcionka iPhone'a odpadła: na telefonie właściciela wychodziła za gruba i za szeroka (24.12),
-   m.in. dlatego, że zależy od ustawień telefonu. Barlow Condensed Italic: tylko znak „BEYOND”. */
+   m.in. dlatego, że zależy od ustawień telefonu. Barlow Condensed: tytuły ekranów, nazwa treningu i liczby-bohaterowie; kursywa tylko w znaku „BEYOND”. */
 @font-face {
   font-family: 'Inter';
   font-style: normal;
@@ -26,12 +26,28 @@
   src: url('/fonts/barlow-condensed-latin-800-italic.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-latin-ext-600-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
 
 :root {
   /* ciemny motyw (domyślny); kolor akcentu i pochodne ustawia src/theme.js */
-  --bg: #090909;
-  --card: rgba(28, 28, 30, 0.9);
-  --card-solid: #1c1c1e;
+  --bg: #1c1c1d;
+  --card: #252526;
+  --card-solid: #252526;
   --lime: #b6ff2e;
   --lime-soft: rgba(182, 255, 46, 0.14);
   --line-lime: rgba(182, 255, 46, 0.4);
@@ -42,7 +58,7 @@
   --line-strong: rgba(255, 255, 255, 0.14);
   /* biel i szarość bez odcienia: ciepła szarość (#8f8f88) wyglądała przy czerni na brudną */
   --text: #f5f5f7;
-  --mute: #98989f;
+  --mute: #a6a6ab;
   --card-line: transparent; /* w ciemnym motywie kartę oddziela jasność, nie ramka */
   --rec-ok: #34c26e;
   --rec-mid: #f2b84b;
@@ -54,16 +70,18 @@
   --fill-2: rgba(255, 255, 255, 0.06);
   --fill-3: rgba(255, 255, 255, 0.08);
   --fill-4: rgba(255, 255, 255, 0.16);
-  --nav-bg: rgba(9, 9, 9, 0.86);
+  --nav-bg: #131314;
   /* warstwy nad kartą (okna, menu, listy wyboru) jaśniejsze niż karta: im wyżej, tym jaśniej (iOS) */
-  --menu-bg: #2c2c2e;
+  --track: #131314; /* tor zakładek, dolny pasek: ciemniejszy niż tło */
+  --menu-bg: #303032;
   --shade-1: rgba(0, 0, 0, 0.7);
   --shade-2: rgba(0, 0, 0, 0.94);
   --chart-grid: rgba(255, 255, 255, 0.12);
   --chart-text: #9a9a9a;
   --body-fill: #3a3a3a;
   --body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --display: var(--body); /* nagłówki i liczby: ta sama rodzina, różnicę robi wielkość i grubość */
+  --display: var(--body); /* nagłówki sekcji, nazwy i zwykłe liczby */
+  --hero: 'Barlow Condensed', 'Arial Narrow', sans-serif; /* tytuł ekranu, nazwa treningu, wielkie liczby */
   --brand: 'Barlow Condensed', 'Arial Narrow', sans-serif; /* tylko napis BEYOND */
   /* ===== Design tokens (opis w DESIGN.md). Nowy CSS bierze wartości stąd, nie wpisuje liczb na sztywno. ===== */
   /* odstępy: skala co 2/4 px */
@@ -85,8 +103,8 @@
   --r-xl: 20px;
   --r-pill: 999px;
   /* promienie koncentryczne: wewnętrzny = zewnętrzny − odstęp (karta 24 − padding 16 = 8 dla pól w karcie) */
-  --r-card: 20px;
-  --r-in-card: var(--r-md); /* 12: przy 4 px (dokładnie współśrodkowo) przyciski byłyby ostre obok miękkiej karty */
+  --r-card: 28px;
+  --r-in-card: 14px;
   /* rozmiary tekstu */
   /* interlinia i światło liter (DESIGN.md część 10) */
   --lh-tight: 1.1; /* nagłówki i liczby */
@@ -124,8 +142,8 @@
   --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
   --shadow-3: 0 12px 32px rgba(0, 0, 0, 0.55);
   /* cienie kafelków (warstwowe: ostry blisko + miękki dalej) + jasna krawędź u góry = „światło z góry” */
-  --elev-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.35), 0 14px 28px rgba(0, 0, 0, 0.3);
-  --elev-btn: 0 1px 2px rgba(0, 0, 0, 0.4), 0 3px 8px rgba(0, 0, 0, 0.3);
+  --elev-card: none; /* płasko: warstwy oddziela jasność */
+  --elev-btn: none;
   --elev-accent: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px color-mix(in srgb, var(--lime) 16%, transparent);
   /* ostrzeżenie (np. plateau), przyciemnienie tła pod oknem */
   --warn: #ffbe3c;
@@ -155,7 +173,7 @@
   --rec-mid: #d99a1c;
   --rec-low: #cf3f3a;
   --text: #141412;
-  --mute: #6b6b66;
+  --mute: #5e5e62;
   --danger: #d63c2c;
   --done: #1e9e57;
   --gold: #b8933f;
@@ -163,7 +181,8 @@
   --fill-2: rgba(0, 0, 0, 0.05);
   --fill-3: rgba(0, 0, 0, 0.07);
   --fill-4: rgba(0, 0, 0, 0.12);
-  --nav-bg: rgba(250, 250, 248, 0.75);
+  --nav-bg: #ffffff;
+  --track: #e7e7e4;
   --menu-bg: #ffffff;
   --shade-1: rgba(244, 244, 241, 0.75);
   --shade-2: rgba(244, 244, 241, 0.95);
@@ -2739,7 +2758,6 @@ body:has(.modal) .content {
   background: var(--line);
 }
 
-/* neutralna karta: kolor treningu w kropce, jedyny mocny kolor to przycisk */
 .plan-card.empty {
   background: var(--fill);
   border-color: var(--line);
@@ -5019,7 +5037,7 @@ body:has(.sheet-back, .dialog-back, .modal, .lightbox) .app > .header {
 .ex-name { min-width: 0; }
 
 /* na jaśniejszych powierzchniach (okna, menu, pasek przerwy) opisy są jaśniejsze, żeby trzymać 4,5:1 */
-:root:not([data-theme='light']) :is(.sheet, .dialog, .menu, .rest) { --mute: #b0b0b7; }
+:root:not([data-theme='light']) :is(.sheet, .dialog, .menu, .rest) { --mute: #b9b9bf; }
 
 /* wartość po prawej w wierszu listy nie łamie się; zawija się nazwa */
 .li-val { flex: none; white-space: nowrap; text-align: right; }
@@ -5165,33 +5183,110 @@ input[type='range']:not(.dual-range input)::-webkit-slider-thumb { -webkit-appea
 /* duże napisy ciaśniej: im większy tekst, tym mniejsze odstępy między literami */
 .header h1:not(.hdr-brand), .section-title, .modal-head, .plan-title, .wv-title, .card h3, .rank-num, .stat, .timer, .rest .time, .pw-num, .lvl-name, .sv-level, .sv-num b { letter-spacing: -0.022em; }
 
-/* ---------- Start na nowo (24.12, DESIGN.md część 12) ---------- */
-.header h1.hdr-brand { font-size: 34px; }
+/* ---------- wygląd ze zrzutów właściciela (24.12, DESIGN.md część 13): sam styl, układ i informacje bez zmian ---------- */
+body { letter-spacing: 0; }
 
-.plan-week { margin-bottom: var(--sp-7); }
-.pw-day { gap: var(--sp-2); padding: var(--sp-2) 0; border-radius: var(--r-md); }
-.pw-name { font-size: var(--fs-xs); }
-.pw-num { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; font-size: var(--fs-lg); font-weight: 500; }
-.pw-day.today .pw-num { font-weight: 600; }
-.pw-day.on { background: none; color: var(--text); }
-.pw-day.on .pw-num { background: var(--text); color: var(--bg); font-weight: 600; }
-.pw-dot { width: 6px; height: 6px; }
-.pw-dot.missed { border-width: 1.5px; }
-.pw-dot.none { width: 6px; height: 6px; margin: 0; background: transparent; }
+/* tytuły ekranów, nazwa treningu, wielkie liczby: wąska czcionka */
+.header h1:not(.hdr-brand) { font-family: var(--hero); font-weight: 600; font-size: 38px; letter-spacing: 0; line-height: 1; }
+.plan-title, .timer, .rest .time, .score-num b, .sv-num b, .plan-count, .mc-max b { font-family: var(--hero); font-weight: 600; letter-spacing: 0; }
+.modal-head { font-family: var(--hero); font-size: var(--fs-5xl); font-weight: 600; letter-spacing: 0; }
+.modal-head button { font-family: var(--body); }
+.timer { font-size: var(--fs-5xl); }
+.rest .time { font-size: 44px; }
+.score-num b { font-size: 60px; }
+.sv-num b { font-size: 60px; }
 
+/* nagłówki sekcji: pogrubione, dużo powietrza nad nimi */
+.section-title { margin: 36px 0 var(--sp-6); font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.01em; }
+.card h3 { font-size: var(--fs-lg); font-weight: 700; letter-spacing: -0.01em; }
+.card + .section-title, .list-item + .section-title { margin-top: 40px; }
 
-.plan-top { display: flex; align-items: center; gap: var(--sp-4); font-size: var(--fs-md); color: var(--mute); }
-.plan-top > i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--plan); }
-.plan-top > .plan-prog { margin-left: auto; }
-.plan-prog { display: flex; align-items: center; gap: var(--sp-2); }
-.plan-prog i { width: 14px; height: 4px; border-radius: var(--r-pill); background: var(--fill-4); }
-.plan-prog i.on { background: var(--text); }
-.plan-prog.all i { background: var(--gold); }
-.plan-prog b { margin-left: var(--sp-2); font-size: var(--fs-md); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
-.plan-title { margin: var(--sp-5) 0 var(--sp-2); font-size: var(--fs-4xl); letter-spacing: -0.02em; }
-.plan-card .btn.block { margin-top: var(--sp-8) !important; min-height: 50px; font-size: var(--fs-input); font-weight: 600; }
-.plan-done { margin-top: var(--sp-7); color: var(--rec-ok); }
+/* karty: miękkie rogi, bez ramek i cieni, ciasno pod sobą */
+.card { padding: var(--sp-8); margin-bottom: var(--sp-4); }
+.list-item, .pick-row { border-color: var(--card-line); }
+.list-item:not(.list-item + .list-item) { border-top-left-radius: var(--r-card); border-top-right-radius: var(--r-card); }
+.list-item:not(:has(+ .list-item)) { border-bottom-left-radius: var(--r-card); border-bottom-right-radius: var(--r-card); }
+.list-item + .list-item { box-shadow: inset 0 1px 0 var(--line); }
+.list-item { padding: var(--sp-6) var(--sp-8); }
+.list-item b, .ex-row-t { font-weight: 600; }
+.ex-thumb { border-radius: 26%; }
 
-.recov-top { font-size: var(--fs-base); font-weight: 500; }
-.recov-tag { padding: 0; background: none; font-size: var(--fs-md); font-weight: 500; font-variant-numeric: tabular-nums; }
-.recov-bar { height: 4px; }
+/* zakładki i przełączniki: ciemny tor, wybrana pigułka z obwódką w kolorze akcentu */
+.tabs, .seg { padding: 3px; gap: 0; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--track); }
+.card .seg, .card .tabs { border-radius: var(--r-pill); }
+.tabs .chip, .seg button, .card .seg button { min-height: 38px; border: 1px solid transparent; border-radius: var(--r-pill); font-weight: 600; }
+.tabs .chip.on, .seg button.on {
+  border-color: color-mix(in srgb, var(--lime) 75%, #fff);
+  background: radial-gradient(120% 120% at 50% 120%, color-mix(in srgb, var(--lime) 34%, transparent), color-mix(in srgb, var(--lime) 12%, transparent) 70%), var(--card-solid);
+  color: var(--text);
+  box-shadow: none;
+}
+
+/* przyciski: pigułki */
+.btn, .card .btn:not(.chip) { border-radius: var(--r-pill); font-weight: 600; }
+.btn.block { min-height: 50px; }
+.btn.small.block { min-height: 44px; }
+.btn.primary { box-shadow: none; }
+.btn:not(.primary):not(.danger) { background: transparent; border-color: var(--line-strong); }
+.dots, .crew-more { border-radius: 50%; width: 44px; height: 44px; min-width: 44px; padding: 0; background: var(--track); border: 1px solid var(--line); }
+.pe-sets .btn { border-radius: 50%; }
+
+/* pola: jak tor zakładek */
+input:not([type='range']):not([type='checkbox']), textarea.note, .sel-btn { border-radius: 14px; }
+
+/* dni tygodnia: duża biała pigułka na wybranym dniu, liczby białe */
+.plan-week { margin-bottom: var(--sp-8); }
+.pw-day { gap: var(--sp-4); padding: var(--sp-5) 0 var(--sp-5); border-radius: 24px; color: var(--mute); }
+.pw-name { font-size: var(--fs-xs); font-weight: 500; }
+.pw-num { font-size: var(--fs-input); font-weight: 600; color: var(--text); letter-spacing: 0; }
+.pw-day.on, .pw-day.on .pw-num { color: var(--bg); }
+.pw-dot { width: 8px; height: 8px; }
+
+/* karta planu: gradient w kolorze treningu, ciemniejszy środek, wąska nazwa, pigułka z partiami */
+.plan-card { border: 0; color: #fff; background:
+  radial-gradient(90% 110% at 100% 0%, color-mix(in srgb, var(--plan) 78%, #fff), transparent 60%),
+  radial-gradient(80% 90% at 52% 78%, color-mix(in srgb, var(--plan) 34%, #101014), transparent 75%),
+  color-mix(in srgb, var(--plan) 72%, #101014); }
+.plan-card.empty { background: var(--card); color: var(--text); }
+.plan-card:not(.empty) .mute { color: rgba(255, 255, 255, 0.86); }
+.plan-title { font-size: 42px; line-height: 1; margin: var(--sp-4) 0 var(--sp-6); }
+.plan-count { font-size: var(--fs-4xl); }
+.plan-meta { display: inline-block; max-width: 100%; padding: var(--sp-4) var(--sp-7); border-radius: 18px; background: rgba(255, 255, 255, 0.16); font-size: var(--fs-sm); font-weight: 600; line-height: 1.4; }
+.plan-done { color: #fff; }
+/* biały przycisk: czytelny na każdym kolorze treningu, nie gryzie się z akcentem */
+.plan-card:not(.empty) .btn.primary { background: #fff; border-color: #fff; color: #141416; }
+
+/* regeneracja: stonowane pigułki stanu */
+.recov-tag { border-radius: var(--r-pill); }
+.recov-tag.ok { background: color-mix(in srgb, var(--rec-ok) 16%, transparent); }
+.recov-tag.mid { background: color-mix(in srgb, var(--rec-mid) 16%, transparent); }
+.recov-tag.low { background: color-mix(in srgb, var(--rec-low) 16%, transparent); }
+
+/* nagłówek i dolny pasek: treść miękko znika pod nimi, pasek to unosząca się pigułka */
+.header, .header.scrolled { border: 0; background: linear-gradient(var(--bg) 62%, transparent); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.nav { border: 0; padding: var(--sp-8) 22px max(var(--sp-6), calc(env(safe-area-inset-bottom) - 4px)); background: linear-gradient(transparent, var(--bg) 75%); backdrop-filter: none; -webkit-backdrop-filter: none; align-items: center; isolation: isolate; }
+.nav::before { content: ''; position: absolute; z-index: -1; top: 14px; left: var(--sp-7); right: var(--sp-7); bottom: calc(max(var(--sp-6), calc(env(safe-area-inset-bottom) - 4px)) - 6px); border-radius: var(--r-pill); background: var(--nav-bg); border: 1px solid var(--line-strong); }
+.nav button:not(.fab) { min-height: 54px; justify-content: center; padding: var(--sp-2) 0; gap: 3px; border-radius: var(--r-pill); font-size: var(--fs-2xs); }
+.nav button.on:not(.fab) { background: #080809; color: #fff; }
+:root[data-theme='light'] .nav button.on:not(.fab) { background: #ececea; color: var(--text); }
+.nav .fab { border-radius: 50%; box-shadow: none; }
+
+/* okno od dołu */
+.sheet { background: var(--bg); border-radius: 28px 28px 0 0; }
+.sheet::before { content: ''; display: block; flex: none; width: 36px; height: 4px; margin: -6px auto var(--sp-6); border-radius: var(--r-pill); background: var(--line-strong); }
+
+.plan-card:not(.empty) .plan-meta { color: #fff; }
+.btn.small.crew-more { border-radius: 50%; width: 44px; height: 44px; padding: 0; background: var(--track); border-color: var(--line); }
+.cf-cam, .comment-form .btn { border-radius: var(--r-pill); }
+.x { opacity: 0.85; }
+.rest, .pr-toast { border-radius: 24px; border-width: 1px; }
+.add-set { border-radius: var(--r-pill); }
+.set-row { border-radius: 18px; }
+.card.rank-modes { padding: 5px; border-radius: var(--r-pill); background: var(--track); border-color: var(--line); }
+.card.rank-toggle { padding: var(--sp-2) 0; border-radius: 22px; }
+.card.rank-toggle:not(.on) { background: var(--track); border-color: var(--line); }
+/* karta ćwiczenia w treningu: węższy margines, żeby „102,5” mieściło się w polu */
+.card:has(.set-row) { padding-left: var(--sp-7); padding-right: var(--sp-7); }
+.set-row, .set-head { column-gap: 6px; }
+.set-row input { padding-left: 0; padding-right: 0; }
+.recov-tag.low { color: color-mix(in srgb, var(--rec-low) 78%, var(--text)); }

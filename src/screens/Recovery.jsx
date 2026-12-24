@@ -91,7 +91,7 @@ export default function Recovery({ me, refreshKey }) {
   const trainedAny = rows.some((r) => !r.never);
   // gotowe = zielone; do gotowości mniej niż doba = żółte; więcej niż doba = czerwone
   const status = (r) => (r.ratio >= 1 ? 'ok' : r.need - r.hours < 24 ? 'mid' : 'low');
-  const label = { ok: t('Gotowe') };
+  const label = { ok: t('Gotowe'), mid: t('Prawie'), low: t('Regeneruje') };
 
   const ready = rows
     .filter((r) => r.ratio >= 1)
@@ -133,18 +133,18 @@ export default function Recovery({ me, refreshKey }) {
             <div className="recov" key={r.g}>
               <div className="recov-top">
                 <span>{group(r.g)}</span>
-                <span className={`recov-tag ${s}`}>{s === 'ok' ? label.ok : t('za ok. {h} h', { h: Math.ceil(r.need - r.hours) })}</span>
+                <span className={`recov-tag ${s}`}>{label[s]}</span>
               </div>
               <div className="recov-bar">
                 <i className={s} style={{ width: `${pct}%` }} />
               </div>
-              {all && <div className="mute recov-note">
+              <div className="mute recov-note">
                 {r.never
                   ? t('bez treningu od {n} dni', { n: DAYS })
                   : r.ratio >= 1
                   ? t('ostatnio {when}, {sets}', { when: ago(r.hours), sets: `${r.sets} ${plSets(r.sets)}` })
                   : t('ostatnio {when}, {sets}, jeszcze ok. {h} h', { when: ago(r.hours), sets: `${r.sets} ${plSets(r.sets)}`, h: Math.ceil(r.need - r.hours) })}
-              </div>}
+              </div>
             </div>
           );
         })}
@@ -155,7 +155,7 @@ export default function Recovery({ me, refreshKey }) {
         </button>
       )}
 
-      {trainedAny && all && (
+      {trainedAny && (
         <p className="mute small" style={{ margin: 'var(--sp-5) 0 0' }}>
           {t('Szacunek na podstawie czasu od treningu i liczby serii. Nie uwzględnia snu ani stresu, więc traktuj go orientacyjnie.')}
         </p>

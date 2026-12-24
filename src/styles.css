@@ -142,8 +142,11 @@
   --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
   --shadow-3: 0 12px 32px rgba(0, 0, 0, 0.55);
   /* cienie kafelków (warstwowe: ostry blisko + miękki dalej) + jasna krawędź u góry = „światło z góry” */
-  --elev-card: none; /* płasko: warstwy oddziela jasność */
-  --elev-btn: none;
+  /* poziomy głębi, ledwo widoczne (właściciel 24.12): im głębiej leży warstwa, tym większy i bardziej miękki cień.
+     1 = karta na tle, 2 = karta w karcie albo w oknie, 3 = pole, przycisk, miniatura na karcie */
+  --elev-card: 0 2px 6px rgba(0, 0, 0, 0.1), 0 10px 26px rgba(0, 0, 0, 0.16);
+  --elev-mid: 0 1px 3px rgba(0, 0, 0, 0.1), 0 4px 12px rgba(0, 0, 0, 0.1);
+  --elev-btn: 0 1px 3px rgba(0, 0, 0, 0.14);
   --elev-accent: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px color-mix(in srgb, var(--lime) 16%, transparent);
   /* ostrzeżenie (np. plateau), przyciemnienie tła pod oknem */
   --warn: #ffbe3c;
@@ -165,8 +168,9 @@
   --card-solid: #ffffff;
   --line: rgba(0, 0, 0, 0.1);
   --line-strong: rgba(0, 0, 0, 0.14);
-  --elev-card: 0 1px 2px rgba(30, 30, 20, 0.06), 0 4px 10px rgba(30, 30, 20, 0.05), 0 12px 24px rgba(30, 30, 20, 0.05);
-  --elev-btn: 0 1px 2px rgba(30, 30, 20, 0.07), 0 2px 6px rgba(30, 30, 20, 0.05);
+  --elev-card: 0 2px 6px rgba(30, 30, 20, 0.03), 0 10px 26px rgba(30, 30, 20, 0.06);
+  --elev-mid: 0 1px 3px rgba(30, 30, 20, 0.03), 0 4px 12px rgba(30, 30, 20, 0.04);
+  --elev-btn: 0 1px 3px rgba(30, 30, 20, 0.07);
   --elev-accent: 0 1px 2px rgba(30, 30, 20, 0.12), 0 4px 12px rgba(30, 30, 20, 0.1);
   --card-line: rgba(0, 0, 0, 0.08);
   --rec-ok: #1e9e57;
@@ -1262,7 +1266,7 @@ label.field select {
   text-align: left;
 }
 
-.sel.open .sel-btn,
+.sel.open .sel-btn, .card .sel.open .sel-btn,
 .sel-btn:focus-visible {
   border-color: var(--lime);
   box-shadow: 0 0 0 3px var(--lime-soft);
@@ -5290,3 +5294,13 @@ input:not([type='range']):not([type='checkbox']), textarea.note, .sel-btn { bord
 .set-row, .set-head { column-gap: 6px; }
 .set-row input { padding-left: 0; padding-right: 0; }
 .recov-tag.low { color: color-mix(in srgb, var(--rec-low) 78%, var(--text)); }
+
+/* ---------- poziomy cienia (część 14) ---------- */
+.card, .list-item { box-shadow: var(--elev-card); }
+.list-item + .list-item { box-shadow: inset 0 1px 0 var(--line), var(--elev-card); }
+.card .card, .sheet .card, .modal .card .card, .sheet .list-item, .card .list-item { box-shadow: var(--elev-mid); }
+.sheet .list-item + .list-item, .card .list-item + .list-item { box-shadow: inset 0 1px 0 var(--line), var(--elev-mid); }
+.card :is(.btn.primary, .seg, .tabs, .note:not(:focus), .sel-btn:not(:focus-visible), .check, .add-set, .score-lvl, .react, .dots, .ex-thumb, .cf-cam),
+.card input:not([type='range']):not([type='checkbox']):not(:focus), .list-item .ex-thumb { box-shadow: var(--elev-btn); }
+/* przezroczyste pola w zrobionej serii: bez cienia, bo nie są osobną warstwą */
+.set-row.done :is(input, .sel-btn) { box-shadow: none !important; }

@@ -521,3 +521,7 @@ Właściciel przysłał zrzuty aplikacji, której wygląd mu się podoba: „ma 
 7. **Dolny pasek:** unosząca się pigułka, aktywna zakładka = czarna pigułka z białą ikoną i podpisem; „+” okrągły. Treść miękko znika pod paskiem i nagłówkiem.
 8. **Regeneracja:** wszystkie opisy widoczne jak dawniej, stan w stonowanej pigułce.
 9. Na Start znowu logo i BEYOND.
+
+## 14. Poziomy cienia (24.12, właściciel)
+
+Cień leciutki, prawie niezauważalny. Im głębiej leży warstwa, tym większy i bardziej miękki cień: karta na tle `--elev-card` > karta w karcie albo w oknie `--elev-mid` > pole, przycisk, miniatura na karcie `--elev-btn`. Przezroczyste elementy (przycisk z samą obwódką, zrobiona seria) bez cienia. Zmienia punkt „bez cieni” z części 13.

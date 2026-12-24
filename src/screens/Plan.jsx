@@ -328,7 +328,7 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
                 {countEl}
               </div>
               <div className="plan-meta">
-                {[...groupsOf(selPlan).map(group), `${(selPlan.exercises || []).length}\u00A0${tp((selPlan.exercises || []).length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`].join('\u00A0· ')}
+                {[...groupsOf(selPlan).map((g) => group(g).replace(/ /g, '\u00A0')), `${(selPlan.exercises || []).length}\u00A0${tp((selPlan.exercises || []).length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`].join('\u00A0· ')}
               </div>
               {selDone ? (
                 <div className="plan-done">{t('✓ Zrobione')}</div>

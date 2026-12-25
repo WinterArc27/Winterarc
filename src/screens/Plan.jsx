@@ -280,7 +280,7 @@ export default function PlanWeek({ me, recent, onStart, onProfileSaved }) {
               <span className="pw-name">{d.toLocaleDateString(getLocale(), { weekday: 'short' }).replace('.', '')}</span>
               <span className="pw-num">{d.getDate()}</span>
               <i
-                className={`pw-dot ${missed ? 'ring' : ''} ${!p && !did ? 'none' : ''}`}
+                className={`pw-dot ${missed ? 'missed' : ''} ${!p && !did ? 'none' : ''}`}
                 style={p || did ? (missed ? { borderColor: p.color } : { background: p?.color || 'var(--lime)' }) : undefined}
               />
             </button>

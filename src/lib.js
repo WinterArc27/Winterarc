@@ -173,6 +173,8 @@ export const fmtDateTime = (iso) =>
 // Ćwiczenia z masą ciała (pompki, dipy, podciąganie…): wpisany ciężar to obciążenie DODATKOWE,
 // a do siły liczy się masa ciała + dodatek (podciąganie 10 kg = masa ciała + 10 kg).
 export const isBodyweight = (ex) => ex?.equipment === 'masa ciała';
+// „80 kg × 5”; ćwiczenie z masą ciała bez dodatku: „10 powt.” zamiast mylącego „0 kg × 10”
+export const setText = (w, reps, ex, t) => (isBodyweight(ex) && !Number(w) ? `${reps}\u00A0${t('powt.')}` : `${fmt(Number(w))}\u00A0kg\u00A0×\u00A0${reps}`);
 
 // Układ bloczków N:1 (1 = zwykła jedna linka, tak jest domyślnie).
 // Ciężar na uchwycie = ciężar na stosie / N. To idealna wartość z mechaniki bloczków, bez strat na tarcie.

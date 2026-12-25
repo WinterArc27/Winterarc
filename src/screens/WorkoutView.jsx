@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
-import { cardioText, cardioSum, cardioRecords, e1rm, fmt, rpeLabel, setLoad, tagRatio, effKg, getLocale, volKg } from '../lib';
+import { cardioText, cardioSum, cardioRecords, e1rm, fmt, rpeLabel, setText, setLoad, tagRatio, effKg, getLocale, volKg } from '../lib';
 import { useI18n, exLabel } from '../i18n';
 import { LEVELS, groupLevels, overallLevel } from '../levels';
 import { weightAt } from '../BodyMap';
@@ -275,7 +275,7 @@ export default function WorkoutView({ me, workoutId, onBack, actions }) {
                       <div key={j} className="wv-set">
                         <span className="wv-num">{s.is_warmup ? 'R' : (n += 1)}</span>
                         <span>
-                          {s.duration_sec != null ? cardioText(s) : <>{fmt(Number(s.weight_kg))} kg × {s.reps}</>}
+                          {s.duration_sec != null ? cardioText(s) : setText(s.weight_kg, s.reps, we.exercises, t)}
                           {(we.pulley_ratio || 1) > 1 && <span className="mute"> → {fmt(effKg(s.weight_kg, we.pulley_ratio), 2)} kgf</span>}
                           <span className="mute">{rpeLabel(s.rpe, me.effortMode)}</span>
                         </span>

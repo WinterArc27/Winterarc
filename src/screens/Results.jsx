@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, fetchWeights, sessions } from '../data';
-import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel, sexFactor, e1rm, parseNum , setLoad, getLocale } from '../lib';
+import { MUSCLES, MAIN_LIFTS, LIFT_SHORT, fmt, fmtDate, rpeLabel, setText, sexFactor, e1rm, parseNum , setLoad, getLocale } from '../lib';
 import { supabase } from '../supabase';
 import BodyMap, { RANGES, sinceMonths, weightAt, ExerciseByName } from '../BodyMap';
 import Avatar from '../Avatar';
@@ -93,7 +93,7 @@ function Records({ sess, names, me }) {
   const byEx = {};
   for (const s of sess) {
     if (!s.name) continue;
-    const o = (byEx[s.name] ||= { name: s.name, name_en: s.name_en, group: s.group, top: null, mine: null });
+    const o = (byEx[s.name] ||= { name: s.name, name_en: s.name_en, group: s.group, equipment: s.equipment, top: null, mine: null });
     if (!o.top || s.best.e1rm > o.top.best.e1rm) o.top = s;
     if (s.user_id === me.id && (!o.mine || s.best.e1rm > o.mine.best.e1rm)) o.mine = s;
   }
@@ -112,13 +112,13 @@ function Records({ sess, names, me }) {
             <div className="small" style={{ marginTop: 'var(--sp-2)' }}>
               {t('Rekord ekipy:')}{' '}
               <span style={{ color: 'var(--accent-text)' }}>
-                {fmt(o.top.best.w)} kg × {o.top.best.r}{rpeLabel(o.top.best.rpe, me.effortMode)}
+                {setText(o.top.best.w, o.top.best.r, o, t)}{rpeLabel(o.top.best.rpe, me.effortMode)}
               </span>{' '}
               · {names[o.top.user_id] || '?'}
             </div>
             {o.mine && o.mine.user_id !== o.top.user_id && (
               <div className="mute small">
-                {t('Twój:')} {fmt(o.mine.best.w)} kg × {o.mine.best.r}{rpeLabel(o.mine.best.rpe, me.effortMode)}
+                {t('Twój:')} {setText(o.mine.best.w, o.mine.best.r, o, t)}{rpeLabel(o.mine.best.rpe, me.effortMode)}
               </div>
             )}
           </div>
@@ -728,7 +728,7 @@ function ExerciseDetail({ name, rowsAll, me, person, weights, onBack }) {
             <span className="small">
               {r.best ? (
                 <>
-                  {fmt(r.best.w)} kg × {r.best.r}
+                  {setText(r.best.w, r.best.r, r, t)}
                   <span className="mute">{rpeLabel(r.best.rpe, me.effortMode)}</span>
                 </>
               ) : (

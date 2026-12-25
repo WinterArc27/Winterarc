@@ -1155,7 +1155,7 @@ label.field select {
   font-family: var(--display);
   font-weight: 800;
   font-style: italic;
-  font-size: var(--fs-3xl);
+  font-size: min(var(--fs-3xl), 7.2vw); /* „Średniozaawansowany” mieści się w szerokości paska */
   line-height: 1;
   letter-spacing: 0.5px;
   text-transform: uppercase;
@@ -2826,7 +2826,8 @@ body:has(.modal) .content {
   border-radius: 50%;
 }
 
-.pw-dot.ring {
+/* nie „ring”: tak nazywa się 56-pikselowe kółko w innym miejscu */
+.pw-dot.missed {
   background: transparent;
   border: 2px solid;
 }
@@ -2987,7 +2988,7 @@ body:has(.modal) .content {
   margin-top: var(--sp-5);
 }
 
-.wo-card-stats span {
+.wo-card-stats > span {
   display: flex;
   flex-direction: column;
 }

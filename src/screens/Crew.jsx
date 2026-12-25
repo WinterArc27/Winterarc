@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll, sessions } from '../data';
-import { fmt, fmtDate, fmtDateTime, rpeLabel, sexFactor, getLocale } from '../lib';
+import { fmt, fmtDate, fmtDateTime, rpeLabel, setText, sexFactor, getLocale } from '../lib';
 import Chart from '../Chart';
 import Avatar from '../Avatar';
 import Select from '../Select';
@@ -242,7 +242,7 @@ function Feed({ data, crewId, me, names, reactions, setReactions, comments, setC
             <div key={i} className="small pr-line">
               <span className="badge">{t('REKORD')}</span>
               <span>
-                {exName(s)}: {fmt(s.best.w)}&nbsp;kg&nbsp;×&nbsp;{s.best.r}
+                {exName(s)}: {setText(s.best.w, s.best.r, s, t)}
                 {rpeLabel(s.best.rpe, me.effortMode)}
               </span>
             </div>

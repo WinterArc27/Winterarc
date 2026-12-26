@@ -410,14 +410,34 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const ex = it.exercise;
     return isBodyweight(ex) ? (Number(me.bodyWeight) || 0) + w : effKg(w, hasPulley(ex) ? ratioOf(it) : 1);
   };
-  // serie z rekordem w tym treningu (złoty puchar przy numerze serii): klucz „id ćwiczenia:numer serii”
-  const [prSets, setPrSets] = useState(() => new Set());
+  // Najlepszy szac. max sprzed tego treningu (id ćwiczenia → kg), dociągany przy pierwszym odhaczeniu.
+  // Puchary liczą się z niego na bieżąco: poprawka w odhaczonej serii od razu dodaje albo zabiera puchar.
+  const [bests, setBests] = useState({});
+  const recordKeys = (list, best) => {
+    const keys = new Set();
+    const run = {}; // najlepszy wynik do tej pory: historia + wcześniejsze serie tego treningu
+    list.forEach((it, a) => {
+      const id = it.exercise?.id;
+      if (!id || best[id] === undefined || isCardio(it.exercise)) return;
+      run[id] = run[id] ?? best[id];
+      it.sets.forEach((x, b) => {
+        if (!x.done || x.warm) return;
+        const kg = setMax(it, x);
+        if (kg > run[id] * 1.001) {
+          run[id] = kg;
+          keys.add(`${a}:${b}`);
+        }
+      });
+    });
+    return keys;
+  };
+  const setMax = (it, x) => e1rm(loadOf(it, parseNum(x.weight)), parseNum(x.reps), x.rpe === '' ? null : x.rpe) || 0;
+  const prSets = recordKeys(items, bests);
   const [plateAt, setPlateAt] = useState(null); // pole kg sztangi w edycji → kalkulator talerzy pod serią
-  async function checkRecord(it, set, j) {
+  async function checkRecord(list, i, j) {
+    const it = list[i];
     const ex = it.exercise;
     if (!ex?.id) return;
-    const now = e1rm(loadOf(it, parseNum(set.weight)), parseNum(set.reps), set.rpe === '' ? null : set.rpe);
-    if (!now) return;
     if (bestRef.current[ex.id] === undefined) {
       let q = supabase
         .from('workouts')
@@ -437,12 +457,10 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
           }
       // pierwszy raz z tym ćwiczeniem = bez rekordu (nie ma czego bić)
       bestRef.current[ex.id] = (data || []).length ? best : Infinity;
+      setBests({ ...bestRef.current });
     }
-    const prev = bestRef.current[ex.id];
-    if (now > prev * 1.001) {
-      bestRef.current[ex.id] = now;
-      setPr({ name: exName(ex), kg: now });
-      setPrSets((old) => new Set(old).add(`${ex.id}:${j}`));
+    if (recordKeys(list, bestRef.current).has(`${i}:${j}`)) {
+      setPr({ name: exName(ex), kg: setMax(it, it.sets[j]) });
       navigator.vibrate?.([30, 40, 30]);
     }
   }
@@ -463,15 +481,14 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     const patch = next
       ? { done: true, weight: s.weight || h.weight || '', reps: s.reps || h.reps || '', rpe: s.rpe === '' || s.rpe == null ? h.rpe || '' : s.rpe }
       : { done: false };
-    update(
-      items.map((it, a) => {
-        if (a !== i) return it;
-        const sets = it.sets.map((x, b) => (b !== j ? x : { ...x, ...patch }));
-        // ostatnia odhaczona seria zwija ćwiczenie
-        return { ...it, sets, open: next && sets.every((x) => x.done) ? false : it.open };
-      })
-    );
-    if (next && !s.warm && !isCardio(items[i].exercise)) checkRecord(items[i], { ...s, ...patch }, j);
+    const list = items.map((it, a) => {
+      if (a !== i) return it;
+      const sets = it.sets.map((x, b) => (b !== j ? x : { ...x, ...patch }));
+      // ostatnia odhaczona seria zwija ćwiczenie
+      return { ...it, sets, open: next && sets.every((x) => x.done) ? false : it.open };
+    });
+    update(list);
+    if (next && !s.warm && !isCardio(items[i].exercise)) checkRecord(list, i, j);
     if (next && me.showRest !== false) {
       unlockAudio(); // dotknięcie = zgoda iPhone'a na dźwięk końca przerwy
       const len = s.warm ? 45 : REST_SECONDS;
@@ -1164,7 +1181,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
                 </>
               ))(
                 it.sets.filter((x) => !x.warm),
-                it.sets.some((x, j) => !x.warm && x.done && prSets.has(`${it.exercise?.id}:${j}`))
+                it.sets.some((x, j) => !x.warm && x.done && prSets.has(`${i}:${j}`))
               )}
             </button>
           ) : (
@@ -1289,12 +1306,12 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             <Fragment key={j}>
             <div className={`set-row ${s.done ? 'done' : ''}`}>
               <button
-                className={`setnum ${s.warm ? 'warm' : ''} ${s.done && !s.warm && prSets.has(`${it.exercise?.id}:${j}`) ? 'pr' : ''}`}
+                className={`setnum ${s.warm ? 'warm' : ''} ${s.done && !s.warm && prSets.has(`${i}:${j}`) ? 'pr' : ''}`}
                 onClick={() => setField(i, j, 'warm', !s.warm)}
                 aria-label={s.warm ? t('Seria rozgrzewkowa, kliknij by zmienić na zwykłą') : t('Zwykła seria, kliknij by oznaczyć jako rozgrzewkową')}
               >
                 {s.warm ? 'R' : j + 1}
-                {s.done && !s.warm && prSets.has(`${it.exercise?.id}:${j}`) && <Icon name="trophy" size={18} />}
+                {s.done && !s.warm && prSets.has(`${i}:${j}`) && <Icon name="trophy" size={18} />}
               </button>
               <input
                 inputMode="decimal"

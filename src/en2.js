@@ -662,7 +662,6 @@ export const EN2 = {
   'Powtórzenia: od 1 do 30.': 'Reps: 1 to 30.',
   'Termin musi być w przyszłości.': 'The deadline must be in the future.',
   'Nowy cel': 'New goal',
-  'Powtórzenia': 'Reps',
   'Termin': 'Deadline',
   'Ciężar jak wpisujesz w serii. Cel liczy się, gdy zrobisz serię z tym ciężarem i powtórzeniami (z zapasem RIR).': 'Weight as you enter it in a set. The goal counts when you do a set with this weight and reps (including RIR).',
   'Zapisz cel': 'Save goal',

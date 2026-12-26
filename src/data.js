@@ -46,7 +46,7 @@ async function load() {
     supabase
       .from('workouts')
       .select(
-        'id,user_id,name,note,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_crews(crew_id,note),workout_exercises(id,position,exercise_id,note,shared_to_crew,photo_path,superset_group,pulley_ratio,exercises(name,name_en,muscle_group,equipment),sets(set_number,weight_kg,reps,rpe,is_warmup,duration_sec,distance_km,kcal,avg_hr))'
+        'id,user_id,name,note,started_at,duration_min,visibility,photo_path,workout_shares(user_id),workout_crews(crew_id,note),workout_exercises(id,position,exercise_id,note,shared_to_crew,photo_path,unilateral,superset_group,pulley_ratio,exercises(name,name_en,muscle_group,equipment,unilateral),sets(set_number,weight_kg,reps,rpe,is_warmup,duration_sec,distance_km,kcal,avg_hr))'
       )
       .order('started_at', { ascending: false })
       .limit(1000),
@@ -86,6 +86,7 @@ export function sessions(workouts) {
           name: we.exercises?.name,
           name_en: we.exercises?.name_en,
           group: we.exercises?.muscle_group,
+          equipment: we.exercises?.equipment,
           best,
         });
       }

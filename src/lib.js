@@ -191,7 +191,8 @@ export const setKg = (s, we) => effKg(Number(s.weight_kg) || 0, we?.pulley_ratio
 export const volSides = (we) => {
   const ex = we?.exercises;
   if (ex?.equipment === 'hantle') return 2;
-  if (we?.unilateral ?? ex?.unilateral) return 2;
+  // ćwiczenie z założenia unilateralne zawsze ma wpisany ciężar jednej strony: przełącznik w menu ⋯ niczego w nim nie zmienia
+  if (ex?.unilateral || we?.unilateral) return 2;
   if (/brama|krzyżowanie linek|crossover/i.test(ex?.name || '')) return 2;
   return 1;
 };

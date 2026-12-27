@@ -5147,3 +5147,17 @@ body:has(.sheet-back, .dialog-back, .modal, .lightbox) .app > .header {
 .goal-done { padding: var(--sp-7); }
 .goal-done-row { display: flex; justify-content: space-between; gap: var(--sp-5); padding: var(--sp-4) 0; border-bottom: 1px solid var(--line); font-size: var(--fs-md); }
 .goal-pick { display: flex; align-items: center; justify-content: center; gap: var(--sp-5); }
+
+/* ekran awaryjny (ErrorBoundary.jsx) zamiast czarnego ekranu */
+.crash {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-6);
+  padding: var(--sp-9);
+  text-align: center;
+}
+.crash b { font-size: var(--fs-2xl); }
+.crash p { margin: 0; max-width: 320px; overflow-wrap: anywhere; }

@@ -405,6 +405,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
     return { lastSets, recent };
   }
 
+  // musi stać PRZED loadOf/prSets: liczą się od razu przy rysowaniu (inaczej czarny ekran przy wyciągu i maszynie)
+  const ratioOf = (it) => it.ratio || 1;
   // ptaszek przy serii lepszej niż wszystko wcześniej z tym ćwiczeniem = okienko „Rekord!” od razu, w trakcie treningu
   const loadOf = (it, w) => {
     const ex = it.exercise;
@@ -553,7 +555,6 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const endDrag = () => setDragging(null);
 
   const removeExercise = (i) => update(cleanGroups(items.filter((_, a) => a !== i)));
-  const ratioOf = (it) => it.ratio || 1;
   const ssTag = (i) => {
     const g = items[i].group;
     if (g == null) return '';
@@ -1315,6 +1316,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
               </button>
               <input
                 inputMode="decimal"
+                maxLength={7}
                 value={s.weight}
                 onChange={(e) => setField(i, j, 'weight', e.target.value)}
                 placeholder={s.hint?.weight || '0'}

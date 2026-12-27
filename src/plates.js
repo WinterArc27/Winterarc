@@ -15,7 +15,8 @@ export const PLATES = [
 // zwraca { side: [talerz, …] (od największego), left: ile kg zostało na stronę bez pokrycia, bar } albo null
 export function platesFor(total, bar = 20, micro = false) {
   const t = Number(total);
-  if (!Number.isFinite(t) || t <= 0) return null;
+  // powyżej 1000 kg to pomyłka przy wpisywaniu: bez tego limitu rysowały się tysiące talerzy i telefon się zawieszał
+  if (!Number.isFinite(t) || t <= 0 || t > 1000) return null;
   let per = Math.round(((t - bar) / 2) * 100) / 100;
   if (per < 0) return { side: [], left: per, bar };
   const side = [];

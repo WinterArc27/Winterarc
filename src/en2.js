@@ -666,4 +666,7 @@ export const EN2 = {
   'Ciężar jak wpisujesz w serii. Cel liczy się, gdy zrobisz serię z tym ciężarem i powtórzeniami (z zapasem RIR).': 'Weight as you enter it in a set. The goal counts when you do a set with this weight and reps (including RIR).',
   'Zapisz cel': 'Save goal',
   'Cele działają dla ćwiczeń z ciężarem (bez cardio i masy ciała).': 'Goals work for weighted exercises (not cardio or bodyweight).',
+  'Coś poszło nie tak': 'Something went wrong',
+  'Trening jest zapisany w telefonie. Wczytaj aplikację ponownie.': 'Your workout is saved on this phone. Reload the app.',
+  'Wczytaj ponownie': 'Reload',
 };

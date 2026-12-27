@@ -406,6 +406,8 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   }
 
   // ptaszek przy serii lepszej niż wszystko wcześniej z tym ćwiczeniem = okienko „Rekord!” od razu, w trakcie treningu
+  // ratioOf musi być przed loadOf: puchary liczą się już w trakcie renderu (inaczej wyciągi i maszyny wywalały ekran na czarno)
+  const ratioOf = (it) => it.ratio || 1;
   const loadOf = (it, w) => {
     const ex = it.exercise;
     return isBodyweight(ex) ? (Number(me.bodyWeight) || 0) + w : effKg(w, hasPulley(ex) ? ratioOf(it) : 1);
@@ -553,7 +555,6 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
   const endDrag = () => setDragging(null);
 
   const removeExercise = (i) => update(cleanGroups(items.filter((_, a) => a !== i)));
-  const ratioOf = (it) => it.ratio || 1;
   const ssTag = (i) => {
     const g = items[i].group;
     if (g == null) return '';

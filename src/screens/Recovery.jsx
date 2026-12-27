@@ -1,33 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
-import { MUSCLES } from '../lib';
+import { compute } from '../recoveryMath';
 import { useI18n, tt, ttp } from '../i18n';
-
-// Orientacyjny czas regeneracji partii (godziny) przy typowym treningu.
-// To szacunek z czasu i objętości, nie nauka: sen, stres i jedzenie też mają wpływ.
-const BASE = {
-  Klatka: 48,
-  Plecy: 48,
-  Barki: 48,
-  Biceps: 36,
-  Triceps: 36,
-  Przedramiona: 36,
-  Brzuch: 36,
-  Czworogłowe: 60,
-  'Dwugłowe uda': 60,
-  Pośladki: 48,
-  Łydki: 36,
-};
-
-// Ćwiczenia złożone obciążają też partie pomocnicze (liczone jako 0,4 serii).
-const SECONDARY = {
-  Klatka: ['Triceps', 'Barki'],
-  Plecy: ['Biceps', 'Przedramiona'],
-  Barki: ['Triceps'],
-  Czworogłowe: ['Pośladki'],
-  'Dwugłowe uda': ['Pośladki'],
-};
-const SECONDARY_WEIGHT = 0.4;
 
 const DAYS = 14;
 
@@ -39,38 +13,6 @@ function ago(hours) {
   return tt('{n} dni temu', { n: Math.round(hours / 24) });
 }
 
-function compute(workouts, now) {
-  const last = {}; // partia -> { at, sets }
-  for (const w of workouts) {
-    const eff = {};
-    for (const we of w.workout_exercises || []) {
-      const ex = we.exercises;
-      if (!ex) continue;
-      const n = (we.sets || []).filter((s) => !s.is_warmup).length;
-      if (!n) continue;
-      eff[ex.muscle_group] = (eff[ex.muscle_group] || 0) + n;
-      if (ex.kind === 'zlozone') {
-        for (const g of SECONDARY[ex.muscle_group] || []) {
-          eff[g] = (eff[g] || 0) + n * SECONDARY_WEIGHT;
-        }
-      }
-    }
-    const at = new Date(w.started_at).getTime();
-    for (const [g, sets] of Object.entries(eff)) {
-      if (sets >= 1 && (!last[g] || at > last[g].at)) last[g] = { at, sets };
-    }
-  }
-
-  return MUSCLES.map((g) => {
-    const l = last[g];
-    if (!l) return { g, ratio: Infinity, never: true };
-    const factor = Math.min(1.5, Math.max(0.9, 0.75 + 0.05 * l.sets));
-    const need = BASE[g] * factor;
-    const hours = (now - l.at) / 36e5;
-    return { g, ratio: hours / need, hours, need, sets: Math.round(l.sets) };
-  });
-}
-
 export default function Recovery({ me, refreshKey }) {
   const { t, group } = useI18n();
   const [rows, setRows] = useState(null);
@@ -80,7 +22,7 @@ export default function Recovery({ me, refreshKey }) {
     const since = new Date(Date.now() - DAYS * 24 * 3600 * 1000).toISOString();
     supabase
       .from('workouts')
-      .select('started_at,workout_exercises(exercises(muscle_group,kind),sets(is_warmup))')
+      .select('started_at,workout_exercises(exercises(muscle_group,kind),sets(is_warmup,rpe))')
       .eq('user_id', me.id)
       .gte('started_at', since)
       .then(({ data, error }) => setRows(error ? null : compute(data || [], Date.now())));
@@ -157,7 +99,7 @@ export default function Recovery({ me, refreshKey }) {
 
       {trainedAny && (
         <p className="mute small" style={{ margin: 'var(--sp-5) 0 0' }}>
-          {t('Szacunek na podstawie czasu od treningu i liczby serii. Nie uwzględnia snu ani stresu, więc traktuj go orientacyjnie.')}
+          {t('Szacunek na podstawie ostatnich treningów: liczby serii, ich ciężkości (RPE) i czasu, który minął. Nie uwzględnia snu ani stresu, więc traktuj go orientacyjnie.')}
         </p>
       )}
     </div>

@@ -103,24 +103,24 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onPro
                   {fmtDateLong(w.started_at)}
                   {w.duration_min ? ` · ${w.duration_min} ${t('min')}` : ''}
                 </span>
+                <span className="wo-card-stats">
+                  <span>
+                    <b>{n}</b>
+                    <small>{tp(n, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}</small>
+                  </span>
+                  <span>
+                    <b>{sets}</b>
+                    <small>{tp(sets, 'seria', 'serie', 'serii')}</small>
+                  </span>
+                  <span>
+                    <b>{spaced(volume)}<U>kg</U></b>
+                    <small>{t('objętość')}</small>
+                  </span>
+                </span>
               </span>
               <span className="wo-card-figs" aria-hidden="true">
                 <MiniFigure side="front" sex={sex} groups={raw} />
                 <MiniFigure side="back" sex={sex} groups={raw} />
-              </span>
-            </span>
-            <span className="wo-card-stats">
-              <span>
-                <b>{n}</b>
-                <small>{tp(n, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}</small>
-              </span>
-              <span>
-                <b>{sets}</b>
-                <small>{tp(sets, 'seria', 'serie', 'serii')}</small>
-              </span>
-              <span>
-                <b>{spaced(volume)}<U>kg</U></b>
-                <small>{t('objętość')}</small>
               </span>
             </span>
           </button>

@@ -2958,10 +2958,10 @@ body:has(.modal) .content {
 }
 
 /* ---------- karty ostatnich treningów (Start) ---------- */
+/* tekst i sylwetki rosną z szerokością karty (cqw), żeby na szerszym ekranie środek nie był pusty */
 .wo-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-5);
+  display: block;
+  container-type: inline-size;
   width: 100%;
   text-align: left;
   color: var(--text);
@@ -2984,8 +2984,8 @@ body:has(.modal) .content {
 }
 
 .wo-card-name {
-  font-size: var(--fs-xl);
-  line-height: 1.15;
+  font-size: clamp(var(--fs-xl), 7.4cqw, var(--fs-4xl));
+  line-height: 1.2;
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -2994,13 +2994,15 @@ body:has(.modal) .content {
 }
 
 .wo-card-main .small {
-  font-size: var(--fs-md);
+  font-size: clamp(var(--fs-md), 3.6cqw, var(--fs-input));
 }
 
 .wo-card-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.5fr;
-  gap: var(--sp-3);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
 }
 
 .wo-card-stats > span {
@@ -3010,21 +3012,24 @@ body:has(.modal) .content {
 
 .wo-card-stats b {
   font-family: var(--display);
-  font-size: var(--fs-3xl);
+  font-size: clamp(var(--fs-lg), 7.6cqw, var(--fs-5xl));
   color: var(--text);
   line-height: 1.1;
   white-space: nowrap;
 }
 
 .wo-card-stats small {
-  font-size: var(--fs-sm);
+  font-size: clamp(var(--fs-xs), 3.2cqw, var(--fs-base));
   color: var(--mute);
 }
 
 .wo-card-figs {
   display: flex;
-  gap: var(--sp-1);
   flex: none;
+}
+
+.wo-card-figs .mini-fig {
+  width: clamp(50px, 19cqw, 82px);
 }
 
 .mini-fig {

@@ -10,6 +10,11 @@ import { U } from '../Num';
 import Skeleton from '../Skeleton';
 import Icon from '../Icon';
 
+// 17417 → „17 417” (twarda spacja, liczba nie dzieli się na linie)
+const spaced = (n) => fmt(n, 0).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+// „Shoulders&Legs”: długa nazwa łamie się po znaku, a nie w środku słowa
+const breakable = (name) => name.replace(/([&+/])(?=\S)/g, '$1\u200b');
+
 export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onProfileSaved }) {
   const { t, tp, group } = useI18n();
   const [list, setList] = useState(null);
@@ -91,30 +96,32 @@ export default function Home({ me, draft, onResume, onRepeat, onEdit, sex, onPro
         const n = (w.workout_exercises || []).length;
         return (
           <button className="card wo-card" key={w.id} onClick={() => setViewing(w.id)} aria-label={t('Pokaż szczegóły treningu')}>
-            <span className="wo-card-main">
-              <b className="wo-card-name">{w.name || groups.join(', ') || t('Trening')}</b>
-              <span className="mute small">
-                {fmtDateLong(w.started_at)}
-                {w.duration_min ? ` · ${w.duration_min} ${t('min')}` : ''}
+            <span className="wo-card-top">
+              <span className="wo-card-main">
+                <b className="wo-card-name">{breakable(w.name || groups.join(', ') || t('Trening'))}</b>
+                <span className="mute small">
+                  {fmtDateLong(w.started_at)}
+                  {w.duration_min ? ` · ${w.duration_min} ${t('min')}` : ''}
+                </span>
+                <span className="wo-card-stats">
+                  <span>
+                    <b>{n}</b>
+                    <small>{tp(n, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}</small>
+                  </span>
+                  <span>
+                    <b>{sets}</b>
+                    <small>{tp(sets, 'seria', 'serie', 'serii')}</small>
+                  </span>
+                  <span>
+                    <b>{spaced(volume)}<U>kg</U></b>
+                    <small>{t('objętość')}</small>
+                  </span>
+                </span>
               </span>
-              <span className="wo-card-stats">
-                <span>
-                  <b>{n}</b>
-                  <small>{tp(n, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}</small>
-                </span>
-                <span>
-                  <b>{sets}</b>
-                  <small>{tp(sets, 'seria', 'serie', 'serii')}</small>
-                </span>
-                <span>
-                  <b>{fmt(volume, 0)}<U>kg</U></b>
-                  <small>{t('objętość')}</small>
-                </span>
+              <span className="wo-card-figs" aria-hidden="true">
+                <MiniFigure side="front" sex={sex} groups={raw} />
+                <MiniFigure side="back" sex={sex} groups={raw} />
               </span>
-            </span>
-            <span className="wo-card-figs" aria-hidden="true">
-              <MiniFigure side="front" sex={sex} groups={raw} />
-              <MiniFigure side="back" sex={sex} groups={raw} />
             </span>
           </button>
         );

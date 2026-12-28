@@ -2984,7 +2984,7 @@ body:has(.modal) .content {
 }
 
 .wo-card-name {
-  font-size: clamp(var(--fs-xl), 7.4cqw, var(--fs-4xl));
+  font-size: clamp(var(--fs-lg), 6.4cqw, var(--fs-3xl));
   line-height: 1.2;
   overflow-wrap: anywhere;
   display: -webkit-box;
@@ -3012,7 +3012,7 @@ body:has(.modal) .content {
 
 .wo-card-stats b {
   font-family: var(--display);
-  font-size: clamp(var(--fs-lg), 7.6cqw, var(--fs-5xl));
+  font-size: clamp(var(--fs-lg), 6.8cqw, var(--fs-4xl));
   color: var(--text);
   line-height: 1.1;
   white-space: nowrap;

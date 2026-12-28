@@ -3003,6 +3003,7 @@ body:has(.modal) .content {
   justify-content: space-between;
   gap: var(--sp-2);
   margin-top: var(--sp-4);
+  padding-right: 5cqw; /* trochę ciaśniejsze odstępy między liczbami */
 }
 
 .wo-card-stats > span {

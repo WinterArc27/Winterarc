@@ -38,7 +38,18 @@ export const effort = (rpe) => {
   return Number.isFinite(v) ? Math.min(1, Math.max(0.5, v / 10)) : 1;
 };
 
-export function compute(workouts, now) {
+// Sen: średnia z 3 ostatnich nocy wydłuża regenerację wszystkich partii (umowne progi, nie wartości z badań).
+export const NIGHTS = 3;
+export function sleepFactor(minutes) {
+  const v = minutes.filter((m) => m > 0);
+  if (!v.length) return 1;
+  const h = v.reduce((a, b) => a + b, 0) / v.length / 60;
+  return h >= 7 ? 1 : h >= 6 ? 1.05 : h >= 5 ? 1.1 : 1.2;
+}
+
+// slow = mnożnik czasu regeneracji ze snu (1 = bez zmian)
+export function compute(workouts, now, slow = 1) {
+  const half = (g) => HALF * BASE[g] * slow;
   const load = {}; // partia -> zmęczenie, które zostało do teraz
   const last = {}; // partia -> { at, sets } ostatniego treningu (co najmniej 1 seria)
   for (const w of workouts) {
@@ -62,7 +73,7 @@ export function compute(workouts, now) {
     const hours = Math.max(0, (now - at) / 36e5);
     for (const g of Object.keys(sets)) {
       if (!BASE[g]) continue;
-      load[g] = (load[g] || 0) + fatigue[g] / 2 ** (hours / (HALF * BASE[g]));
+      load[g] = (load[g] || 0) + fatigue[g] / 2 ** (hours / half(g));
       if (sets[g] >= 1 && (!last[g] || at > last[g].at)) last[g] = { at, sets: sets[g] };
     }
   }
@@ -72,7 +83,7 @@ export function compute(workouts, now) {
     if (!l) return { g, ratio: Infinity, never: true };
     const hours = (now - l.at) / 36e5;
     // need = ile godzin od ostatniego treningu mija do gotowości (razem z resztą zmęczenia z wcześniejszych)
-    const need = Math.max(1, hours + HALF * BASE[g] * Math.log2(load[g] / READY));
+    const need = Math.max(1, hours + half(g) * Math.log2(load[g] / READY));
     return { g, ratio: hours / need, hours, need, sets: Math.round(l.sets) };
   });
 }

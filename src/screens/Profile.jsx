@@ -13,6 +13,7 @@ import AvatarCrop from '../AvatarCrop';
 import { useI18n } from '../i18n';
 import Chevron from '../Chevron';
 import Icon from '../Icon';
+import HealthLink from '../HealthLink';
 
 // pole do wpisania własnego koloru HEX (np. #b6ff2e); zapisuje dopiero poprawny kod
 function HexInput({ value, onChange }) {
@@ -492,6 +493,7 @@ export default function Profile({ me, profile, onSaved }) {
           <span className="mute small">{tr('Pasek postępu minut cardio w Wyniki → Progres.')}</span>
         </div>
         )}
+        <HealthLink me={me} />
         </div>
 
         <div className="section-title">

@@ -1,5 +1,8 @@
 # Archiwum: Apple Zdrowie + zero kaloryczne (NIE USUWAĆ)
 
+**28.12.2026:** sam sen wrócił w nowej wersji (`src/HealthLink.jsx` + funkcja `sleep-import`). Stary skrót nie nadaje się do snu
+(wysyła 7 nocy zsumowanych razem) i nadpisuje wagę w profilu.
+
 Wyłączone z aplikacji na prośbę właściciela (za dużo ustawiania dla ekipy). Zachowane na później.
 
 - `Calories.jsx` — zero kaloryczne (BMR Mifflin-St Jeor + 10% BMR + ruch z kroków albo aktywnej energii z zegarka

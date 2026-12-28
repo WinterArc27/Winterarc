@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
-import { compute } from '../recoveryMath';
+import { compute, sleepFactor, NIGHTS } from '../recoveryMath';
 import { useI18n, tt, ttp } from '../i18n';
 
 const DAYS = 14;
@@ -16,16 +16,24 @@ function ago(hours) {
 export default function Recovery({ me, refreshKey }) {
   const { t, group } = useI18n();
   const [rows, setRows] = useState(null);
+  const [slow, setSlow] = useState(1); // wydłużenie czasów przez krótki sen
   const [all, setAll] = useState(false);
 
   useEffect(() => {
     const since = new Date(Date.now() - DAYS * 24 * 3600 * 1000).toISOString();
-    supabase
+    const night = new Date();
+    night.setDate(night.getDate() - (NIGHTS - 1));
+    const sleep = supabase.from('health_daily').select('sleep_min').eq('user_id', me.id).gte('day', night.toLocaleDateString('en-CA')).not('sleep_min', 'is', null);
+    const workouts = supabase
       .from('workouts')
       .select('started_at,workout_exercises(exercises(muscle_group,kind),sets(is_warmup,rpe))')
       .eq('user_id', me.id)
-      .gte('started_at', since)
-      .then(({ data, error }) => setRows(error ? null : compute(data || [], Date.now())));
+      .gte('started_at', since);
+    Promise.all([workouts, sleep]).then(([w, z]) => {
+      const k = sleepFactor((z.data || []).map((d) => d.sleep_min));
+      setSlow(k);
+      setRows(w.error ? null : compute(w.data || [], Date.now(), k));
+    });
   }, [me.id, refreshKey]);
 
   if (!rows) return null;
@@ -99,7 +107,8 @@ export default function Recovery({ me, refreshKey }) {
 
       {trainedAny && (
         <p className="mute small" style={{ margin: 'var(--sp-5) 0 0' }}>
-          {t('Szacunek na podstawie ostatnich treningów: liczby serii, ich ciężkości (RPE) i czasu, który minął. Nie uwzględnia snu ani stresu, więc traktuj go orientacyjnie.')}
+          {slow > 1 && <>{t('Mało snu w ostatnich nocach: czasy dłuższe o {n}%.', { n: Math.round((slow - 1) * 100) })} </>}
+          {t('Szacunek na podstawie ostatnich treningów: liczby serii, ich ciężkości (RPE) i czasu, który minął. Traktuj go orientacyjnie.')}
         </p>
       )}
     </div>

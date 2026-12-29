@@ -5182,3 +5182,8 @@ body:has(.sheet-back, .dialog-back, .modal, .lightbox) .app > .header {
 }
 .crash b { font-size: var(--fs-2xl); }
 .crash p { margin: 0; max-width: 320px; overflow-wrap: anywhere; }
+
+/* Podpis przy hantlach (DumbbellHint) */
+.db-hint {
+  margin: var(--sp-3) 0;
+}

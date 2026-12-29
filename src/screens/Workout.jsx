@@ -13,6 +13,7 @@ import { fmt, parseNum, isCardio, cardioRow, fmtDateLong, RPE_VALUES, RATIOS, ha
 import { useI18n, exLabel } from '../i18n';
 import ExThumb from '../ExThumb.jsx';
 import BusyMachine from '../BusyMachine.jsx';
+import DumbbellHint from '../DumbbellHint';
 import { autoGrow } from '../autoGrow';
 import { shake, shakeLast } from '../shake';
 
@@ -1294,6 +1295,7 @@ export default function Workout({ me, draft, setDraft, onDone, onSaved }) {
             </>
           ) : (
           <>
+          <DumbbellHint ex={it.exercise} />
           <div className="set-head">
             <span>{t('Seria')}</span>
             <span title={isBodyweight(it.exercise) ? t('Obciążenie dodatkowe (do masy ciała)') : ratioOf(it) > 1 ? t('Ciężar na stosie') : undefined}>{isBodyweight(it.exercise) ? '+kg' : ratioOf(it) > 1 ? t('kg (stos)') : 'kg'}</span>

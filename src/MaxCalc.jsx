@@ -3,6 +3,7 @@ import { useI18n } from './i18n';
 import { e1rm, fmt, isBodyweight, parseNum } from './lib';
 import { U } from './Num';
 import ExThumb from './ExThumb';
+import DumbbellHint from './DumbbellHint';
 
 // Kalkulator maksa (jak „One Rep Max Calculator”): z jednej serii (ciężar × powtórzenia, RIR) szacowany max
 // i ciężar na 1, 2, 3 … 15 powtórzeń do upadku (Epley, ten sam wzór co w całej aplikacji).
@@ -56,6 +57,7 @@ export default function MaxCalc({ ex, best = null, bw = 0 }) {
           <input inputMode="decimal" value={rir} onChange={(e) => setRir(e.target.value)} placeholder="0" />
         </label>
       </div>
+      <DumbbellHint ex={ex} />
       {bodyW && !bw && <p className="mute small">{t('Wpisz masę ciała w Profilu, żeby policzyć ćwiczenie z masą ciała.')}</p>}
       {max > 0 ? (
         <>

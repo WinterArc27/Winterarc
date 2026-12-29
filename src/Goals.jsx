@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import DumbbellHint from './DumbbellHint';
 import { createPortal } from 'react-dom';
 import { supabase } from './supabase';
 import { useI18n } from './i18n';
@@ -220,6 +221,7 @@ function AddGoal({ me, onClose, onSaved }) {
               <input inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} />
             </label>
           </div>
+          <DumbbellHint ex={ex} />
           <label className="field">
             {t('Termin')}
             <input type="date" value={day} min={todayStr()} onChange={(e) => setDay(e.target.value)} />
